@@ -93,7 +93,7 @@ export default function Product() {
       }
     >
       <View style={{ flexDirection: 'row', gap: 16, alignItems: 'center' }}>
-        <ImageTile uri={icon} shape="square" onPress={() => void chooseIcon()} />
+        <ImageTile uri={icon} shape="square" badge="white" onPress={() => void chooseIcon()} />
         <Field style={{ flex: 1 }} label="Product name" value={name} onChangeText={setName} max={60} placeholder="Acme" />
       </View>
 

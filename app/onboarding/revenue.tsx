@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 import * as WebBrowser from 'expo-web-browser';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
@@ -11,6 +12,8 @@ import { StepScreen, StickerCard } from '@/features/onboarding/StepScreen';
 import { githubReason, RevenueError, startGitHub } from '@/features/revenue/api';
 
 const INK = '#111111';
+const STRIPE_LOGO = require('../../assets/images/stripe-icon.png');
+const REVENUECAT_LOGO = require('../../assets/images/revenuecat-icon.png');
 
 const EXPLAINERS = {
   safe: {
@@ -67,11 +70,13 @@ export default function Revenue() {
     <StepScreen step="revenue" title="Verify your revenue" subtitle="Read-only. We use it to put you in the right group.">
       <View style={{ gap: 12 }}>
         <ProviderRow
+          provider="stripe"
           title="Stripe"
           subtitle="Web and SaaS"
           onPress={() => router.push({ pathname: '/onboarding/key', params: { provider: 'stripe', reconnect } })}
         />
         <ProviderRow
+          provider="revenuecat"
           title="RevenueCat"
           subtitle="iOS and Android apps"
           onPress={() => router.push({ pathname: '/onboarding/key', params: { provider: 'revenuecat', reconnect } })}
@@ -87,6 +92,7 @@ export default function Revenue() {
       </View>
 
       <ProviderRow
+        provider="github"
         title={githubPending ? 'Waiting for GitHub…' : 'GitHub'}
         subtitle="Join Pre-revenue with your commits from the last 90 days"
         onPress={() => void github()}
@@ -121,12 +127,28 @@ export default function Revenue() {
   );
 }
 
+const LOGO_SIZE = 40;
+
+function ProviderLogo({ provider }: { provider: 'stripe' | 'revenuecat' | 'github' }) {
+  const tile = { width: LOGO_SIZE, height: LOGO_SIZE, borderRadius: 10 };
+  if (provider === 'github') {
+    return (
+      <View style={[tile, { backgroundColor: INK, alignItems: 'center', justifyContent: 'center' }]}>
+        <Ionicons name="logo-github" size={24} color="#FFFFFF" />
+      </View>
+    );
+  }
+  return <Image source={provider === 'stripe' ? STRIPE_LOGO : REVENUECAT_LOGO} style={tile} contentFit="cover" />;
+}
+
 function ProviderRow({
+  provider,
   title,
   subtitle,
   onPress,
   disabled,
 }: {
+  provider: 'stripe' | 'revenuecat' | 'github';
   title: string;
   subtitle: string;
   onPress: () => void;
@@ -134,6 +156,7 @@ function ProviderRow({
 }) {
   return (
     <StickerCard onPress={disabled ? undefined : onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <ProviderLogo provider={provider} />
       <View style={{ flex: 1, gap: 3 }}>
         <Txt size={17} weight={700} color={INK}>
           {title}

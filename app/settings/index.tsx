@@ -1,7 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import React, { useState } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import { Image } from 'expo-image';
+import React, { useEffect, useState } from 'react';
+import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useToast } from '@/components/ui/Toast';
@@ -14,6 +15,7 @@ import { useBandLabel } from '@/features/onboarding/useReference';
 import { disconnectRevenue, profileError } from '@/features/profile/api';
 import { BackHeader, Row, Section, ToggleRow } from '@/features/profile/Rows';
 import { formatMrr } from '@/features/revenue/api';
+import { APP_ICONS, chooseAppIcon, savedAppIcon } from '@/lib/appIcon';
 import { openLegal } from '@/lib/legal';
 import { manageSubscriptions, restorePurchases } from '@/lib/purchases';
 import { getSupabase } from '@/lib/supabase';
@@ -42,6 +44,21 @@ export default function Settings() {
   const blocked = useBlockedIds();
   const band = useBandLabel(me.data?.revenue?.band_id);
   const [restoring, setRestoring] = useState(false);
+  const [appIcon, setAppIcon] = useState<string | null | undefined>(undefined);
+
+  useEffect(() => {
+    void savedAppIcon().then(setAppIcon, () => setAppIcon(null));
+  }, []);
+
+  const pickIcon = (native: string | null) => {
+    if (native === appIcon) return;
+    const prev = appIcon;
+    setAppIcon(native);
+    chooseAppIcon(native).catch((e: Error) => {
+      setAppIcon(prev);
+      toast(e.message || 'Could not change the icon.');
+    });
+  };
 
   const m = me.data;
   if (!m) return <View style={{ flex: 1, backgroundColor: c.bg }} />;
@@ -141,6 +158,31 @@ export default function Settings() {
           <Row icon="cash-outline" label="Connected revenue" sub={revenueSub} value={verified ? 'Reconnect' : 'Connect'} onPress={reconnect} />
           {verified ? <Row icon="unlink-outline" label="Disconnect revenue" danger onPress={disconnect} /> : null}
           <Row icon="hand-left-outline" label="Blocked users" value={blocked.size ? String(blocked.size) : null} onPress={() => router.push('/settings/blocked')} />
+        </Section>
+
+        <Section title="App icon">
+          <View style={{ flexDirection: 'row', justifyContent: 'space-around', paddingVertical: 16, paddingHorizontal: 10 }}>
+            {APP_ICONS.map((icon) => {
+              const on = icon.native === appIcon;
+              return (
+                <Pressable
+                  key={icon.label}
+                  onPress={() => pickIcon(icon.native)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${icon.label} app icon`}
+                  accessibilityState={{ selected: on }}
+                  style={{ alignItems: 'center', gap: 8 }}
+                >
+                  <View style={{ padding: 3, borderRadius: 20, borderWidth: 2, borderColor: on ? c.ink : 'transparent' }}>
+                    <Image source={icon.source} style={{ width: 64, height: 64, borderRadius: 15 }} />
+                  </View>
+                  <Txt size={12.5} weight={on ? 700 : 500} muted={!on}>
+                    {icon.label}
+                  </Txt>
+                </Pressable>
+              );
+            })}
+          </View>
         </Section>
 
         <Section title="Support">

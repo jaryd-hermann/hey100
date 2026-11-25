@@ -19,7 +19,7 @@ function normalizeUrl(value: string): string {
   return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
 }
 
-/** [R1] What are you building? The category decides which group you join. */
+/** [R1] What are you building? Up to two categories; the first one places you (D25). */
 export default function Product() {
   const router = useRouter();
   const me = useMe();
@@ -33,7 +33,10 @@ export default function Product() {
   const [name, setName] = useState(product?.name ?? '');
   const [oneLiner, setOneLiner] = useState(product?.one_liner ?? '');
   const [url, setUrl] = useState(product?.url ?? '');
-  const [category, setCategory] = useState<string | null>(product?.category ?? null);
+  const [picks, setPicks] = useState<string[]>(
+    [product?.category, product?.category_2].filter((slug): slug is string => Boolean(slug)),
+  );
+  const category = picks[0] ?? null;
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -44,6 +47,12 @@ export default function Product() {
     setIcon(uri);
   };
 
+  const togglePick = (slug: string) =>
+    setPicks((prev) => {
+      if (prev.includes(slug)) return prev.filter((s) => s !== slug);
+      return prev.length < 2 ? [...prev, slug] : [prev[0], slug];
+    });
+
   const save = async () => {
     const db = getSupabase();
     if (!db || !userId || !category) return;
@@ -53,7 +62,7 @@ export default function Product() {
       assertClean(`${name} ${oneLiner}`);
       const icon_path = localIcon ? await uploadPublicImage('product-icons', userId, localIcon) : (product?.icon_path ?? null);
       const { error: saveError } = await db.from('products').upsert(
-        { user_id: userId, name: name.trim(), one_liner: oneLiner.trim(), url: normalizeUrl(url), category, icon_path },
+        { user_id: userId, name: name.trim(), one_liner: oneLiner.trim(), url: normalizeUrl(url), category, category_2: picks[1] ?? null, icon_path },
         { onConflict: 'user_id' },
       );
       if (saveError) throw new Error("Couldn't save your product. Try again.");
@@ -72,7 +81,6 @@ export default function Product() {
     <StepScreen
       step="product"
       title="What are you building?"
-      subtitle="Your category decides which group chat you join."
       footer={
         <>
           {error ? (
@@ -89,7 +97,17 @@ export default function Product() {
         <Field style={{ flex: 1 }} label="Product name" value={name} onChangeText={setName} max={60} placeholder="Acme" />
       </View>
 
-      <Field label="One-liner" value={oneLiner} onChangeText={setOneLiner} max={80} placeholder="What it does, in one line" />
+      <Field
+        label="One-liner"
+        value={oneLiner}
+        onChangeText={(text) => setOneLiner(text.replace(/\s*\n\s*/g, ' '))}
+        max={80}
+        placeholder="What it does, in one line"
+        multiline
+        minHeight={76}
+        submitBehavior="blurAndSubmit"
+        returnKeyType="done"
+      />
       <Field
         label="Link"
         value={url}
@@ -101,16 +119,26 @@ export default function Product() {
       />
 
       <View style={{ gap: 10 }}>
-        <Label>Category</Label>
+        <Label>Category · up to 2</Label>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          {(categories.data ?? []).map((item) => (
-            <Chip
-              key={item.slug}
-              label={item.label}
-              tone={category === item.slug ? 'verified' : 'default'}
-              onPress={() => setCategory(item.slug)}
-            />
-          ))}
+          {(categories.data ?? []).map((item) => {
+            const order = picks.indexOf(item.slug);
+            return (
+              <Chip
+                key={item.slug}
+                label={item.label}
+                tone={order >= 0 ? 'verified' : 'default'}
+                left={
+                  order >= 0 && picks.length > 1 ? (
+                    <Txt font="mono" size={12} weight={700} color="#0020A1">
+                      {order + 1}
+                    </Txt>
+                  ) : undefined
+                }
+                onPress={() => togglePick(item.slug)}
+              />
+            );
+          })}
         </View>
       </View>
     </StepScreen>

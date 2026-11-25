@@ -3,11 +3,13 @@ import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { View } from 'react-native';
 
+import { Chip } from '@/components/ui/Chip';
 import { Field } from '@/components/ui/Field';
-import { Txt } from '@/components/ui/Txt';
+import { Label, Txt } from '@/components/ui/Txt';
 import { useMe, useRefreshMe } from '@/features/account/useMe';
 import { ImageTile } from '@/features/onboarding/ImageTile';
 import { pickSquareImage, uploadPublicImage } from '@/features/onboarding/uploadImage';
+import { useCategories } from '@/features/onboarding/useReference';
 import { EditScreen } from '@/features/profile/EditScreen';
 import { assertClean } from '@/lib/contentFilter';
 import { getSupabase, publicUrl } from '@/lib/supabase';
@@ -18,12 +20,13 @@ function normalizeUrl(value: string): string {
   return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
 }
 
-/** [ME] → Product: icon, name, one-liner, link. Category changes from the profile (2/month). */
+/** [ME] → Product: icon, name, one-liner, link, second category. The primary changes from the profile (2/month). */
 export default function EditProduct() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const me = useMe();
   const refresh = useRefreshMe();
+  const categories = useCategories();
   const product = me.data?.product;
   const userId = me.data?.profile.id;
 
@@ -32,6 +35,7 @@ export default function EditProduct() {
   const [name, setName] = useState(product?.name ?? '');
   const [oneLiner, setOneLiner] = useState(product?.one_liner ?? '');
   const [url, setUrl] = useState(product?.url ?? '');
+  const [second, setSecond] = useState<string | null>(product?.category_2 ?? null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -52,7 +56,7 @@ export default function EditProduct() {
       const icon_path = localIcon ? await uploadPublicImage('product-icons', userId, localIcon) : product.icon_path;
       const { error: saveError } = await db
         .from('products')
-        .update({ name: name.trim(), one_liner: oneLiner.trim(), url: normalizeUrl(url), icon_path })
+        .update({ name: name.trim(), one_liner: oneLiner.trim(), url: normalizeUrl(url), category_2: second, icon_path })
         .eq('user_id', userId);
       if (saveError) throw new Error("Couldn't save your product. Try again.");
       await Promise.all([refresh(), queryClient.invalidateQueries({ queryKey: ['profile', userId] })]);
@@ -80,8 +84,33 @@ export default function EditProduct() {
         <ImageTile uri={icon} shape="square" onPress={() => void chooseIcon()} />
         <Field style={{ flex: 1 }} label="Product name" value={name} onChangeText={setName} max={60} placeholder="Acme" />
       </View>
-      <Field label="One-liner" value={oneLiner} onChangeText={setOneLiner} max={80} placeholder="What it does, in one line" />
+      <Field
+        label="One-liner"
+        value={oneLiner}
+        onChangeText={(text) => setOneLiner(text.replace(/\s*\n\s*/g, ' '))}
+        max={80}
+        placeholder="What it does, in one line"
+        multiline
+        minHeight={76}
+        submitBehavior="blurAndSubmit"
+        returnKeyType="done"
+      />
       <Field label="Link" value={url} onChangeText={setUrl} placeholder="acme.com" keyboardType="url" autoCapitalize="none" autoCorrect={false} />
+      <View style={{ gap: 10 }}>
+        <Label>Second category · optional</Label>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {(categories.data ?? [])
+            .filter((item) => item.slug !== product.category)
+            .map((item) => (
+              <Chip
+                key={item.slug}
+                label={item.label}
+                tone={second === item.slug ? 'verified' : 'default'}
+                onPress={() => setSecond((prev) => (prev === item.slug ? null : item.slug))}
+              />
+            ))}
+        </View>
+      </View>
     </EditScreen>
   );
 }

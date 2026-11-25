@@ -51,6 +51,7 @@ export default function MyProfile() {
   const revenue = me.data?.revenue;
   const changesLeft = me.data?.entitlements.category_changes_left ?? 0;
   const categoryLabel = categories.data?.find((cat) => cat.slug === product?.category)?.label ?? null;
+  const secondLabel = categories.data?.find((cat) => cat.slug === product?.category_2)?.label ?? null;
 
   const refreshGroups = () =>
     Promise.all([
@@ -192,7 +193,7 @@ export default function MyProfile() {
             sub={product?.one_liner || null}
             onPress={() => router.push('/me/edit/product')}
           />
-          <Row icon="grid-outline" label="Category" value={categoryLabel} sub={`${changesLeft} of 2 changes left this month`} onPress={changeCategory} />
+          <Row icon="grid-outline" label="Category" value={categoryLabel} sub={`${secondLabel ? `Also ${secondLabel} · ` : ''}${changesLeft} of 2 changes left this month`} onPress={changeCategory} />
         </Section>
 
         <Section title="About">

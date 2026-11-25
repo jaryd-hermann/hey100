@@ -251,6 +251,12 @@ await db.exec(`
 check('the product category is locked once placed', (await errorOf(as(ben, `update products set category = 'ai' where user_id = '${ben}'`))) === 'use_change_primary_category');
 await as(ben, `update products set name = 'Benware 2' where user_id = '${ben}'`);
 check('other product fields stay editable', (await one(`select name from products where user_id = '${ben}'`)).name === 'Benware 2');
+await as(ben, `update products set category_2 = 'ai' where user_id = '${ben}'`);
+check('the second category stays editable once placed', (await one(`select category_2 from products where user_id = '${ben}'`)).category_2 === 'ai');
+await as(ben, `update products set category_2 = 'saas' where user_id = '${ben}'`);
+check('a second category equal to the primary is dropped', (await one(`select category_2 from products where user_id = '${ben}'`)).category_2 === null);
+check('profile cards show the second category', (await as(cara, `update products set category_2 = 'ai' where user_id = '${cara}' returning category_2`))[0].category_2 === 'ai'
+  && (await as(ben, `select product_category_2 from profile_cards where id = '${cara}'`))[0].product_category_2 === 'ai');
 
 const stay = (await as(ben, `select public.change_primary_category('devtools') as r`))[0].r;
 check('before a split a category change keeps the group', stay.group_id === gc && stay.moved === false && stay.changes_left === 1);
@@ -267,6 +273,7 @@ check('groups in another band are not joinable', (await errorOf(as(ben, `select 
 
 const moved = (await as(cara, `select public.change_primary_category('ai') as r`))[0].r;
 check('after a split a category change moves the primary group', moved.group_id === gAi && moved.moved === true);
+check('making the second category primary swaps the two', (await one(`select category, category_2 from products where user_id = '${cara}'`)).category_2 === 'saas');
 check('the old group ends as a category_change move', (await one(`select left_reason from memberships where user_id = '${cara}' and group_id = '${gc}'`)).left_reason === 'category_change');
 check('answered days in the old group stay readable', (await as(cara, `select id from messages where group_id = '${gc}' and kind = 'answer'`)).length > 0);
 await as(cara, `select public.change_primary_category('ecom')`);

@@ -1314,6 +1314,7 @@ export type Database = {
       products: {
         Row: {
           category: string
+          category_2: string | null
           created_at: string
           icon_path: string | null
           id: string
@@ -1325,6 +1326,7 @@ export type Database = {
         }
         Insert: {
           category: string
+          category_2?: string | null
           created_at?: string
           icon_path?: string | null
           id?: string
@@ -1336,6 +1338,7 @@ export type Database = {
         }
         Update: {
           category?: string
+          category_2?: string | null
           created_at?: string
           icon_path?: string | null
           id?: string
@@ -1346,6 +1349,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "products_category_2_fkey"
+            columns: ["category_2"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["slug"]
+          },
           {
             foreignKeyName: "products_category_fkey"
             columns: ["category"]
@@ -2312,6 +2322,7 @@ export type Database = {
           name: string | null
           primary_category: string | null
           product_category: string | null
+          product_category_2: string | null
           product_icon_path: string | null
           product_name: string | null
           product_one_liner: string | null
@@ -2320,6 +2331,13 @@ export type Database = {
           socials: Json | null
         }
         Relationships: [
+          {
+            foreignKeyName: "products_category_2_fkey"
+            columns: ["product_category_2"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["slug"]
+          },
           {
             foreignKeyName: "products_category_fkey"
             columns: ["product_category"]

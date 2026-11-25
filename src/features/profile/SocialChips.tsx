@@ -2,14 +2,36 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import React, { useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 
 import { Chip } from '@/components/ui/Chip';
 import { Txt } from '@/components/ui/Txt';
+import { useTheme } from '@/theme/ThemeProvider';
 import { fonts, radii } from '@/theme/tokens';
 
 import { SOCIALS, toHandle, type Socials } from './socials';
 
 const INK = '#111111';
+
+const LOGO: Record<string, keyof typeof Ionicons.glyphMap> = {
+  instagram: 'logo-instagram',
+  x: 'logo-x',
+  tiktok: 'logo-tiktok',
+  linkedin: 'logo-linkedin',
+};
+
+/** Platform mark. Ionicons has no Substack, so that one is its SVG. */
+export function SocialIcon({ id, size = 16, color = INK }: { id: string; size?: number; color?: string }) {
+  if (id === 'substack') {
+    return (
+      <Svg width={size * 0.85} height={size * 0.85} viewBox="0 0 24 24">
+        <Path fill={color} d="M22.539 8.242H1.46V5.406h21.08v2.836zM1.46 10.812V24L12 18.11 22.54 24V10.812H1.46zM22.54 0H1.46v2.836h21.08V0z" />
+      </Svg>
+    );
+  }
+  const name = LOGO[id];
+  return name ? <Ionicons name={name} size={size} color={color} /> : null;
+}
 
 /** Socials as chips. Tapping one opens it in place as `instagram.com/[handle]`. */
 export function SocialChips({
@@ -21,6 +43,7 @@ export function SocialChips({
   onChange: (next: Socials) => void;
   emptyTone?: 'white' | 'default';
 }) {
+  const { c } = useTheme();
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
 
@@ -56,10 +79,13 @@ export function SocialChips({
                   borderColor: '#00FF00',
                   flexDirection: 'row',
                   alignItems: 'center',
-                  paddingLeft: 16,
+                  paddingLeft: 14,
                   paddingRight: 5,
                 }}
               >
+                <View style={{ marginRight: 8 }}>
+                  <SocialIcon id={s.id} size={18} />
+                </View>
                 {s.prefix ? (
                   <Txt size={15} color="rgba(17,17,17,0.45)">
                     {s.prefix}
@@ -111,9 +137,21 @@ export function SocialChips({
           }
           const handle = value[s.id];
           return handle ? (
-            <Chip key={s.id} label={`${s.label} · ${s.id === 'substack' ? handle : `@${handle}`}`} tone="verified" onPress={() => open(s.id)} />
+            <Chip
+              key={s.id}
+              left={<SocialIcon id={s.id} />}
+              label={s.id === 'substack' ? handle : `@${handle}`}
+              tone="verified"
+              onPress={() => open(s.id)}
+            />
           ) : (
-            <Chip key={s.id} label={`+ ${s.label}`} tone={emptyTone} onPress={() => open(s.id)} />
+            <Chip
+              key={s.id}
+              left={<SocialIcon id={s.id} color={emptyTone === 'white' ? INK : c.ink} />}
+              label={`+ ${s.label}`}
+              tone={emptyTone}
+              onPress={() => open(s.id)}
+            />
           );
         })}
       </View>

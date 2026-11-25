@@ -154,7 +154,7 @@ export default function MyProfile() {
       <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: insets.bottom + 30, gap: 22 }}>
         <View style={{ alignItems: 'center', gap: 10 }}>
           <Pressable onPress={() => router.push('/me/edit/about')} accessibilityLabel="Edit photo and name">
-            <Avatar name={profile.name} path={profile.avatar_path} size={92} />
+            <Avatar name={profile.name} path={profile.avatar_path} seed={profile.id} size={92} />
             <View style={{ position: 'absolute', right: -2, bottom: -2, width: 28, height: 28, borderRadius: 14, backgroundColor: htg.verified, borderWidth: 2, borderColor: c.bg, alignItems: 'center', justifyContent: 'center' }}>
               <Ionicons name="pencil" size={13} color={htg.verifiedInk} />
             </View>

@@ -116,7 +116,7 @@ export default function DmScreen() {
           disabled={!other}
           onPress={() => other && router.push({ pathname: '/u/[id]', params: { id: other.id } })}
         >
-          <Avatar name={other?.name} path={other?.avatar_path} size={34} />
+          <Avatar name={other?.name} path={other?.avatar_path} seed={other?.id} size={34} />
           <View style={{ flex: 1 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
               <Txt size={16} weight={700} numberOfLines={1}>

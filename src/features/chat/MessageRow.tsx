@@ -58,7 +58,7 @@ export const MessageRow = memo(function MessageRow({
         accessibilityRole="button"
         accessibilityLabel={`${m.author?.name ?? 'Member'} profile`}
       >
-        <Avatar name={m.author?.name} path={m.author?.avatar_path} size={26} />
+        <Avatar name={m.author?.name} path={m.author?.avatar_path} seed={m.author?.id} size={26} />
         <Txt size={13.5} weight={700} color="#FFFFFF" numberOfLines={1} style={{ flexShrink: 1 }}>
           {m.author?.name || 'Member'}
         </Txt>

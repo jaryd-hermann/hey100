@@ -91,7 +91,7 @@ export default function MemberProfile() {
       ) : (
         <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 30, gap: 18 }}>
           <View style={{ alignItems: 'center', gap: 10 }}>
-            <Avatar name={p.name} path={p.avatar_path} size={92} />
+            <Avatar name={p.name} path={p.avatar_path} seed={p.id} size={92} />
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <Txt font="mono" size={24} weight={700} tracking={-0.6}>
                 {p.name || 'Member'}

@@ -75,7 +75,7 @@ export default function You() {
       }
     >
       <View style={{ flexDirection: 'row', gap: 16, alignItems: 'center' }}>
-        <ImageTile uri={photo} shape="round" badge="white" onPress={() => void choosePhoto()} />
+        <ImageTile uri={photo} shape="round" seed={profile?.id} badge="white" onPress={() => void choosePhoto()} />
         <Field style={{ flex: 1 }} label="Name" value={name} onChangeText={setName} max={60} placeholder="Your name" autoComplete="name" />
       </View>
 

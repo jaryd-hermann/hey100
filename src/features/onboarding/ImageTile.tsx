@@ -3,6 +3,7 @@ import { Image } from 'expo-image';
 import React from 'react';
 import { Pressable, View } from 'react-native';
 
+import { Identicon } from '@/components/ui/Identicon';
 import { useTheme } from '@/theme/ThemeProvider';
 
 /** Avatar (round) or product icon (rounded square) picker with a "+" badge. */
@@ -12,12 +13,15 @@ export function ImageTile({
   onPress,
   size = 96,
   badge = 'green',
+  seed,
 }: {
   uri: string | null;
   shape: 'round' | 'square';
   onPress: () => void;
   size?: number;
   badge?: 'green' | 'white';
+  /** Round tiles without a photo show this user's identicon. */
+  seed?: string;
 }) {
   const white = badge === 'white';
   const { c } = useTheme();
@@ -43,6 +47,8 @@ export function ImageTile({
       >
         {uri ? (
           <Image source={{ uri }} style={{ width: size, height: size }} contentFit="cover" />
+        ) : shape === 'round' && seed ? (
+          <Identicon seed={seed} size={size} />
         ) : (
           <Ionicons name={shape === 'round' ? 'person' : 'cube-outline'} size={size * 0.4} color={c.muted} />
         )}

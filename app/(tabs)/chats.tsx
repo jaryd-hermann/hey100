@@ -164,7 +164,7 @@ function ThreadItem({ thread: t, onPress }: { thread: ThreadRow; onPress: () => 
       style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 20, backgroundColor: '#171A18' }}
     >
       <View>
-        <Avatar name={t.other.name} path={t.other.avatar_path} size={52} />
+        <Avatar name={t.other.name} path={t.other.avatar_path} seed={t.other.id} size={52} />
         {t.is_official ? (
           <View style={{ position: 'absolute', right: -2, bottom: -2, backgroundColor: '#171A18', borderRadius: 10 }}>
             <Ionicons name="checkmark-circle" size={18} color={htg.verified} />
@@ -290,7 +290,7 @@ function MeButton() {
   const p = me.data?.profile;
   return (
     <Pressable onPress={() => router.push('/me')} hitSlop={8} accessibilityRole="button" accessibilityLabel="Your profile and settings">
-      <Avatar name={p?.name ?? ''} path={p?.avatar_path ?? null} size={34} />
+      <Avatar name={p?.name ?? ''} path={p?.avatar_path ?? null} seed={p?.id} size={34} />
     </Pressable>
   );
 }

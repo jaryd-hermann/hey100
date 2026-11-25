@@ -1,16 +1,14 @@
-import { oklch } from '@/theme/oklch';
-
 /**
  * GitHub Identicons (2013): MD5 of the numeric user id, a 5×5 sprite whose
  * left three columns come from hash nibbles (even = filled) and mirror to the
- * right, plus a pastel HSL colour from the leftover bits.
+ * right, plus a colour from the leftover bits.
  *
- * Ours follows that sprite, but hashes the claimed @username (the id we have
- * before sign-in) with cyrb128, and paints in OKLCH so the faces sit in the
- * same colour space as app icons. A real photo on the profile replaces this.
+ * Ours follows that sprite, hashes the user id with cyrb128, and paints one
+ * htg brand colour on near-black. A real photo replaces it.
  */
 const GRID = 5;
 const UNIQUE_COLS = 3;
+const PALETTE = ['#00FF00', '#FFFF00', '#00FFFF', '#FF00FF', '#2E5CFF', '#7B00FF', '#FF5900'];
 
 export type IdenticonSpec = {
   cells: boolean[][];
@@ -43,7 +41,7 @@ function cyrb128(str: string): [number, number, number, number] {
 }
 
 export function identiconOf(seed: string): IdenticonSpec {
-  const [pattern, hueBits, chromaBits] = cyrb128(seed.trim().toLowerCase() || 'hey100');
+  const [pattern, hueBits, chromaBits] = cyrb128(seed.trim().toLowerCase() || 'htg');
 
   const cells: boolean[][] = Array.from({ length: GRID }, () => Array<boolean>(GRID).fill(false));
   for (let i = 0; i < GRID * UNIQUE_COLS; i++) {
@@ -54,11 +52,6 @@ export function identiconOf(seed: string): IdenticonSpec {
     cells[row][GRID - 1 - col] = on;
   }
 
-  const hue = hueBits % 360;
-  const chroma = 0.1 + ((chromaBits % 80) / 80) * 0.08;
-  return {
-    cells,
-    fg: oklch(0.78, chroma, hue),
-    bg: oklch(0.2, 0.03, hue),
-  };
+  const fg = PALETTE[((hueBits ^ chromaBits) >>> 0) % PALETTE.length];
+  return { cells, fg, bg: '#232624' };
 }

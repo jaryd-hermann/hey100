@@ -38,7 +38,7 @@ export function MemberRow({ member, onPress }: { member: Author; onPress: () => 
   const band = useBandLabel(member.band_id);
   return (
     <Pressable onPress={onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 }}>
-      <Avatar name={member.name} path={member.avatar_path} size={36} />
+      <Avatar name={member.name} path={member.avatar_path} seed={member.id} size={36} />
       <View style={{ flex: 1 }}>
         <Txt size={15} weight={600} numberOfLines={1}>
           {member.name || 'Member'}

@@ -20,7 +20,8 @@ export function Identicon({
   style?: StyleProp<ViewStyle>;
 }) {
   const { cells, fg, bg } = useMemo(() => identiconOf(seed), [seed]);
-  const pad = size / 12;
+  // A circle needs the sprite inside its inscribed square, or the corners clip.
+  const pad = radius === undefined ? size * 0.18 : size / 12;
   const cell = (size - pad * 2) / GRID;
 
   return (

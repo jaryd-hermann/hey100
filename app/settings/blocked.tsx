@@ -63,7 +63,7 @@ export default function BlockedUsers() {
         <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: insets.bottom + 30, gap: 4 }}>
           {list.data.map((row) => (
             <View key={row.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 }}>
-              <Avatar name={row.name} path={row.avatar_path} size={42} />
+              <Avatar name={row.name} path={row.avatar_path} seed={row.id} size={42} />
               <View style={{ flex: 1 }}>
                 <Txt size={15.5} weight={600} numberOfLines={1}>
                   {row.name || 'Member'}

@@ -59,7 +59,7 @@ export default function EditAbout() {
   return (
     <EditScreen title="About" error={error} pending={pending} disabled={!photo || !name.trim()} onSave={() => void save()}>
       <View style={{ flexDirection: 'row', gap: 16, alignItems: 'center' }}>
-        <ImageTile uri={photo} shape="round" onPress={() => void choosePhoto()} />
+        <ImageTile uri={photo} shape="round" seed={profile?.id} onPress={() => void choosePhoto()} />
         <Field style={{ flex: 1 }} label="Name" value={name} onChangeText={setName} max={60} placeholder="Your name" autoComplete="name" />
       </View>
       <Field label="Bio" value={bio} onChangeText={setBio} max={160} multiline minHeight={96} placeholder="What you do, in a line or two" />

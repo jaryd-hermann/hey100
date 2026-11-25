@@ -100,14 +100,23 @@ export function SignInSheet({
               />
               <PillButton
                 label="Continue with Google"
-                icon={
-                  <Txt size={17} weight={700} color="#4285F4">
-                    G
-                  </Txt>
-                }
+                icon={<Ionicons name="logo-google" size={18} color={INK} />}
                 disabled={pending}
                 onPress={() => void run(() => signIn('Google'))}
               />
+              <PillButton
+                label="Continue with GitHub"
+                icon={<Ionicons name="logo-github" size={19} color={INK} />}
+                disabled={pending}
+                onPress={() => void run(() => signIn('GitHub'))}
+              />
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 4 }}>
+                <View style={{ flex: 1, height: 1, backgroundColor: LIGHT.line }} />
+                <Txt size={12.5} color={LIGHT.muted}>
+                  or
+                </Txt>
+                <View style={{ flex: 1, height: 1, backgroundColor: LIGHT.line }} />
+              </View>
               <PillButton
                 label="Continue with email"
                 icon={<Ionicons name="mail-outline" size={18} color={INK} />}

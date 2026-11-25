@@ -4,20 +4,30 @@ import { View } from 'react-native';
 
 import { publicUrl } from '@/lib/supabase';
 
-import { Txt } from './Txt';
+import { Identicon } from './Identicon';
 
-/** Round photo, or the first letter of the name on grey. */
-export function Avatar({ name, path, size = 32, ring }: { name: string | null | undefined; path: string | null | undefined; size?: number; ring?: string }) {
+/** Round photo, or a pixel identicon seeded by the user id (falls back to the name). */
+export function Avatar({
+  name,
+  path,
+  seed,
+  size = 32,
+  ring,
+}: {
+  name: string | null | undefined;
+  path: string | null | undefined;
+  seed?: string | null;
+  size?: number;
+  ring?: string;
+}) {
   return (
     <View
       style={{
         width: size,
         height: size,
         borderRadius: size / 2,
-        backgroundColor: '#3C3C3B',
+        backgroundColor: '#232624',
         overflow: 'hidden',
-        alignItems: 'center',
-        justifyContent: 'center',
         borderWidth: ring ? 2 : 0,
         borderColor: ring,
       }}
@@ -25,9 +35,7 @@ export function Avatar({ name, path, size = 32, ring }: { name: string | null | 
       {path ? (
         <Image source={{ uri: publicUrl('avatars', path) }} style={{ width: size, height: size }} />
       ) : (
-        <Txt size={size * 0.42} weight={700} color="#FFFFFF">
-          {(name || '?').slice(0, 1).toUpperCase()}
-        </Txt>
+        <Identicon seed={seed || name || '?'} size={size - (ring ? 4 : 0)} />
       )}
     </View>
   );

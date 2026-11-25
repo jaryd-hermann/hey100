@@ -1,6 +1,7 @@
 {
   "framework": "nextjs",
   "trailingSlash": false,
+  "crons": [{ "path": "/api/cron/question-agent", "schedule": "0 * * * *" }],
   "rewrites": [{ "source": "/w/:code", "destination": "/landing.html" }],
   "headers": [
     {

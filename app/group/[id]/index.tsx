@@ -137,6 +137,7 @@ export default function GroupScreen() {
   const onScroll = useCallback((e: NativeSyntheticEvent<NativeScrollEvent>) => setScrolledUp(e.nativeEvent.contentOffset.y > 400), []);
 
   const refresh = useCallback(() => queryClient.invalidateQueries({ queryKey: groupKey(groupId) }), [groupId, queryClient]);
+  const openAsk = useCallback(() => router.push({ pathname: '/group/[id]/ask', params: { id: groupId } }), [groupId, router]);
 
   if (!s) {
     return (
@@ -213,6 +214,19 @@ export default function GroupScreen() {
           <Txt font="mono" size={15} weight={500} color="#FFFFFF" lh={1.3} numberOfLines={3}>
             {s.today.text}
           </Txt>
+          {s.today.asked_by ? (
+            <Txt size={12} color="#8E968F">
+              Asked by {s.today.asked_by}
+            </Txt>
+          ) : null}
+          {s.can_post && s.can_read_today ? (
+            <Pressable onPress={openAsk} hitSlop={6} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingTop: 4 }}>
+              <Ionicons name="bulb-outline" size={13} color={htg.yours} />
+              <Txt size={12.5} weight={600} color={htg.yours}>
+                Ask the group tomorrow ›
+              </Txt>
+            </Pressable>
+          ) : null}
         </View>
       ) : null}
 
@@ -305,6 +319,7 @@ export default function GroupScreen() {
                 : null
           }
           onSend={send}
+          onIdea={openAsk}
         />
       ) : (
         <View style={{ padding: 16, paddingBottom: insets.bottom + 12, borderTopWidth: 1, borderTopColor: 'rgba(232,236,231,0.11)' }}>

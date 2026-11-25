@@ -1,43 +1,24 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { Pressable, ScrollView, Share, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Avatar } from '@/components/ui/Avatar';
 import { useToast } from '@/components/ui/Toast';
 import { Txt } from '@/components/ui/Txt';
 import { useMe } from '@/features/account/useMe';
 import { useAuth } from '@/features/auth/AuthProvider';
-import { groupKey, setMuted, useGroupState, type Author } from '@/features/chat/api';
-import { useBandLabel } from '@/features/onboarding/useReference';
+import { groupKey, setMuted, useGroupState } from '@/features/chat/api';
+import { MemberRow, useMembers } from '@/features/chat/members';
+import { leaveGroup, MY_GROUPS_KEY, profileError, rejoinGroup, useMyGroupList } from '@/features/profile/api';
+import { confirmLeave } from '@/features/profile/confirmLeave';
 import { formatMrr } from '@/features/revenue/api';
 import { ReportSheet } from '@/features/safety/ReportSheet';
-import { getSupabase } from '@/lib/supabase';
 import { useTheme } from '@/theme/ThemeProvider';
 import { htg } from '@/theme/tokens';
 
 const PREVIEW = 6;
-
-function useMembers(groupId: string) {
-  return useQuery({
-    queryKey: [...groupKey(groupId), 'members'],
-    queryFn: async () => {
-      const db = getSupabase()!;
-      const { data: rows, error } = await db.from('memberships').select('user_id').eq('group_id', groupId).is('left_at', null);
-      if (error) throw error;
-      const ids = (rows ?? []).map((r) => r.user_id);
-      if (!ids.length) return [];
-      const { data } = await db
-        .from('profile_cards')
-        .select('id, name, avatar_path, band_id, exact_mrr_cents, product_name, is_official')
-        .in('id', ids)
-        .order('name');
-      return (data ?? []) as Author[];
-    },
-  });
-}
 
 /** [G8] Group info. */
 export default function GroupInfo() {
@@ -52,10 +33,35 @@ export default function GroupInfo() {
   const me = useMe();
   const state = useGroupState(groupId);
   const members = useMembers(groupId);
-  const [all, setAll] = useState(false);
+  const mine = useMyGroupList();
   const [reporting, setReporting] = useState(false);
   const s = state.data;
   const list = members.data ?? [];
+  const left = mine.data?.find((g) => g.group_id === groupId && !g.active);
+
+  const refreshMembership = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: groupKey(groupId) }),
+      queryClient.invalidateQueries({ queryKey: MY_GROUPS_KEY }),
+      queryClient.invalidateQueries({ queryKey: ['group', 'mine'] }),
+    ]);
+
+  const leave = () =>
+    confirmLeave(s?.label ?? 'this group', () =>
+      void leaveGroup(groupId)
+        .then(refreshMembership)
+        .then(() => {
+          toast(`Left ${s?.label ?? 'the group'}`);
+          router.dismissTo('/(tabs)/chats');
+        })
+        .catch((e: Error) => toast(profileError(e.message))),
+    );
+
+  const rejoin = () =>
+    void rejoinGroup(groupId)
+      .then(refreshMembership)
+      .then(() => toast(`Back in ${s?.label ?? 'the group'}`))
+      .catch((e: Error) => toast(profileError(e.message)));
 
   const toggleMute = async () => {
     if (!userId || !s) return;
@@ -119,21 +125,29 @@ export default function GroupInfo() {
           </View>
         </View>
 
-        <View style={{ flexDirection: 'row', gap: 10 }}>
-          <Action icon="person-add-outline" label="Invite" onPress={() => void invite()} />
-          <Action icon={s?.muted ? 'notifications-outline' : 'notifications-off-outline'} label={s?.muted ? 'Unmute' : 'Mute'} onPress={() => void toggleMute()} />
-          <Action icon="flag-outline" label="Report group" danger onPress={() => setReporting(true)} />
-        </View>
+        {s?.is_member ? (
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <Action icon="person-add-outline" label="Invite" onPress={() => void invite()} />
+            <Action icon={s.muted ? 'notifications-outline' : 'notifications-off-outline'} label={s.muted ? 'Unmute' : 'Mute'} onPress={() => void toggleMute()} />
+            <Action icon="exit-outline" label="Leave" danger onPress={leave} />
+            <Action icon="flag-outline" label="Report" danger onPress={() => setReporting(true)} />
+          </View>
+        ) : (
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            {left?.can_rejoin ? <Action icon="enter-outline" label="Rejoin group" onPress={rejoin} /> : null}
+            <Action icon="flag-outline" label="Report group" danger onPress={() => setReporting(true)} />
+          </View>
+        )}
 
         <View style={{ gap: 4 }}>
           <Txt font="mono" size={11} weight={600} muted tracking={1}>
             MEMBERS
           </Txt>
-          {(all ? list : list.slice(0, PREVIEW)).map((m) => (
+          {list.slice(0, PREVIEW).map((m) => (
             <MemberRow key={m.id} member={m} onPress={() => router.push({ pathname: '/u/[id]', params: { id: m.id } })} />
           ))}
-          {!all && list.length > PREVIEW ? (
-            <Pressable onPress={() => setAll(true)} style={{ paddingVertical: 12 }}>
+          {list.length > PREVIEW ? (
+            <Pressable onPress={() => router.push({ pathname: '/group/[id]/members', params: { id: groupId } })} style={{ paddingVertical: 12 }}>
               <Txt size={14.5} weight={600} accent>
                 All {list.length} members ›
               </Txt>
@@ -143,30 +157,6 @@ export default function GroupInfo() {
       </ScrollView>
       <ReportSheet target={reporting ? { type: 'group', id: groupId } : null} onClose={() => setReporting(false)} />
     </View>
-  );
-}
-
-function MemberRow({ member, onPress }: { member: Author; onPress: () => void }) {
-  const { c } = useTheme();
-  const band = useBandLabel(member.band_id);
-  return (
-    <Pressable onPress={onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 }}>
-      <Avatar name={member.name} path={member.avatar_path} size={36} />
-      <View style={{ flex: 1 }}>
-        <Txt size={15} weight={600} numberOfLines={1}>
-          {member.name || 'Member'}
-        </Txt>
-        {member.product_name ? (
-          <Txt size={13} muted numberOfLines={1}>
-            {member.product_name}
-          </Txt>
-        ) : null}
-      </View>
-      <Txt font="mono" size={12} weight={600} color={htg.verified}>
-        {member.exact_mrr_cents != null ? formatMrr(member.exact_mrr_cents) : band ?? ''}
-      </Txt>
-      <Ionicons name="chevron-forward" size={16} color={c.muted} />
-    </Pressable>
   );
 }
 

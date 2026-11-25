@@ -2374,8 +2374,10 @@ export type Database = {
       }
       admin_take_oauth_state: { Args: { p_state: string }; Returns: Json }
       block_user: { Args: { p_user: string }; Returns: undefined }
+      change_primary_category: { Args: { p_category: string }; Returns: Json }
       delete_dm: { Args: { p_message: string }; Returns: Json }
       delete_message: { Args: { p_message: string }; Returns: Json }
+      disconnect_revenue: { Args: never; Returns: string }
       edit_message: {
         Args: { p_body: string; p_message: string }
         Returns: undefined
@@ -2386,7 +2388,11 @@ export type Database = {
       }
       group_state: { Args: { p_group: string }; Returns: Json }
       invite_code_status: { Args: { p_code: string }; Returns: Json }
+      join_category_group: { Args: { p_group: string }; Returns: undefined }
+      joinable_groups: { Args: never; Returns: Json }
+      leave_group: { Args: { p_group: string }; Returns: undefined }
       me: { Args: never; Returns: Json }
+      my_groups: { Args: never; Returns: Json }
       my_placement: { Args: never; Returns: Json }
       my_threads: { Args: never; Returns: Json }
       open_dm: { Args: { p_user: string }; Returns: string }
@@ -2406,12 +2412,14 @@ export type Database = {
         }
         Returns: string
       }
+      profile_activity: { Args: { p_user: string }; Returns: Json }
       react: { Args: { p_emoji: string; p_message: string }; Returns: boolean }
       react_dm: {
         Args: { p_emoji: string; p_message: string }
         Returns: boolean
       }
       redeem_invite: { Args: { p_code: string }; Returns: Json }
+      rejoin_group: { Args: { p_group: string }; Returns: undefined }
       report: {
         Args: {
           p_note?: string

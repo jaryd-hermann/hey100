@@ -244,6 +244,55 @@ check('a block stops sending in an existing thread', (await errorOf(as(ben, `sel
 check('blocked threads drop out of the list', !(await as(cara, `select public.my_threads() as t`))[0].t.some((t) => t.id === dm));
 await as(cara, `select public.unblock_user('${ben}')`);
 
+// Your groups: leave, rejoin, other categories, primary category change.
+await db.exec(`
+  insert into products (user_id, name, category) values ('${ben}', 'Benware', 'saas'), ('${cara}', 'Cara AI', 'saas');
+`);
+check('the product category is locked once placed', (await errorOf(as(ben, `update products set category = 'ai' where user_id = '${ben}'`))) === 'use_change_primary_category');
+await as(ben, `update products set name = 'Benware 2' where user_id = '${ben}'`);
+check('other product fields stay editable', (await one(`select name from products where user_id = '${ben}'`)).name === 'Benware 2');
+
+const stay = (await as(ben, `select public.change_primary_category('devtools') as r`))[0].r;
+check('before a split a category change keeps the group', stay.group_id === gc && stay.moved === false && stay.changes_left === 1);
+check('the change is recorded on product + profile', (await one(`select p.primary_category = 'devtools' and pr.category = 'devtools' as ok from profiles p join products pr on pr.user_id = p.id where p.id = '${ben}'`)).ok);
+
+const gAi = (await one(`insert into groups (band_id, category, kind) values ('b10_25k', 'ai', 'category') returning id`)).id;
+const gMixed = (await one(`insert into groups (band_id, kind) values ('b10_25k', 'mixed') returning id`)).id;
+check('joinable groups lists same-band categories', (await as(ben, `select public.joinable_groups() as g`))[0].g.map((g) => g.group_id).sort().join() === [gAi, gMixed].sort().join());
+await as(ben, `select public.join_category_group('${gAi}')`);
+check('joining another category adds a second membership', (await one(`select count(*) as n from memberships where user_id = '${ben}' and left_at is null`)).n == 2
+  && (await one(`select app.primary_group('${ben}') as g`)).g === gc);
+check('the band group itself is not joinable', (await errorOf(as(outsider, `select public.join_category_group('${gc}')`))) === 'not_joinable');
+check('groups in another band are not joinable', (await errorOf(as(ben, `select public.join_category_group('${g25}')`))) === 'wrong_band');
+
+const moved = (await as(cara, `select public.change_primary_category('ai') as r`))[0].r;
+check('after a split a category change moves the primary group', moved.group_id === gAi && moved.moved === true);
+check('the old group ends as a category_change move', (await one(`select left_reason from memberships where user_id = '${cara}' and group_id = '${gc}'`)).left_reason === 'category_change');
+check('answered days in the old group stay readable', (await as(cara, `select id from messages where group_id = '${gc}' and kind = 'answer'`)).length > 0);
+await as(cara, `select public.change_primary_category('ecom')`);
+check('a third change in a month is refused', (await errorOf(as(cara, `select public.change_primary_category('saas')`))) === 'category_change_limit');
+check('me() counts changes left', (await as(cara, `select public.me() as me`))[0].me.entitlements.category_changes_left === 0);
+
+await as(ben, `select public.leave_group('${gc}')`);
+const benState = (await as(ben, `select public.group_state('${gc}') as s`))[0].s;
+check('leaving ends access to the group', !benState.is_member && !benState.can_post && !benState.can_read_today);
+check('a left group is listed for rejoining', (await as(ben, `select public.my_groups() as g`))[0].g.some((g) => g.group_id === gc && !g.active && g.can_rejoin && g.is_primary));
+check('place_me does not re-place after leaving', (await as(ben, `select public.place_me() as s`).then(() => true, () => true)) && (await one(`select count(*) as n from memberships where user_id = '${ben}' and is_primary`)).n == 1);
+check('leaving twice is refused', (await errorOf(as(ben, `select public.leave_group('${gc}')`))) === 'not_a_member');
+await as(ben, `select public.rejoin_group('${gc}')`);
+check('rejoining restores access', (await as(ben, `select public.group_state('${gc}') as s`))[0].s.can_post);
+await db.exec(`update memberships set left_at = now(), left_reason = 'removed' where user_id = '${ben}' and group_id = '${gAi}'`);
+check('people removed by a moderator cannot rejoin', (await errorOf(as(ben, `select public.join_category_group('${gAi}')`))) === 'removed');
+
+check('profile_activity counts answers', Number((await as(cara, `select public.profile_activity('${cara}') as a`))[0].a.answers) >= 1);
+
+await db.exec(`insert into revenue_secrets (user_id, provider, payload) values ('${outsider}', 'stripe', '{"key":"rk_x"}')`);
+await as(outsider, `select public.disconnect_revenue()`);
+check('disconnect deletes the key and starts the grace window', Number((await one(`select count(*) as n from revenue_secrets where user_id = '${outsider}'`)).n) === 0
+  && (await one(`select status = 'disconnected' and grace_until > now() + interval '6 days' as ok from revenue_connections where user_id = '${outsider}'`)).ok
+  && (await one(`select app.user_band('${outsider}') as b`)).b === 'b10_25k');
+check('disconnecting twice is refused', (await errorOf(as(outsider, `select public.disconnect_revenue()`))) === 'not_connected');
+
 if (failures) {
   console.error(`\n${failures} check(s) failed`);
   process.exit(1);

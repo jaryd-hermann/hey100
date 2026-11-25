@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -47,25 +47,27 @@ const PLANS: { id: PaidPlan; name: string; price: string; benefits: string[] }[]
 ];
 
 /** `profiles.plan` is set by sync-plan or, failing that, the webhook. Wait briefly for either. */
-async function waitForPlan(): Promise<boolean> {
+async function waitForPlan(target?: PaidPlan): Promise<boolean> {
+  const done = (plan: string | null | undefined) => (target ? plan === target : !!plan && plan !== 'none');
   const synced = await syncPlan();
-  if (synced && synced !== 'none') return true;
+  if (done(synced)) return true;
   const db = getSupabase();
   for (let i = 0; i < 6; i++) {
     await new Promise((resolve) => setTimeout(resolve, 2000));
     const { data } = (await db?.rpc('me')) ?? {};
-    const plan = (data as Me | null)?.plan;
-    if (plan && plan !== 'none') return true;
+    if (done((data as Me | null)?.plan)) return true;
   }
   return false;
 }
 
-/** [PW] Hard paywall after placement. `···` keeps Log out and Delete account reachable. */
+/** [PW] Hard paywall after placement. `···` keeps Log out and Delete account reachable.
+ *  With `upgrade=1` (from Settings) it can be closed and returns where it came from. */
 export default function Paywall() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const refresh = useRefreshMe();
-  const params = useLocalSearchParams<{ plan?: string }>();
+  const params = useLocalSearchParams<{ plan?: string; upgrade?: string }>();
+  const upgrade = params.upgrade === '1';
   const placement = usePlacement({ place: false });
   const [selected, setSelected] = useState<PaidPlan>(params.plan === 'ultimate' || params.plan === 'member' ? params.plan : 'pro');
   const [prices, setPrices] = useState<Partial<Record<PaidPlan, string>>>({});
@@ -75,10 +77,11 @@ export default function Paywall() {
     void getPlanPrices().then(setPrices);
   }, []);
 
-  const unlock = async () => {
-    if (await waitForPlan()) {
+  const unlock = async (target?: PaidPlan) => {
+    if (await waitForPlan(upgrade ? target : undefined)) {
       await refresh();
-      router.replace('/(tabs)/chats');
+      if (upgrade) router.back();
+      else router.replace('/(tabs)/chats');
       return;
     }
     Alert.alert('Almost there', 'Your purchase went through. Access can take a minute to unlock; tap Restore if it does not.');
@@ -87,7 +90,7 @@ export default function Paywall() {
   const buy = async () => {
     setPending('buy');
     const result = await purchasePlan(selected);
-    if (result.status === 'purchased') await unlock();
+    if (result.status === 'purchased') await unlock(selected);
     else if (result.status === 'unavailable') Alert.alert('Purchase unavailable', result.message);
     setPending(null);
   };
@@ -109,8 +112,15 @@ export default function Paywall() {
   return (
     <View style={{ flex: 1, backgroundColor: '#000000', paddingTop: insets.top + 6 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20 }}>
+        {upgrade ? <Stack.Screen options={{ gestureEnabled: true }} /> : null}
         <Wordmark size={22} />
-        <AccountMenuButton />
+        {upgrade ? (
+          <Pressable onPress={() => router.back()} hitSlop={10} accessibilityLabel="Close">
+            <Ionicons name="close" size={26} color="#FFFFFF" />
+          </Pressable>
+        ) : (
+          <AccountMenuButton />
+        )}
       </View>
 
       <ScrollView contentContainerStyle={{ padding: 20, gap: 18 }}>

@@ -41,7 +41,7 @@ type Project = { id: string; name: string };
 export default function Key() {
   const router = useRouter();
   const refresh = useRefreshMe();
-  const { provider: raw } = useLocalSearchParams<{ provider?: string }>();
+  const { provider: raw, reconnect } = useLocalSearchParams<{ provider?: string; reconnect?: string }>();
   const provider = raw === 'revenuecat' ? 'revenuecat' : 'stripe';
   const guide = GUIDE[provider];
 
@@ -85,7 +85,7 @@ export default function Key() {
     const result = provider === 'stripe' ? await verifyStripe(key) : await verifyRevenueCat(key, project ?? '');
     if (result.status !== 'verified') throw new RevenueError(result.error ?? 'failed', 'We could not verify that account.');
     await refresh();
-    router.push('/onboarding/verified');
+    router.push({ pathname: '/onboarding/verified', params: { reconnect } });
   };
 
   const choosingProject = provider === 'revenuecat' && projects && projects.length > 1;

@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as WebBrowser from 'expo-web-browser';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
@@ -35,6 +35,7 @@ const EXPLAINERS = {
 export default function Revenue() {
   const router = useRouter();
   const refresh = useRefreshMe();
+  const { reconnect } = useLocalSearchParams<{ reconnect?: string }>();
   const [sheet, setSheet] = useState<keyof typeof EXPLAINERS | null>(null);
   const [githubPending, setGithubPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -52,7 +53,7 @@ export default function Revenue() {
         return;
       }
       await refresh();
-      router.push('/onboarding/verified');
+      router.push({ pathname: '/onboarding/verified', params: { reconnect } });
     } catch (caught) {
       setError(caught instanceof RevenueError ? caught.message : 'GitHub verification failed. Try again.');
     } finally {
@@ -68,12 +69,12 @@ export default function Revenue() {
         <ProviderRow
           title="Stripe"
           subtitle="Web and SaaS"
-          onPress={() => router.push({ pathname: '/onboarding/key', params: { provider: 'stripe' } })}
+          onPress={() => router.push({ pathname: '/onboarding/key', params: { provider: 'stripe', reconnect } })}
         />
         <ProviderRow
           title="RevenueCat"
           subtitle="iOS and Android apps"
-          onPress={() => router.push({ pathname: '/onboarding/key', params: { provider: 'revenuecat' } })}
+          onPress={() => router.push({ pathname: '/onboarding/key', params: { provider: 'revenuecat', reconnect } })}
         />
       </View>
 

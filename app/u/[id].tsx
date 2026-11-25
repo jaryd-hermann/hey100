@@ -13,20 +13,15 @@ import { useAuth } from '@/features/auth/AuthProvider';
 import { BLOCKS_KEY, blockUser, unblockUser, useBlockedIds } from '@/features/chat/api';
 import { dmError, openDm } from '@/features/dms/api';
 import { useBandLabel } from '@/features/onboarding/useReference';
+import { useActivity, useProfileAnswers } from '@/features/profile/api';
+import { socialLabel, socialUrl } from '@/features/profile/socials';
 import { formatMrr } from '@/features/revenue/api';
 import { ReportSheet } from '@/features/safety/ReportSheet';
 import { getSupabase, publicUrl } from '@/lib/supabase';
 import { useTheme } from '@/theme/ThemeProvider';
 import { htg } from '@/theme/tokens';
 
-const SOCIAL_URL: Record<string, (handle: string) => string> = {
-  x: (h) => `https://x.com/${h.replace(/^@/, '')}`,
-  linkedin: (h) => (h.startsWith('http') ? h : `https://www.linkedin.com/in/${h}`),
-  github: (h) => `https://github.com/${h.replace(/^@/, '')}`,
-  website: (h) => (h.startsWith('http') ? h : `https://${h}`),
-};
-
-/** [R8] Member profile. Report and block are always reachable here (Guideline 1.2). */
+/** [R8] Member profile (also your own Preview). Report and block are always reachable here (Guideline 1.2). */
 export default function MemberProfile() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const userIdParam = String(id);
@@ -51,6 +46,8 @@ export default function MemberProfile() {
   });
   const p = card.data;
   const band = useBandLabel(p?.band_id);
+  const activity = useActivity(userIdParam);
+  const answers = useProfileAnswers(isBlocked ? null : userIdParam);
   const socials = Object.entries((p?.socials as Record<string, string> | null) ?? {}).filter(([, v]) => !!v);
 
   const toggleBlock = () => {
@@ -146,11 +143,11 @@ export default function MemberProfile() {
               {socials.map(([key, handle]) => (
                 <Pressable
                   key={key}
-                  onPress={() => void Linking.openURL((SOCIAL_URL[key] ?? SOCIAL_URL.website)(handle))}
+                  onPress={() => void Linking.openURL(socialUrl(key, handle))}
                   style={{ paddingHorizontal: 12, height: 32, borderRadius: 16, backgroundColor: c.raised, justifyContent: 'center' }}
                 >
                   <Txt size={13.5} weight={600}>
-                    {key === 'website' ? handle.replace(/^https?:\/\//, '') : `${key} · ${handle}`}
+                    {`${socialLabel(key)} · ${handle.replace(/^https?:\/\//, '')}`}
                   </Txt>
                 </Pressable>
               ))}
@@ -174,6 +171,36 @@ export default function MemberProfile() {
             </Pressable>
           ) : null}
 
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <Count label="ANSWERS" value={activity.data?.answers} />
+            <Count label="QUESTIONS ASKED" value={activity.data?.questions_asked} />
+            <Count label="PICKED" value={activity.data?.questions_picked} />
+          </View>
+
+          {answers.data?.length ? (
+            <View style={{ gap: 10 }}>
+              <Txt font="mono" size={11} weight={600} muted tracking={1}>
+                ANSWERS YOU CAN READ
+              </Txt>
+              {answers.data.map((a) => (
+                <Pressable
+                  key={a.id}
+                  onPress={() => router.push({ pathname: '/group/[id]', params: { id: a.group_id } })}
+                  style={{ padding: 14, borderRadius: 16, backgroundColor: c.surface, gap: 6 }}
+                >
+                  {a.question ? (
+                    <Txt size={13} weight={600} color={htg.yours} numberOfLines={2}>
+                      {a.question}
+                    </Txt>
+                  ) : null}
+                  <Txt size={14.5} lh={1.4} numberOfLines={4}>
+                    {a.body}
+                  </Txt>
+                </Pressable>
+              ))}
+            </View>
+          ) : null}
+
           {!mine ? (
             <View style={{ borderRadius: 16, backgroundColor: c.surface, overflow: 'hidden', marginTop: 8 }}>
               <Row icon="flag-outline" label="Report" danger onPress={() => setReporting(true)} />
@@ -183,6 +210,20 @@ export default function MemberProfile() {
         </ScrollView>
       )}
       <ReportSheet target={reporting ? { type: 'user', id: userIdParam } : null} onClose={() => setReporting(false)} />
+    </View>
+  );
+}
+
+function Count({ label, value }: { label: string; value: number | undefined }) {
+  const { c } = useTheme();
+  return (
+    <View style={{ flex: 1, padding: 12, borderRadius: 16, backgroundColor: c.surface, gap: 4 }}>
+      <Txt font="mono" size={20} weight={700}>
+        {value ?? '–'}
+      </Txt>
+      <Txt font="mono" size={9.5} weight={600} muted tracking={0.6}>
+        {label}
+      </Txt>
     </View>
   );
 }

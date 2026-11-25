@@ -457,15 +457,13 @@ app/group/[id]/index.tsx [G1][G2][R5][G4b][R6][G5][P1][P2][R11]  one screen, mod
 app/group/[id]/thread/[messageId].tsx  [G6]
 app/group/[id]/ask.tsx   [R7]
 app/group/[id]/info.tsx  [G8][P3]  (sheet-presented route)
-app/group/[id]/members.tsx
+app/group/[id]/members.tsx         all members + search
 app/dm/[id].tsx          [C8][J1]
 app/u/[id].tsx           [R8]
-app/me/index.tsx         [ME]
-app/me/edit/*.tsx                  product, about, socials, category change, revenue reconnect
-app/me/groups.tsx                  your groups + join another category
-app/settings/index.tsx   [SET]
+app/me/index.tsx         [ME]      profile, category change (2/month), activity, your groups (leave/rejoin, join another category)
+app/me/edit/about.tsx | product.tsx
+app/settings/index.tsx   [SET]     plan, notification toggles, privacy (exact MRR, revenue reconnect/disconnect), support, log out, delete
 app/settings/blocked.tsx
-app/settings/notifications.tsx
 app/invite/index.tsx     [C5]
 app/invite/[code].tsx              deep-link redemption (exists)
 app/tldr/ask.tsx         [R10]
@@ -527,15 +525,15 @@ Each phase ends with typecheck green, the phase's checks in §15 passing, and a 
 - **Done when:** a fresh account can go splash → paid → lands in its group (locked) in sandbox, and can delete itself from the paywall.
 
 ### Phase 3 — Group chat core (5–7 days)
-- [ ] Group screen member mode: yellow header, pinned question card, day dividers, NEW divider + "N new ↓", continuous scroll-back, blurred locked days with **Answer to unlock**.
+- [x] Group screen member mode: yellow header, pinned question card, day dividers, NEW divider + "N new ↓", continuous scroll-back, blurred locked days with **Answer to unlock**.
 - [ ] Answer panel: text, on-device live transcription (`expo-speech-recognition`, dev build), media drawer `[G4b]`, Post, reveal animation, late answers, 15-min edit, delete.
-- [ ] Post-answer chat composer, threads `[G6]` (with "Also send to group"), quotes, reactions, bookmarks, long-press menu `[G5]`.
+- [x] Post-answer chat composer, threads `[G6]` (with "Also send to group"), quotes, reactions, bookmarks, long-press menu `[G5]`.
 - [x] Realtime + read cursors + unread counts.
-- [ ] Group info `[G8]` (stats, member preview, all members, invite, mute, leave/rejoin, report group).
-- [ ] Member profile `[R8]` (answers/questions tabs, message, block/report), own profile `[ME]` + edit flows, primary category change with 2/month limit, Your groups.
-- [ ] DMs `[C8]`: open from profile/message menu with quoted answer, Requests, mute, block, report, media, reactions; Chats list `[R3]` filters + Jaryd pinned + group bubble cluster.
-- [ ] Safety end-to-end: `[C9]` report (message, DM message, user, group), block/unblock, Settings → Blocked users, content filter on all writes.
-- [ ] Settings `[SET]`: plan + peeks, notifications toggles, privacy (exact MRR, connected revenue reconnect/disconnect, blocked), support (Message Jaryd, legal, restore), log out, delete account.
+- [x] Group info `[G8]` (stats, member preview, all members, invite, mute, leave/rejoin, report group).
+- [x] Member profile `[R8]` (answers/questions tabs, message, block/report), own profile `[ME]` + edit flows, primary category change with 2/month limit, Your groups.
+- [x] DMs `[C8]`: open from profile/message menu with quoted answer, Requests, mute, block, report, media, reactions; Chats list `[R3]` filters + Jaryd pinned + group bubble cluster.
+- [x] Safety end-to-end: `[C9]` report (message, DM message, user, group), block/unblock, Settings → Blocked users, content filter on all writes.
+- [x] Settings `[SET]`: plan + peeks, notifications toggles, privacy (exact MRR, connected revenue reconnect/disconnect, blocked), support (Message Jaryd, legal, restore), log out, delete account.
 - **Done when:** two test accounts in one group can answer, unlock, chat, thread, react, DM, mute, block, report, and delete accounts, with RLS proven (§15.2).
 
 ### Phase 4 — Question queue + AI agent + admin (3–4 days)
@@ -620,3 +618,4 @@ Add one line per landed task: date · phase · what landed · follow-ups.
 - 2026-11-25 · Phase 3 · Backend (3608cff, pushed): `group_state`, `group_days`, `post_answer` (late answers, media path check, ≤4 images), `post_message` (chat needs today's answer; threads need a readable parent; quotes same group + readable), `edit_message` (15 min), `delete_message` (returns media paths; day stays unlocked), `react`, `toggle_bookmark` (snapshot), `report` (resolves subject, dedupes open reports, pushes admins), `block_user`/`unblock_user` (block signal report), `app.assert_clean` content filter on every write, reporters read their own reports, reply + reaction push triggers (skip self, blocked pairs, muted). D20 stand-in question publisher. 74 db:check checks. App: `app/group/[id]` (yellow header, pinned question, inverted day list with question dividers, blurred locked today, **Answer to unlock** on past days → late answer, NEW divider + jump pill, reveal on unlock, realtime channel, read cursor), composer (answer/chat/thread modes, up to 4 photos, quote context, "Also send to group"), long-press menu [G5] (reactions, thread, quote, bookmark, copy, profile, edit, delete, report, block), `thread/[messageId]` [G6], `info` [G8] form sheet (MRR card, members, invite, mute, report group), `app/u/[id]` [R8] (product, socials, report, block/unblock), Chats lists your groups with member cluster, ANSWER badge, preview and unread count. Client queries verified against the remote as two throwaway users (all paths incl. signed media URLs). Follow-ups: voice transcription needs `expo-speech-recognition` + native rebuild; leave/rejoin group (needs RPC), all-members route, Share as card, Message privately (with DMs), own profile [ME], Settings [SET] + Blocked users, DMs [C8] + Jaryd pinned row in Chats; not yet tapped through on a device.
 - 2026-11-25 · Phase 3 · DMs (pushed): `open_dm` (new threads are requests unless one side is official), `send_dm` (quote copies a readable group answer into `quote_snapshot`, media in `{thread}/{uid}/`, replying accepts), `accept_dm`, `react_dm`, `delete_dm`, `my_threads` (other person, last message, unread, request state; blocked pairs drop out), DM push trigger (`dm` / `dm_request`; sign-up welcome messages stay quiet). 88 db:check checks; client paths verified on the remote. App: `app/dm/[id]` (request banner with Accept / Delete / Block, bubbles, photos, reactions, long-press copy/delete/report, `···` mute/report/block), "Message {name} privately" in the message menu opens the DM with the answer quoted, Message button on profiles, Chats filters All / Groups / Private / Requests with Jaryd pinned. RevenueCat: `REVENUECAT_SECRET_KEY` (read-only v2) + `REVENUECAT_PROJECT_ID` set, `sync-plan` verified; app now reads the `htg` offering by name (falls back to current). Follow-ups: RevenueCat entitlements `member`/`pro`/`ultimate` + `htg` offering still to create in the dashboard; DM threads with no shared group stay readable but the Message button errors (D17 as designed).
 - 2026-11-25 · Phase 0 · RevenueCat set up (temporary read/write key, revoked afterwards): entitlements `member` / `pro` / `ultimate` attached to `htg_member_monthly` / `htg_pro_monthly` / `htg_ultimate_monthly`; offering `htg` (not current; the app reads it by name) with packages `member`, `pro`, `ultimate`. Webhook renamed htg.chat with a new `Authorization: Bearer …` header; `REVENUECAT_WEBHOOK_SECRET` rotated to match (right secret 200, wrong 401). Old Hey100 entitlement, test store products and `default` offering left as they were. D21: admin tools move to the website. Follow-ups: a sandbox purchase on a device to confirm webhook → `plan`.
+- 2026-11-25 · Phase 3 · Profile, settings, membership (pushed): migration `htg_profile` — `leave_group` / `rejoin_group` (leaving ends access, placement unchanged; `place_me` no longer re-places someone who left), `join_category_group` + `joinable_groups` (same-band category/mixed groups), `my_groups`, `change_primary_category` (2/month in the user's timezone; stays put before a split, moves primary otherwise; old group kept readable as `category_change`), products.category locked to that RPC once placed (trigger), `disconnect_revenue` (deletes the key, 7-day grace), `profile_activity`; `place_me` now shares `app.pick_group`. 126 db:check checks; 19 remote checks as throwaway users. App: `[ME]` from the avatar in the Chats header (badge, Preview, product + category, about, revenue, activity, your groups with leave/rejoin and join another category), `me/edit/{about,product}`, `[SET]` (plan + peeks with Upgrade → paywall in closable upgrade mode, manage/restore, notification toggles, exact MRR, revenue reconnect via the onboarding steps with `reconnect=1` / disconnect, Blocked users, Message Jaryd, legal, log out, delete account), `settings/blocked` (unblock), `group/[id]/members` (search), Leave/Rejoin in group info, member profile answer counts + answers you can read, social links fixed for Instagram/TikTok/Substack. Follow-ups: band change after a reconnect doesn't move groups yet (`revenue-recheck`, Phase 6); Questions tab on [R8] waits for the Phase 4 queue; voice transcription + Share as card still open; not yet tapped through on a device.

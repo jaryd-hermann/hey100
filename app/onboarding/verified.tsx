@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { Switch, View } from 'react-native';
 
@@ -18,6 +18,7 @@ const PROVIDER = { stripe: 'STRIPE', revenuecat: 'REVENUECAT', github: 'GITHUB' 
 /** [O5] Verified ticket, and whether members see the exact MRR or only the band. */
 export default function Verified() {
   const router = useRouter();
+  const { reconnect } = useLocalSearchParams<{ reconnect?: string }>();
   const me = useMe();
   const refresh = useRefreshMe();
   const revenue = me.data?.revenue;
@@ -30,10 +31,14 @@ export default function Verified() {
     const id = me.data?.profile.id;
     if (!db || !id) return;
     setPending(true);
-    await db.from('profiles').update({ show_exact_mrr: showExact, onboarding_step: SAVED_STEP.sawVerified }).eq('id', id);
+    await db
+      .from('profiles')
+      .update(reconnect ? { show_exact_mrr: showExact } : { show_exact_mrr: showExact, onboarding_step: SAVED_STEP.sawVerified })
+      .eq('id', id);
     await refresh();
     setPending(false);
-    router.push('/onboarding/notifications');
+    if (reconnect) router.dismissTo('/settings');
+    else router.push('/onboarding/notifications');
   };
 
   const github = revenue?.provider === 'github';

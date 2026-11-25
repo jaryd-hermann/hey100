@@ -8,7 +8,7 @@ import { Avatar } from '@/components/ui/Avatar';
 import { AvatarStack } from '@/components/ui/AvatarStack';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Txt } from '@/components/ui/Txt';
-import { AccountMenuButton } from '@/features/account/AccountMenuButton';
+import { useMe } from '@/features/account/useMe';
 import { useMyGroups, type GroupRow } from '@/features/chat/useMyGroups';
 import { useThreads, type ThreadRow } from '@/features/dms/api';
 import { htg } from '@/theme/tokens';
@@ -31,7 +31,7 @@ export default function Chats() {
 
   if (groups.isLoading || threads.isLoading) {
     return (
-      <Screen headerRight={<AccountMenuButton />} tabBar={false}>
+      <Screen headerRight={<MeButton />} tabBar={false}>
         <ActivityIndicator color={htg.yours} style={{ marginTop: 40 }} />
       </Screen>
     );
@@ -45,7 +45,7 @@ export default function Chats() {
 
   if (!groups.data?.length && !all.length) {
     return (
-      <Screen headerRight={<AccountMenuButton />} tabBar={false}>
+      <Screen headerRight={<MeButton />} tabBar={false}>
         <EmptyState
           icon={require('../../assets/images/glyphs/message.png')}
           title="No chats yet"
@@ -61,7 +61,7 @@ export default function Chats() {
 
   return (
     <Screen
-      headerRight={<AccountMenuButton />}
+      headerRight={<MeButton />}
       tabBar={false}
       contentStyle={{ gap: 10, paddingTop: 4 }}
       scrollProps={{
@@ -85,6 +85,16 @@ export default function Chats() {
       </View>
 
       {filter === 'all' ? official.map((t) => <ThreadItem key={t.id} thread={t} onPress={() => openThread(t)} />) : null}
+      {showGroups && !groups.data?.length ? (
+        <Pressable onPress={() => router.push('/me')} style={{ padding: 16, borderRadius: 20, borderWidth: 1, borderColor: 'rgba(232,236,231,0.11)', gap: 4 }}>
+          <Txt size={15} weight={700}>
+            You&rsquo;re not in a group right now
+          </Txt>
+          <Txt size={13.5} color="#8E968F">
+            Rejoin from your profile ›
+          </Txt>
+        </Pressable>
+      ) : null}
       {showGroups
         ? (groups.data ?? []).map((g) => (
             <GroupItem key={g.group_id} group={g} onPress={() => router.push({ pathname: '/group/[id]', params: { id: g.group_id } })} />
@@ -269,6 +279,18 @@ function GroupItem({ group: g, onPress }: { group: GroupRow; onPress: () => void
           </Txt>
         </View>
       ) : null}
+    </Pressable>
+  );
+}
+
+/** [ME] entry: your avatar in the Chats header. Settings, Log out and Delete account live behind it. */
+function MeButton() {
+  const router = useRouter();
+  const me = useMe();
+  const p = me.data?.profile;
+  return (
+    <Pressable onPress={() => router.push('/me')} hitSlop={8} accessibilityRole="button" accessibilityLabel="Your profile and settings">
+      <Avatar name={p?.name ?? ''} path={p?.avatar_path ?? null} size={34} />
     </Pressable>
   );
 }

@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Chip } from '@/components/ui/Chip';
 import { Field } from '@/components/ui/Field';
@@ -9,16 +9,9 @@ import { useMe, useRefreshMe } from '@/features/account/useMe';
 import { ImageTile } from '@/features/onboarding/ImageTile';
 import { StepButton, StepScreen } from '@/features/onboarding/StepScreen';
 import { pickSquareImage, uploadPublicImage } from '@/features/onboarding/uploadImage';
+import { editSocial, SOCIALS } from '@/features/profile/socials';
 import { assertClean } from '@/lib/contentFilter';
 import { getSupabase, publicUrl } from '@/lib/supabase';
-
-const SOCIALS = [
-  { id: 'instagram', label: 'Instagram' },
-  { id: 'x', label: 'X' },
-  { id: 'tiktok', label: 'TikTok' },
-  { id: 'substack', label: 'Substack' },
-  { id: 'linkedin', label: 'LinkedIn' },
-] as const;
 
 /** [O6] Who are you? Photo and name are required; bio and socials are optional. */
 export default function You() {
@@ -40,26 +33,6 @@ export default function You() {
     if (!uri) return;
     setLocalPhoto(uri);
     setPhoto(uri);
-  };
-
-  const editSocial = (id: string, label: string) => {
-    Alert.prompt(
-      label,
-      'Your handle or profile link.',
-      [
-        ...(socials[id] ? [{ text: 'Remove', style: 'destructive' as const, onPress: () => setSocials(({ [id]: _, ...rest }) => rest) }] : []),
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Save',
-          onPress: (value?: string) => {
-            const handle = (value ?? '').trim().replace(/^@/, '');
-            setSocials((prev) => (handle ? { ...prev, [id]: handle.slice(0, 100) } : prev));
-          },
-        },
-      ],
-      'plain-text',
-      socials[id] ?? '',
-    );
   };
 
   const save = async () => {
@@ -118,10 +91,10 @@ export default function You() {
                 key={id}
                 label={`${label} · ${socials[id]}`}
                 tone="verified"
-                onPress={() => editSocial(id, label)}
+                onPress={() => editSocial(id, label, socials, setSocials)}
               />
             ) : (
-              <Chip key={id} label={`+ ${label}`} tone="white" onPress={() => editSocial(id, label)} />
+              <Chip key={id} label={`+ ${label}`} tone="white" onPress={() => editSocial(id, label, socials, setSocials)} />
             ),
           )}
         </View>

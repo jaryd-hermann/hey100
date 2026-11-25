@@ -1,0 +1,378 @@
+import { Ionicons } from '@expo/vector-icons';
+import * as Clipboard from 'expo-clipboard';
+import * as Haptics from 'expo-haptics';
+import { Image } from 'expo-image';
+import { useQueryClient } from '@tanstack/react-query';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Pressable, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { Avatar } from '@/components/ui/Avatar';
+import { Sheet } from '@/components/ui/Sheet';
+import { useToast } from '@/components/ui/Toast';
+import { Txt } from '@/components/ui/Txt';
+import { useAuth } from '@/features/auth/AuthProvider';
+import { BLOCKS_KEY, blockUser, type ReportTarget } from '@/features/chat/api';
+import { Composer } from '@/features/chat/Composer';
+import { QUICK_REACTIONS } from '@/features/chat/MessageMenu';
+import {
+  acceptDm,
+  deleteDm,
+  dmError,
+  dmKey,
+  markDmRead,
+  reactDm,
+  sendDm,
+  setDmState,
+  THREADS_KEY,
+  useDmMessages,
+  useDmRealtime,
+  useThreads,
+  type DmMessage,
+} from '@/features/dms/api';
+import { ReportSheet } from '@/features/safety/ReportSheet';
+import { useTheme } from '@/theme/ThemeProvider';
+import { htg } from '@/theme/tokens';
+
+/** [C8] DM, [J1] when the other side is Jaryd. `?quote=` opens with a group answer quoted. */
+export default function DmScreen() {
+  const { id, quote, quoteText } = useLocalSearchParams<{ id: string; quote?: string; quoteText?: string }>();
+  const threadId = String(id);
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const { c } = useTheme();
+  const toast = useToast();
+  const queryClient = useQueryClient();
+  const { userId } = useAuth();
+  const threads = useThreads();
+  const thread = threads.data?.find((t) => t.id === threadId);
+  const messages = useDmMessages(threadId);
+  useDmRealtime(threadId);
+
+  const [quoted, setQuoted] = useState<{ id: string; text: string } | null>(quote ? { id: String(quote), text: String(quoteText ?? '') } : null);
+  const [menuFor, setMenuFor] = useState<DmMessage | null>(null);
+  const [options, setOptions] = useState(false);
+  const [reportTarget, setReportTarget] = useState<{ type: ReportTarget; id: string } | null>(null);
+  const list = useRef<FlatList<DmMessage>>(null);
+
+  const latest = messages.data?.[messages.data.length - 1]?.id;
+  useEffect(() => {
+    if (userId && thread && !thread.is_request) {
+      void markDmRead(threadId, userId).then(() => queryClient.invalidateQueries({ queryKey: THREADS_KEY }));
+    }
+  }, [latest, queryClient, thread, threadId, userId]);
+
+  const data = useMemo(() => [...(messages.data ?? [])].reverse(), [messages.data]);
+  const refresh = () => queryClient.invalidateQueries({ queryKey: dmKey(threadId) });
+  const other = thread?.other;
+
+  const send = async (body: string, files: Parameters<typeof sendDm>[3]) => {
+    if (!userId) return;
+    try {
+      await sendDm(threadId, userId, body, files, quoted?.id);
+      setQuoted(null);
+      await Promise.all([refresh(), queryClient.invalidateQueries({ queryKey: THREADS_KEY })]);
+    } catch (e) {
+      throw new Error(dmError(e instanceof Error ? e.message : null));
+    }
+  };
+
+  const block = () => {
+    if (!other) return;
+    Alert.alert(`Block ${other.name || 'this person'}?`, 'You won\u2019t see their messages, and they can\u2019t DM you. They aren\u2019t told.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Block',
+        style: 'destructive',
+        onPress: () => {
+          blockUser(other.id)
+            .then(() => Promise.all([queryClient.invalidateQueries({ queryKey: BLOCKS_KEY }), queryClient.invalidateQueries({ queryKey: THREADS_KEY })]))
+            .then(() => {
+              toast('Blocked');
+              router.back();
+            })
+            .catch(() => toast('Could not block. Try again.'));
+        },
+      },
+    ]);
+  };
+
+  const hide = async () => {
+    if (!userId) return;
+    await setDmState(threadId, userId, { hidden: true });
+    await queryClient.invalidateQueries({ queryKey: THREADS_KEY });
+    router.back();
+  };
+
+  return (
+    <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: c.bg }}>
+      <View style={{ paddingTop: insets.top + 4, paddingBottom: 10, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 8, borderBottomWidth: 1, borderBottomColor: c.line }}>
+        <Pressable onPress={() => router.back()} hitSlop={10} accessibilityLabel="Back" style={{ padding: 4 }}>
+          <Ionicons name="chevron-back" size={26} color={c.ink} />
+        </Pressable>
+        <Pressable
+          style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }}
+          disabled={!other}
+          onPress={() => other && router.push({ pathname: '/u/[id]', params: { id: other.id } })}
+        >
+          <Avatar name={other?.name} path={other?.avatar_path} size={34} />
+          <View style={{ flex: 1 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+              <Txt size={16} weight={700} numberOfLines={1}>
+                {other?.name || 'Member'}
+              </Txt>
+              {other?.is_official ? <Ionicons name="checkmark-circle" size={15} color={htg.verified} /> : null}
+            </View>
+            <Txt size={12.5} muted numberOfLines={1}>
+              {other?.is_official ? 'founder, htg.chat' : other?.product_name ? `building ${other.product_name}` : ''}
+            </Txt>
+          </View>
+        </Pressable>
+        <Pressable onPress={() => setOptions(true)} hitSlop={10} accessibilityLabel="Conversation options" style={{ padding: 4 }}>
+          <Ionicons name="ellipsis-horizontal" size={22} color={c.ink} />
+        </Pressable>
+      </View>
+
+      {messages.isLoading ? (
+        <ActivityIndicator color={c.muted} style={{ marginTop: 40 }} />
+      ) : (
+        <FlatList
+          ref={list}
+          inverted
+          data={data}
+          keyExtractor={(m) => m.id}
+          keyboardDismissMode="interactive"
+          contentContainerStyle={{ padding: 12, gap: 6 }}
+          renderItem={({ item }) => (
+            <Bubble
+              message={item}
+              mine={item.sender_id === userId}
+              myId={userId}
+              onLongPress={() => {
+                if (item.deleted_at) return;
+                void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                setMenuFor(item);
+              }}
+              onReact={(emoji) => void reactDm(item.id, emoji).then(refresh)}
+            />
+          )}
+        />
+      )}
+
+      {thread?.is_request ? (
+        <View style={{ padding: 16, paddingBottom: insets.bottom + 12, gap: 12, borderTopWidth: 1, borderTopColor: c.line }}>
+          <Txt size={14.5} center lh={1.4}>
+            {other?.name || 'Someone'} from your group wants to message you. They won&rsquo;t know you&rsquo;ve seen this until you reply.
+          </Txt>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <SmallButton label="Block" danger onPress={block} />
+            <SmallButton label="Delete" onPress={() => void hide()} />
+            <SmallButton
+              label="Accept"
+              primary
+              onPress={() => void acceptDm(threadId).then(() => queryClient.invalidateQueries({ queryKey: THREADS_KEY }))}
+            />
+          </View>
+        </View>
+      ) : (
+        <Composer
+          mode="dm"
+          context={quoted ? { label: 'QUOTING AN ANSWER', text: quoted.text, onClear: () => setQuoted(null) } : null}
+          onSend={(body, files) => send(body, files)}
+        />
+      )}
+
+      <Sheet visible={!!menuFor} onClose={() => setMenuFor(null)}>
+        {menuFor ? (
+          <View style={{ gap: 14 }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', backgroundColor: c.raised, borderRadius: 28, padding: 6 }}>
+              {QUICK_REACTIONS.map((emoji) => (
+                <Pressable
+                  key={emoji}
+                  onPress={() => {
+                    const m = menuFor;
+                    setMenuFor(null);
+                    void reactDm(m.id, emoji).then(refresh);
+                  }}
+                  style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}
+                >
+                  <Txt size={26}>{emoji}</Txt>
+                </Pressable>
+              ))}
+            </View>
+            <View style={{ borderRadius: 16, backgroundColor: c.raised, overflow: 'hidden' }}>
+              {menuFor.body ? (
+                <MenuRow
+                  icon="copy-outline"
+                  label="Copy"
+                  onPress={() => {
+                    void Clipboard.setStringAsync(menuFor.body);
+                    setMenuFor(null);
+                  }}
+                />
+              ) : null}
+              {menuFor.sender_id === userId ? (
+                <MenuRow
+                  icon="trash-outline"
+                  label="Delete"
+                  danger
+                  onPress={() => {
+                    const m = menuFor;
+                    setMenuFor(null);
+                    void deleteDm(m.id).then(refresh);
+                  }}
+                />
+              ) : (
+                <MenuRow
+                  icon="flag-outline"
+                  label="Report"
+                  danger
+                  onPress={() => {
+                    const m = menuFor;
+                    setMenuFor(null);
+                    setReportTarget({ type: 'dm_message', id: m.id });
+                  }}
+                />
+              )}
+            </View>
+          </View>
+        ) : null}
+      </Sheet>
+
+      <Sheet visible={options} onClose={() => setOptions(false)}>
+        <View style={{ borderRadius: 16, backgroundColor: c.raised, overflow: 'hidden' }}>
+          <MenuRow
+            icon={thread?.muted ? 'notifications-outline' : 'notifications-off-outline'}
+            label={thread?.muted ? 'Unmute' : 'Mute'}
+            onPress={() => {
+              setOptions(false);
+              if (userId) void setDmState(threadId, userId, { muted: !thread?.muted }).then(() => queryClient.invalidateQueries({ queryKey: THREADS_KEY }));
+            }}
+          />
+          {!other?.is_official ? (
+            <>
+              <MenuRow
+                icon="flag-outline"
+                label="Report"
+                danger
+                onPress={() => {
+                  setOptions(false);
+                  if (other) setReportTarget({ type: 'user', id: other.id });
+                }}
+              />
+              <MenuRow
+                icon="hand-left-outline"
+                label="Block"
+                danger
+                onPress={() => {
+                  setOptions(false);
+                  block();
+                }}
+              />
+            </>
+          ) : null}
+        </View>
+      </Sheet>
+
+      <ReportSheet target={reportTarget} onClose={() => setReportTarget(null)} />
+    </KeyboardAvoidingView>
+  );
+}
+
+function Bubble({ message: m, mine, myId, onLongPress, onReact }: { message: DmMessage; mine: boolean; myId: string | null; onLongPress: () => void; onReact: (emoji: string) => void }) {
+  const reactions = Object.entries(m.reactions);
+  return (
+    <View style={{ alignItems: mine ? 'flex-end' : 'flex-start', gap: 4 }}>
+      <Pressable
+        onLongPress={onLongPress}
+        delayLongPress={280}
+        style={{
+          maxWidth: '82%',
+          backgroundColor: m.deleted_at ? 'transparent' : mine ? htg.mineBubble : htg.otherBubble,
+          borderRadius: 18,
+          paddingHorizontal: m.deleted_at ? 0 : 14,
+          paddingVertical: m.deleted_at ? 0 : 10,
+          gap: 8,
+        }}
+      >
+        {m.deleted_at ? (
+          <Txt size={14} color="#8E968F" style={{ fontStyle: 'italic' }}>
+            Message removed
+          </Txt>
+        ) : (
+          <>
+            {m.quote_snapshot ? (
+              <View style={{ borderLeftWidth: 3, borderLeftColor: htg.yours, paddingLeft: 8, gap: 2 }}>
+                <Txt font="mono" size={10} weight={700} color={mine ? '#555' : '#C9CEC8'}>
+                  {m.quote_snapshot.author_name ?? 'Member'} · {m.quote_snapshot.group_label}
+                </Txt>
+                <Txt size={13} color={mine ? '#555' : '#C9CEC8'} numberOfLines={3}>
+                  {m.quote_snapshot.body}
+                </Txt>
+              </View>
+            ) : null}
+            {m.media.map((item) => (
+              <Image key={item.path} source={item.url ? { uri: item.url } : undefined} contentFit="cover" style={{ width: 220, height: 220, borderRadius: 12, backgroundColor: '#3C3C3B' }} />
+            ))}
+            {m.body ? (
+              <Txt size={15.5} lh={1.4} color={mine ? htg.mineInk : '#FFFFFF'} selectable>
+                {m.body}
+              </Txt>
+            ) : null}
+          </>
+        )}
+      </Pressable>
+      {reactions.length ? (
+        <View style={{ flexDirection: 'row', gap: 6 }}>
+          {reactions.map(([emoji, users]) => (
+            <Pressable
+              key={emoji}
+              onPress={() => onReact(emoji)}
+              style={{
+                flexDirection: 'row',
+                gap: 4,
+                alignItems: 'center',
+                paddingHorizontal: 8,
+                height: 24,
+                borderRadius: 12,
+                backgroundColor: myId && users.includes(myId) ? 'rgba(255,255,0,0.16)' : '#171A18',
+              }}
+            >
+              <Txt size={12}>{emoji}</Txt>
+              <Txt font="mono" size={11} weight={600}>
+                {users.length}
+              </Txt>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+function MenuRow({ icon, label, danger, onPress }: { icon: keyof typeof Ionicons.glyphMap; label: string; danger?: boolean; onPress: () => void }) {
+  const { c } = useTheme();
+  return (
+    <Pressable onPress={onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, height: 50 }}>
+      <Ionicons name={icon} size={19} color={danger ? c.danger : c.ink} />
+      <Txt size={15.5} color={danger ? c.danger : c.ink}>
+        {label}
+      </Txt>
+    </Pressable>
+  );
+}
+
+function SmallButton({ label, primary, danger, onPress }: { label: string; primary?: boolean; danger?: boolean; onPress: () => void }) {
+  const { c } = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      style={{ flex: 1, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: primary ? '#FFFFFF' : c.raised }}
+    >
+      <Txt size={15} weight={700} color={primary ? '#111' : danger ? c.danger : c.ink}>
+        {label}
+      </Txt>
+    </Pressable>
+  );
+}

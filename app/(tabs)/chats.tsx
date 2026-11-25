@@ -1,27 +1,35 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
-import React, { useCallback } from 'react';
+import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, View } from 'react-native';
 
 import { Screen } from '@/components/layout/Screen';
+import { Avatar } from '@/components/ui/Avatar';
 import { AvatarStack } from '@/components/ui/AvatarStack';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Txt } from '@/components/ui/Txt';
 import { AccountMenuButton } from '@/features/account/AccountMenuButton';
 import { useMyGroups, type GroupRow } from '@/features/chat/useMyGroups';
+import { useThreads, type ThreadRow } from '@/features/dms/api';
 import { htg } from '@/theme/tokens';
 
-/** [R3] Chats. Jaryd and DMs land with the DM task; the ladder in Phase 5. */
+type Filter = 'all' | 'groups' | 'private' | 'requests';
+
+/** [R3] Chats: Jaryd pinned, your groups, private DMs and requests. The ladder lands in Phase 5. */
 export default function Chats() {
   const groups = useMyGroups();
+  const threads = useThreads();
   const router = useRouter();
+  const [filter, setFilter] = useState<Filter>('all');
 
   useFocusEffect(
     useCallback(() => {
       void groups.refetch();
-    }, [groups.refetch]), // eslint-disable-line react-hooks/exhaustive-deps
+      void threads.refetch();
+    }, [groups.refetch, threads.refetch]), // eslint-disable-line react-hooks/exhaustive-deps
   );
 
-  if (groups.isLoading) {
+  if (groups.isLoading || threads.isLoading) {
     return (
       <Screen headerRight={<AccountMenuButton />} tabBar={false}>
         <ActivityIndicator color={htg.yours} style={{ marginTop: 40 }} />
@@ -29,7 +37,13 @@ export default function Chats() {
     );
   }
 
-  if (!groups.data?.length) {
+  const all = threads.data ?? [];
+  const official = all.filter((t) => t.is_official);
+  const requests = all.filter((t) => t.is_request);
+  const privates = all.filter((t) => !t.is_official && !t.is_request);
+  const unreadPrivate = privates.reduce((n, t) => n + (t.unread > 0 ? 1 : 0), 0);
+
+  if (!groups.data?.length && !all.length) {
     return (
       <Screen headerRight={<AccountMenuButton />} tabBar={false}>
         <EmptyState
@@ -41,19 +55,139 @@ export default function Chats() {
     );
   }
 
+  const openThread = (t: ThreadRow) => router.push({ pathname: '/dm/[id]', params: { id: t.id } });
+  const showGroups = filter === 'all' || filter === 'groups';
+  const showPrivate = filter === 'all' || filter === 'private';
+
   return (
     <Screen
       headerRight={<AccountMenuButton />}
       tabBar={false}
       contentStyle={{ gap: 10, paddingTop: 4 }}
       scrollProps={{
-        refreshControl: <RefreshControl refreshing={groups.isRefetching} onRefresh={() => void groups.refetch()} tintColor="#8E968F" />,
+        refreshControl: (
+          <RefreshControl
+            refreshing={groups.isRefetching || threads.isRefetching}
+            onRefresh={() => {
+              void groups.refetch();
+              void threads.refetch();
+            }}
+            tintColor="#8E968F"
+          />
+        ),
       }}
     >
-      {groups.data.map((g) => (
-        <GroupItem key={g.group_id} group={g} onPress={() => router.push({ pathname: '/group/[id]', params: { id: g.group_id } })} />
-      ))}
+      <View style={{ flexDirection: 'row', gap: 8, marginBottom: 4 }}>
+        <FilterChip label="All" on={filter === 'all'} onPress={() => setFilter('all')} />
+        <FilterChip label="Groups" on={filter === 'groups'} onPress={() => setFilter('groups')} />
+        <FilterChip label="Private" count={unreadPrivate} on={filter === 'private'} onPress={() => setFilter('private')} />
+        <FilterChip label="Requests" count={requests.length} on={filter === 'requests'} onPress={() => setFilter('requests')} />
+      </View>
+
+      {filter === 'all' ? official.map((t) => <ThreadItem key={t.id} thread={t} onPress={() => openThread(t)} />) : null}
+      {showGroups
+        ? (groups.data ?? []).map((g) => (
+            <GroupItem key={g.group_id} group={g} onPress={() => router.push({ pathname: '/group/[id]', params: { id: g.group_id } })} />
+          ))
+        : null}
+      {showPrivate ? (filter === 'private' ? [...official, ...privates] : privates).map((t) => <ThreadItem key={t.id} thread={t} onPress={() => openThread(t)} />) : null}
+      {filter === 'requests'
+        ? requests.length
+          ? requests.map((t) => <ThreadItem key={t.id} thread={t} onPress={() => openThread(t)} />)
+          : (
+              <Txt size={14} muted center style={{ marginTop: 30 }}>
+                No message requests.
+              </Txt>
+            )
+        : null}
+      {filter === 'all' && requests.length ? (
+        <Pressable onPress={() => setFilter('requests')} style={{ paddingVertical: 10 }}>
+          <Txt size={14} weight={600} muted center>
+            {requests.length} message {requests.length === 1 ? 'request' : 'requests'} ›
+          </Txt>
+        </Pressable>
+      ) : null}
     </Screen>
+  );
+}
+
+function FilterChip({ label, count, on, onPress }: { label: string; count?: number; on: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="tab"
+      accessibilityState={{ selected: on }}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 5,
+        paddingHorizontal: 12,
+        height: 32,
+        borderRadius: 16,
+        backgroundColor: on ? htg.verified : '#232825',
+      }}
+    >
+      <Txt size={13.5} weight={700} color={on ? htg.verifiedInk : '#FFFFFF'}>
+        {label}
+      </Txt>
+      {count ? (
+        <Txt font="mono" size={11.5} weight={700} color={on ? htg.verifiedInk : htg.yours}>
+          {count}
+        </Txt>
+      ) : null}
+    </Pressable>
+  );
+}
+
+function ThreadItem({ thread: t, onPress }: { thread: ThreadRow; onPress: () => void }) {
+  const preview = t.last
+    ? t.last.deleted
+      ? 'Message removed'
+      : t.last.body || (t.last.has_media ? 'Photo' : '')
+    : t.awaiting_reply
+      ? 'Waiting for a reply'
+      : '';
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 20, backgroundColor: '#171A18' }}
+    >
+      <View>
+        <Avatar name={t.other.name} path={t.other.avatar_path} size={52} />
+        {t.is_official ? (
+          <View style={{ position: 'absolute', right: -2, bottom: -2, backgroundColor: '#171A18', borderRadius: 10 }}>
+            <Ionicons name="checkmark-circle" size={18} color={htg.verified} />
+          </View>
+        ) : null}
+      </View>
+      <View style={{ flex: 1, gap: 3 }}>
+        <Txt size={15.5} weight={700} numberOfLines={1}>
+          {t.other.name || 'Member'}
+          {t.is_official ? (
+            <Txt size={13} color="#8E968F">
+              {'  '}founder, htg.chat
+            </Txt>
+          ) : t.other.product_name ? (
+            <Txt size={13} color="#8E968F">
+              {'  '}· {t.other.product_name}
+            </Txt>
+          ) : null}
+        </Txt>
+        <Txt size={13.5} color="#8E968F" numberOfLines={1}>
+          {preview}
+        </Txt>
+      </View>
+      {t.unread > 0 && !t.muted ? (
+        <View style={{ minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, backgroundColor: htg.yours, alignItems: 'center', justifyContent: 'center' }}>
+          <Txt font="mono" size={11} weight={700} color={htg.yoursInk}>
+            {t.unread > 99 ? '99+' : t.unread}
+          </Txt>
+        </View>
+      ) : t.muted ? (
+        <Ionicons name="notifications-off" size={15} color="#8E968F" />
+      ) : null}
+    </Pressable>
   );
 }
 

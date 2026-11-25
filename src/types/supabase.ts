@@ -2338,6 +2338,7 @@ export type Database = {
       }
     }
     Functions: {
+      accept_dm: { Args: { p_thread: string }; Returns: undefined }
       accept_terms: { Args: never; Returns: undefined }
       admin_claim_push_batch: { Args: { p_limit?: number }; Returns: Json }
       admin_mark_push: {
@@ -2373,6 +2374,7 @@ export type Database = {
       }
       admin_take_oauth_state: { Args: { p_state: string }; Returns: Json }
       block_user: { Args: { p_user: string }; Returns: undefined }
+      delete_dm: { Args: { p_message: string }; Returns: Json }
       delete_message: { Args: { p_message: string }; Returns: Json }
       edit_message: {
         Args: { p_body: string; p_message: string }
@@ -2386,6 +2388,8 @@ export type Database = {
       invite_code_status: { Args: { p_code: string }; Returns: Json }
       me: { Args: never; Returns: Json }
       my_placement: { Args: never; Returns: Json }
+      my_threads: { Args: never; Returns: Json }
+      open_dm: { Args: { p_user: string }; Returns: string }
       place_me: { Args: never; Returns: Json }
       post_answer: {
         Args: { p_body: string; p_day: string; p_media?: Json }
@@ -2403,6 +2407,10 @@ export type Database = {
         Returns: string
       }
       react: { Args: { p_emoji: string; p_message: string }; Returns: boolean }
+      react_dm: {
+        Args: { p_emoji: string; p_message: string }
+        Returns: boolean
+      }
       redeem_invite: { Args: { p_code: string }; Returns: Json }
       report: {
         Args: {
@@ -2410,6 +2418,15 @@ export type Database = {
           p_reason: string
           p_target_id: string
           p_target_type: string
+        }
+        Returns: string
+      }
+      send_dm: {
+        Args: {
+          p_body: string
+          p_media?: Json
+          p_quoted?: string
+          p_thread: string
         }
         Returns: string
       }

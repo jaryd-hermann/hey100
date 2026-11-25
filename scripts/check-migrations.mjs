@@ -222,6 +222,28 @@ check('blocked people do not push you', Number((await one(`select count(*) as n 
 await as(ben, `select public.unblock_user('${cara}')`);
 check('unblock removes the block', Number((await one(`select count(*) as n from user_blocks where blocker_id = '${ben}'`)).n) === 0);
 
+// DMs.
+check('welcome messages at sign-up do not push', Number((await one(`select count(*) as n from app.push_outbox where event in ('dm', 'dm_request')`)).n) === 0);
+check('outsiders in no shared group cannot open a DM', (await errorOf(as(outsider, `select public.open_dm('${ben}')`))) === 'cannot_dm');
+const dm = (await as(ben, `select public.open_dm('${cara}') as t`))[0].t;
+check('opening twice reuses the thread', (await as(ben, `select public.open_dm('${cara}') as t`))[0].t === dm);
+await as(ben, `select public.send_dm('${dm}', 'Loved your SEO answer', '[]', '${caraAnswer}')`);
+const caraThreads = (await as(cara, `select public.my_threads() as t`))[0].t;
+const caraRow = caraThreads.find((t) => t.id === dm);
+check('a first DM lands in Requests with an unread count', caraRow?.is_request === true && Number(caraRow.unread) === 1 && caraThreads[0].is_official);
+check('the request pushes as dm_request', (await one(`select title from app.push_outbox where user_id = '${cara}' and event = 'dm_request'`))?.title === 'Ben wants to message you');
+check('the quote is a snapshot', (await one(`select quote_snapshot ->> 'body' as b from dm_messages where thread_id = '${dm}'`)).b === 'SEO.');
+await as(cara, `select public.send_dm('${dm}', 'Thanks!')`);
+check('replying accepts the request', (await one(`select status from dm_threads where id = '${dm}'`)).status === 'active'
+  && !(await as(cara, `select public.my_threads() as t`))[0].t.find((t) => t.id === dm).is_request);
+check('later messages push as dm', Number((await one(`select count(*) as n from app.push_outbox where user_id = '${ben}' and event = 'dm'`)).n) === 1);
+check('non-participants cannot read the thread', (await as(outsider, `select id from dm_messages where thread_id = '${dm}'`)).length === 0);
+check('DM media must sit in your own folder', (await errorOf(as(ben, `select public.send_dm('${dm}', 'x', '[{"path":"${dm}/${cara}/a.jpg"}]')`))) === 'bad_media_path');
+await as(cara, `select public.block_user('${ben}')`);
+check('a block stops sending in an existing thread', (await errorOf(as(ben, `select public.send_dm('${dm}', 'hello?')`))) === 'cannot_dm');
+check('blocked threads drop out of the list', !(await as(cara, `select public.my_threads() as t`))[0].t.some((t) => t.id === dm));
+await as(cara, `select public.unblock_user('${ben}')`);
+
 if (failures) {
   console.error(`\n${failures} check(s) failed`);
   process.exit(1);

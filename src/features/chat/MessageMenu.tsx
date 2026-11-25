@@ -12,7 +12,7 @@ import type { ChatMessage } from './api';
 export const QUICK_REACTIONS = ['🔥', '💯', '👀', '🙏', '😂'] as const;
 const EDIT_MINUTES = 15;
 
-export type MenuAction = 'thread' | 'quote' | 'bookmark' | 'copy' | 'edit' | 'delete' | 'report' | 'block' | 'profile';
+export type MenuAction = 'thread' | 'quote' | 'bookmark' | 'copy' | 'edit' | 'delete' | 'report' | 'block' | 'profile' | 'dm';
 
 /** [G5] Long-press: reaction bar plus actions. */
 export function MessageMenu({
@@ -52,6 +52,7 @@ export function MessageMenu({
     { id: 'thread', label: 'Reply in thread', icon: 'chatbubbles-outline', show: !inThread && message.kind !== 'thread_reply' },
     { id: 'quote', label: 'Quote in chat', icon: 'return-up-back-outline', show: !inThread },
     { id: 'bookmark', label: bookmarked ? 'Remove bookmark' : 'Bookmark', icon: bookmarked ? 'bookmark' : 'bookmark-outline', show: true },
+    { id: 'dm', label: `Message ${name} privately`, icon: 'paper-plane-outline', show: !mine && !!message.author_id },
     { id: 'copy', label: 'Copy', icon: 'copy-outline', show: !!message.body },
     { id: 'profile', label: `View ${name}\u2019s profile`, icon: 'person-outline', show: !mine && !!message.author_id },
     { id: 'edit', label: 'Edit', icon: 'create-outline', show: editable },

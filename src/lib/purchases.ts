@@ -24,7 +24,10 @@ type PurchasesModule = {
     configure: (options: { apiKey: string; appUserID?: string }) => void;
     logIn: (userId: string) => Promise<{ customerInfo: CustomerInfoLike }>;
     logOut: () => Promise<{ customerInfo: CustomerInfoLike }>;
-    getOfferings: () => Promise<{ current: { availablePackages: StorePackage[] } | null }>;
+    getOfferings: () => Promise<{
+      current: { availablePackages: StorePackage[] } | null;
+      all: Record<string, { availablePackages: StorePackage[] }>;
+    }>;
     purchasePackage: (pkg: StorePackage) => Promise<{ customerInfo: CustomerInfoLike }>;
     restorePurchases: () => Promise<CustomerInfoLike>;
     showManageSubscriptions: () => Promise<void>;
@@ -93,10 +96,14 @@ export async function logoutPurchases(): Promise<void> {
   }
 }
 
+/** Read by name so the project's current offering can stay on the old Hey100 set. */
+const OFFERING = 'htg';
+
 async function packages(): Promise<Partial<Record<PaidPlan, StorePackage>>> {
   const offerings = await sdk()?.getOfferings();
   const out: Partial<Record<PaidPlan, StorePackage>> = {};
-  for (const pkg of offerings?.current?.availablePackages ?? []) {
+  const offering = offerings?.all?.[OFFERING] ?? offerings?.current;
+  for (const pkg of offering?.availablePackages ?? []) {
     const plan = planOf(pkg.identifier) ?? planOf(pkg.product.identifier);
     if (plan && !out[plan]) out[plan] = pkg;
   }

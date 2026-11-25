@@ -14,7 +14,7 @@ import type { Attachment } from './api';
 
 const MAX_IMAGES = 4;
 
-export type ComposerMode = 'answer' | 'chat' | 'thread';
+export type ComposerMode = 'answer' | 'chat' | 'thread' | 'dm';
 
 export type ComposerProps = {
   mode: ComposerMode;
@@ -29,6 +29,7 @@ const PLACEHOLDER: Record<ComposerMode, string> = {
   answer: 'Answer today\u2019s question\u2026',
   chat: 'Message the group\u2026',
   thread: 'Reply in thread\u2026',
+  dm: 'Message\u2026',
 };
 
 async function pickImages(room: number): Promise<Attachment[]> {

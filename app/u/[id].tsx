@@ -11,6 +11,7 @@ import { useToast } from '@/components/ui/Toast';
 import { Txt } from '@/components/ui/Txt';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { BLOCKS_KEY, blockUser, unblockUser, useBlockedIds } from '@/features/chat/api';
+import { dmError, openDm } from '@/features/dms/api';
 import { useBandLabel } from '@/features/onboarding/useReference';
 import { formatMrr } from '@/features/revenue/api';
 import { ReportSheet } from '@/features/safety/ReportSheet';
@@ -154,6 +155,23 @@ export default function MemberProfile() {
                 </Pressable>
               ))}
             </View>
+          ) : null}
+
+          {!mine && !isBlocked ? (
+            <Pressable
+              onPress={() =>
+                void openDm(userIdParam)
+                  .then((thread) => router.push({ pathname: '/dm/[id]', params: { id: thread } }))
+                  .catch((e: Error) => toast(dmError(e.message)))
+              }
+              accessibilityRole="button"
+              style={{ height: 50, borderRadius: 25, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 }}
+            >
+              <Ionicons name="paper-plane" size={17} color="#111" />
+              <Txt size={16} weight={700} color="#111">
+                Message
+              </Txt>
+            </Pressable>
           ) : null}
 
           {!mine ? (

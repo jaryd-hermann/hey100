@@ -5,6 +5,7 @@ import React, { useCallback, useState } from 'react';
 import { Alert } from 'react-native';
 
 import { useToast } from '@/components/ui/Toast';
+import { dmError, openDm } from '@/features/dms/api';
 import { ReportSheet } from '@/features/safety/ReportSheet';
 
 import {
@@ -69,6 +70,17 @@ export function useMessageActions({
           case 'quote':
             onQuote?.(message);
             return;
+          case 'dm': {
+            if (!message.author_id) return;
+            const thread = await openDm(message.author_id).catch((e: Error) => {
+              toast(dmError(e.message));
+              return null;
+            });
+            if (thread) {
+              router.push({ pathname: '/dm/[id]', params: { id: thread, quote: message.id, quoteText: message.body.slice(0, 200) } });
+            }
+            return;
+          }
           case 'profile':
             if (message.author_id) router.push({ pathname: '/u/[id]', params: { id: message.author_id } });
             return;

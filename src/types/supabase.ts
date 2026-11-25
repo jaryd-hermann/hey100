@@ -2350,11 +2350,18 @@ export type Database = {
       }
       admin_agent_context: { Args: { p_group: string }; Returns: Json }
       admin_agent_groups: { Args: never; Returns: string[] }
+      admin_ban_user: {
+        Args: { p_note?: string; p_report?: string; p_user: string }
+        Returns: undefined
+      }
+      admin_block_signals: { Args: { p_limit?: number }; Returns: Json }
       admin_claim_push_batch: { Args: { p_limit?: number }; Returns: Json }
+      admin_dismiss_split: { Args: { p_proposal: string }; Returns: undefined }
       admin_edit_question: {
         Args: { p_day: string; p_text: string }
         Returns: undefined
       }
+      admin_groups: { Args: never; Returns: Json }
       admin_log_ai_run: {
         Args: {
           p_error?: string
@@ -2372,6 +2379,8 @@ export type Database = {
         Args: { p_id: string; p_reason?: string; p_status: string }
         Returns: undefined
       }
+      admin_moderation_log: { Args: { p_limit?: number }; Returns: Json }
+      admin_overview: { Args: never; Returns: Json }
       admin_profile_for_push: { Args: { p_user_id: string }; Returns: Json }
       admin_question_board: { Args: never; Returns: Json }
       admin_record_revenue: {
@@ -2387,11 +2396,42 @@ export type Database = {
         }
         Returns: Json
       }
+      admin_remove_from_group: {
+        Args: {
+          p_group: string
+          p_note?: string
+          p_report?: string
+          p_user: string
+        }
+        Returns: undefined
+      }
+      admin_reports: {
+        Args: { p_limit?: number; p_status?: string }
+        Returns: Json
+      }
+      admin_resolve_report: {
+        Args: { p_action: string; p_note?: string; p_report: string }
+        Returns: undefined
+      }
+      admin_reverify_revenue: {
+        Args: { p_note?: string; p_user: string }
+        Returns: undefined
+      }
       admin_save_oauth_state: {
         Args: { p_provider: string; p_state: string; p_user: string }
         Returns: undefined
       }
       admin_scrub_user_content: { Args: { p_user: string }; Returns: Json }
+      admin_set_hidden: {
+        Args: {
+          p_hidden: boolean
+          p_id: string
+          p_note?: string
+          p_report?: string
+          p_type: string
+        }
+        Returns: undefined
+      }
       admin_set_plan: {
         Args: { p_expires?: string; p_plan: string; p_user: string }
         Returns: string
@@ -2401,9 +2441,17 @@ export type Database = {
         Returns: undefined
       }
       admin_take_oauth_state: { Args: { p_state: string }; Returns: Json }
+      admin_unban_user: {
+        Args: { p_note?: string; p_user: string }
+        Returns: undefined
+      }
       admin_update_candidate: {
         Args: { p_action: string; p_candidate: string; p_text?: string }
         Returns: undefined
+      }
+      admin_users: {
+        Args: { p_limit?: number; p_query?: string }
+        Returns: Json
       }
       block_user: { Args: { p_user: string }; Returns: undefined }
       change_primary_category: { Args: { p_category: string }; Returns: Json }

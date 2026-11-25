@@ -386,6 +386,54 @@ await db.exec(`update profiles set timezone = 'UTC' where id in ('${qa}', '${qb}
 await db.exec(`select app.recompute_group_tz()`);
 check('group timezone follows its members', (await one(`select timezone from groups where id = '${gq}'`)).timezone === 'UTC');
 
+// Moderation (website admin, plan §11.1).
+check('non-admins cannot open the reports queue', (await errorOf(as(qa, `select public.admin_reports()`))) === 'forbidden');
+const badAnswer = (await as(qa, `select public.post_answer('${todayId}', 'DM me for my course, link in bio') as id`))[0].id;
+await as(qc, `select public.post_answer('${todayId}', 'Shipped onboarding.')`);
+const rep = (await as(qb, `select public.report('message', '${badAnswer}', 'spam', 'selling') as id`))[0].id;
+await as(qc, `select public.report('message', '${badAnswer}', 'spam')`);
+const queueRows = (await as(jaryd, `select public.admin_reports() as r`))[0].r;
+const row = queueRows.find((r) => r.id === rep);
+check('the queue shows the reported content, both people and the pile-on', row?.target?.body?.startsWith('DM me') && row.subject.email === 'qa@test.dev' && row.reporter.name === 'QB' && Number(row.same_target) === 2);
+check('block signals stay out of the reports queue', !queueRows.some((r) => r.target_type === 'block'));
+await as(jaryd, `select public.admin_resolve_report('${rep}', 'hide', 'spam link')`);
+check('hiding resolves every open report on that message', Number((await one(`select count(*) as n from reports where target_id = '${badAnswer}' and status = 'actioned' and action = 'hide'`)).n) === 2);
+check('hidden messages disappear for everyone else', (await as(qc, `select id from messages where id = '${badAnswer}'`)).length === 0
+  && (await as(qa, `select id from messages where id = '${badAnswer}'`)).length === 1);
+check('the action is logged', (await as(jaryd, `select public.admin_moderation_log() as l`))[0].l.some((l) => l.action === 'hide_message' && l.target_id === badAnswer && l.note === 'spam link'));
+
+await as(jaryd, `select public.admin_remove_from_group('${qc}', '${gq}', 'harassment')`);
+check('removing ends membership and blocks a rejoin', !(await one(`select app.is_member('${qc}', '${gq}') as ok`)).ok
+  && (await errorOf(as(qc, `select public.rejoin_group('${gq}')`))) === 'not_left');
+check('a removed member is not re-placed', (await one(`select count(*) as n from memberships where user_id = '${qc}' and left_at is null`)).n == 0
+  && (await as(qc, `select public.place_me() as s`).then(() => true, () => true))
+  && (await one(`select count(*) as n from memberships where user_id = '${qc}' and left_at is null`)).n == 0);
+
+check('the official account cannot be banned', (await errorOf(as(jaryd, `select public.admin_ban_user('${jaryd}')`))) === 'cannot_ban');
+await as(jaryd, `select public.admin_ban_user('${qb}', 'fake revenue')`);
+check('a ban revokes plan, membership, DMs and the profile card', (await one(`select app.user_plan('${qb}') as p`)).p === 'none'
+  && !(await one(`select app.is_member('${qb}', '${gq}') as ok`)).ok
+  && !(await one(`select app.can_dm('${qb}', '${jaryd}') as ok`)).ok
+  && (await as(qa, `select id from profile_cards where id = '${qb}'`)).length === 0);
+await as(jaryd, `select public.admin_unban_user('${qb}')`);
+check('unbanning restores access', (await one(`select app.is_member('${qb}', '${gq}') as ok`)).ok);
+check('unbanning twice is refused', (await errorOf(as(jaryd, `select public.admin_unban_user('${qb}')`))) === 'not_banned');
+
+check('block signals rank the most-blocked people', (await as(jaryd, `select public.admin_block_signals() as b`))[0].b.length > 0);
+const found = (await as(jaryd, `select public.admin_users('qa@test') as u`))[0].u;
+check('user search finds by email with groups + revenue', found.length === 1 && found[0].groups[0].group_id === gq && found[0].revenue.status === 'verified');
+await as(jaryd, `select public.admin_reverify_revenue('${qa}', 'numbers look off')`);
+check('reverify keeps access through a grace window and tells the founder', (await one(`select status = 'disconnected' and grace_until > now() as ok from revenue_connections where user_id = '${qa}'`)).ok
+  && (await one(`select app.user_band('${qa}') as b`)).b === 'b1_5k'
+  && Number((await one(`select count(*) as n from app.push_outbox where user_id = '${qa}' and event = 'account'`)).n) === 1);
+const groupsBoard = (await as(jaryd, `select public.admin_groups() as g`))[0].g;
+check('admin_groups lists groups with members and settings', groupsBoard.groups.some((g) => g.id === gq && Number(g.member_count) === 2) && groupsBoard.settings.split_min_members === 30);
+check('admin_overview counts open work', Number((await as(jaryd, `select public.admin_overview() as o`))[0].o.users) > 0);
+check('admin_overview is closed to members', (await errorOf(as(qa, `select public.admin_overview()`))) === 'forbidden');
+await db.exec(`set role service_role; select set_config('request.jwt.claim.role', 'service_role', false);`);
+check('the report-alert cron can read the overview', Number((await db.query(`select public.admin_overview() as o`)).rows[0].o.open_reports) >= 0);
+await db.exec(`reset role; select set_config('request.jwt.claim.role', '', false);`);
+
 if (failures) {
   console.error(`\n${failures} check(s) failed`);
   process.exit(1);

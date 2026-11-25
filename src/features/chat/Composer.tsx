@@ -11,6 +11,7 @@ import { blockedPhrase } from '@/lib/contentFilter';
 import { htg } from '@/theme/tokens';
 
 import type { Attachment } from './api';
+import { useDictation } from './useDictation';
 
 const MAX_IMAGES = 4;
 
@@ -61,7 +62,8 @@ export function Composer({ mode, context, onSend, onIdea }: ComposerProps) {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const answering = mode === 'answer';
-  const ready = (text.trim().length > 0 || files.length > 0) && !sending;
+  const dictation = useDictation(text, setText);
+  const ready = (text.trim().length > 0 || files.length > 0) && !sending && !dictation.listening;
 
   const attach = async () => {
     const room = MAX_IMAGES - files.length;
@@ -120,6 +122,24 @@ export function Composer({ mode, context, onSend, onIdea }: ComposerProps) {
         </View>
       ) : null}
 
+      {dictation.listening ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4 }}>
+          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: '#FF3B30' }} />
+          <Txt font="mono" size={11} weight={700} color="#FFFFFF" tracking={1} style={{ flex: 1 }}>
+            TRANSCRIBING · {Math.floor(dictation.seconds / 60)}:{String(dictation.seconds % 60).padStart(2, '0')}
+          </Txt>
+          <Pressable
+            onPress={dictation.stop}
+            accessibilityRole="button"
+            style={{ paddingHorizontal: 12, height: 28, borderRadius: 14, backgroundColor: '#FFFFFF', justifyContent: 'center' }}
+          >
+            <Txt size={13} weight={700} color="#111">
+              Stop
+            </Txt>
+          </Pressable>
+        </View>
+      ) : null}
+
       {files.length ? (
         <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 4 }}>
           {files.map((file, i) => (
@@ -161,12 +181,15 @@ export function Composer({ mode, context, onSend, onIdea }: ComposerProps) {
             borderRadius: 19,
             backgroundColor: '#171A18',
             borderWidth: answering ? 1.5 : 1,
-            borderColor: answering ? htg.yours : 'rgba(232,236,231,0.11)',
-            paddingHorizontal: 14,
-            justifyContent: 'center',
+            borderColor: dictation.listening ? '#FF3B30' : answering ? htg.yours : 'rgba(232,236,231,0.11)',
+            paddingLeft: 14,
+            paddingRight: dictation.available ? 4 : 14,
+            flexDirection: 'row',
+            alignItems: 'flex-end',
           }}
         >
           <TextInput
+            editable={!dictation.listening}
             value={text}
             onChangeText={(v) => {
               setText(v);
@@ -176,8 +199,19 @@ export function Composer({ mode, context, onSend, onIdea }: ComposerProps) {
             placeholderTextColor="#8E968F"
             multiline
             maxLength={4000}
-            style={{ color: '#FFFFFF', fontSize: 15.5, paddingVertical: 9, maxHeight: answering ? 180 : 120 }}
+            style={{ flex: 1, color: '#FFFFFF', fontSize: 15.5, paddingVertical: 9, maxHeight: answering ? 180 : 120 }}
           />
+          {dictation.available && !dictation.listening ? (
+            <Pressable
+              onPress={() => void dictation.start()}
+              accessibilityRole="button"
+              accessibilityLabel="Answer by voice"
+              hitSlop={6}
+              style={{ width: 32, height: 36, alignItems: 'center', justifyContent: 'center' }}
+            >
+              <Ionicons name="mic" size={19} color={answering ? htg.yours : '#8E968F'} />
+            </Pressable>
+          ) : null}
         </View>
         <Pressable
           onPress={() => void send()}
@@ -220,9 +254,9 @@ export function Composer({ mode, context, onSend, onIdea }: ComposerProps) {
         </Pressable>
       ) : null}
 
-      {error ? (
+      {error || dictation.error ? (
         <Txt size={13} color="#FF6B61" style={{ paddingHorizontal: 4 }}>
-          {error}
+          {error ?? dictation.error}
         </Txt>
       ) : null}
     </View>

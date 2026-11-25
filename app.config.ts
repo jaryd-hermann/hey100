@@ -188,6 +188,15 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         recordAudioAndroid: true,
       },
     ],
+    [
+      'expo-speech-recognition',
+      {
+        microphonePermission:
+          'htg.chat uses the microphone to turn your voice into a written answer. Audio stays on your phone.',
+        speechRecognitionPermission:
+          'htg.chat transcribes your voice into a written answer you can edit before posting. Audio is never stored.',
+      },
+    ],
     ['expo-font', { fonts: FONTS }],
     [
       'expo-splash-screen',

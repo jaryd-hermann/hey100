@@ -1,11 +1,9 @@
-import { Alert } from 'react-native';
-
 export const SOCIALS = [
-  { id: 'instagram', label: 'Instagram' },
-  { id: 'x', label: 'X' },
-  { id: 'tiktok', label: 'TikTok' },
-  { id: 'substack', label: 'Substack' },
-  { id: 'linkedin', label: 'LinkedIn' },
+  { id: 'instagram', label: 'Instagram', prefix: 'instagram.com/', suffix: '' },
+  { id: 'x', label: 'X', prefix: 'x.com/', suffix: '' },
+  { id: 'tiktok', label: 'TikTok', prefix: 'tiktok.com/@', suffix: '' },
+  { id: 'substack', label: 'Substack', prefix: '', suffix: '.substack.com' },
+  { id: 'linkedin', label: 'LinkedIn', prefix: 'linkedin.com/in/', suffix: '' },
 ] as const;
 
 export type Socials = Record<string, string>;
@@ -30,25 +28,15 @@ export function socialLabel(key: string): string {
   return SOCIALS.find((s) => s.id === key)?.label ?? key;
 }
 
-/** Prompt for one handle; Remove clears it. */
-export function editSocial(id: string, label: string, socials: Socials, onChange: (next: Socials) => void): void {
-  Alert.prompt(
-    label,
-    'Your handle or profile link.',
-    [
-      ...(socials[id]
-        ? [{ text: 'Remove', style: 'destructive' as const, onPress: () => onChange(Object.fromEntries(Object.entries(socials).filter(([k]) => k !== id))) }]
-        : []),
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Save',
-        onPress: (value?: string) => {
-          const handle = (value ?? '').trim().replace(/^@/, '');
-          if (handle) onChange({ ...socials, [id]: handle.slice(0, 100) });
-        },
-      },
-    ],
-    'plain-text',
-    socials[id] ?? '',
-  );
+/** Reduces whatever was typed or pasted (a full link, `@name`, `name`) to the handle. */
+export function toHandle(id: string, input: string): string {
+  let h = input.trim().replace(/^https?:\/\//i, '').replace(/^www\./i, '');
+  if (id === 'substack') {
+    h = h.replace(/^substack\.com\/@/i, '').split(/[/?#]/)[0].replace(/\.substack\.com$/i, '');
+  } else {
+    h = h
+      .replace(/^(instagram\.com|x\.com|twitter\.com|tiktok\.com|linkedin\.com\/in)\//i, '')
+      .split(/[/?#]/)[0];
+  }
+  return h.replace(/^@/, '').slice(0, 100);
 }

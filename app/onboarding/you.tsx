@@ -2,14 +2,13 @@ import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { View } from 'react-native';
 
-import { Chip } from '@/components/ui/Chip';
 import { Field } from '@/components/ui/Field';
 import { Label, Txt } from '@/components/ui/Txt';
 import { useMe, useRefreshMe } from '@/features/account/useMe';
 import { ImageTile } from '@/features/onboarding/ImageTile';
 import { StepButton, StepScreen } from '@/features/onboarding/StepScreen';
 import { pickSquareImage, uploadPublicImage } from '@/features/onboarding/uploadImage';
-import { editSocial, SOCIALS } from '@/features/profile/socials';
+import { SocialChips } from '@/features/profile/SocialChips';
 import { assertClean } from '@/lib/contentFilter';
 import { getSupabase, publicUrl } from '@/lib/supabase';
 
@@ -76,7 +75,7 @@ export default function You() {
       }
     >
       <View style={{ flexDirection: 'row', gap: 16, alignItems: 'center' }}>
-        <ImageTile uri={photo} shape="round" onPress={() => void choosePhoto()} />
+        <ImageTile uri={photo} shape="round" badge="white" onPress={() => void choosePhoto()} />
         <Field style={{ flex: 1 }} label="Name" value={name} onChangeText={setName} max={60} placeholder="Your name" autoComplete="name" />
       </View>
 
@@ -84,20 +83,7 @@ export default function You() {
 
       <View style={{ gap: 10 }}>
         <Label>Socials</Label>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          {SOCIALS.map(({ id, label }) =>
-            socials[id] ? (
-              <Chip
-                key={id}
-                label={`${label} · ${socials[id]}`}
-                tone="verified"
-                onPress={() => editSocial(id, label, socials, setSocials)}
-              />
-            ) : (
-              <Chip key={id} label={`+ ${label}`} tone="white" onPress={() => editSocial(id, label, socials, setSocials)} />
-            ),
-          )}
-        </View>
+        <SocialChips value={socials} onChange={setSocials} />
       </View>
     </StepScreen>
   );

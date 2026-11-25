@@ -3,14 +3,14 @@ import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { View } from 'react-native';
 
-import { Chip } from '@/components/ui/Chip';
 import { Field } from '@/components/ui/Field';
 import { Label } from '@/components/ui/Txt';
 import { useMe, useRefreshMe } from '@/features/account/useMe';
 import { ImageTile } from '@/features/onboarding/ImageTile';
 import { pickSquareImage, uploadPublicImage } from '@/features/onboarding/uploadImage';
 import { EditScreen } from '@/features/profile/EditScreen';
-import { editSocial, SOCIALS, type Socials } from '@/features/profile/socials';
+import { SocialChips } from '@/features/profile/SocialChips';
+import { type Socials } from '@/features/profile/socials';
 import { assertClean } from '@/lib/contentFilter';
 import { getSupabase, publicUrl } from '@/lib/supabase';
 
@@ -65,16 +65,7 @@ export default function EditAbout() {
       <Field label="Bio" value={bio} onChangeText={setBio} max={160} multiline minHeight={96} placeholder="What you do, in a line or two" />
       <View style={{ gap: 10 }}>
         <Label>Socials</Label>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          {SOCIALS.map(({ id, label }) => (
-            <Chip
-              key={id}
-              label={socials[id] ? `${label} · ${socials[id]}` : `+ ${label}`}
-              tone={socials[id] ? 'verified' : 'default'}
-              onPress={() => editSocial(id, label, socials, setSocials)}
-            />
-          ))}
-        </View>
+        <SocialChips value={socials} onChange={setSocials} emptyTone="default" />
       </View>
     </EditScreen>
   );

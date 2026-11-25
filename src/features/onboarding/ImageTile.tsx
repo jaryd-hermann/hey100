@@ -11,12 +11,15 @@ export function ImageTile({
   shape,
   onPress,
   size = 96,
+  badge = 'green',
 }: {
   uri: string | null;
   shape: 'round' | 'square';
   onPress: () => void;
   size?: number;
+  badge?: 'green' | 'white';
 }) {
+  const white = badge === 'white';
   const { c } = useTheme();
   const radius = shape === 'round' ? size / 2 : size * 0.24;
 
@@ -52,14 +55,14 @@ export function ImageTile({
           width: 30,
           height: 30,
           borderRadius: 15,
-          backgroundColor: '#00FF00',
+          backgroundColor: white ? '#FFFFFF' : '#00FF00',
           borderWidth: 2,
           borderColor: c.bg,
           alignItems: 'center',
           justifyContent: 'center',
         }}
       >
-        <Ionicons name={uri ? 'pencil' : 'add'} size={uri ? 14 : 19} color="#0020A1" />
+        <Ionicons name={uri ? 'pencil' : 'add'} size={uri ? 14 : 19} color={white ? '#111111' : '#0020A1'} />
       </View>
     </Pressable>
   );

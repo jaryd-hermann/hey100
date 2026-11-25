@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React from 'react';
@@ -6,11 +7,10 @@ import { KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Txt } from '@/components/ui/Txt';
-import { AccountMenuButton } from '@/features/account/AccountMenuButton';
 import { ThemeOverride } from '@/theme/ThemeProvider';
 import { radii, shift } from '@/theme/tokens';
 
-import { inkOn, STEP_COLOR, STEPS, type StepId } from './steps';
+import { inkOn, STEP_COLOR, STEP_ROUTE, STEPS, type StepId } from './steps';
 
 /** Inputs on a bright step sit on white so they read; on dark ones they keep the app chrome. */
 function paletteFor(bg: string) {
@@ -33,7 +33,7 @@ function paletteFor(bg: string) {
   };
 }
 
-/** Full-bleed onboarding step: progress, back, account menu, title, body and a pinned CTA. */
+/** Full-bleed onboarding step: back + progress, title, body and a pinned CTA. */
 export function StepScreen({
   step,
   title,
@@ -41,6 +41,7 @@ export function StepScreen({
   children,
   footer,
   back = true,
+  onBack,
 }: {
   step: StepId;
   title: React.ReactNode;
@@ -48,47 +49,50 @@ export function StepScreen({
   children?: React.ReactNode;
   footer?: React.ReactNode;
   back?: boolean;
+  /** Used when there is no screen to go back to, e.g. the first step. */
+  onBack?: () => void;
 }) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const index = STEPS.indexOf(step);
+  // After a relaunch the stack starts mid-onboarding; walking back keeps How it
+  // works (and its Delete account link) reachable from every step.
+  const fallback = onBack ?? (index > 0 ? () => router.replace(STEP_ROUTE[STEPS[index - 1]]) : undefined);
+  const canBack = back && (router.canGoBack() || !!fallback);
   const bg = STEP_COLOR[step];
   const { ink, light, c } = paletteFor(bg);
-  const index = STEPS.indexOf(step);
 
   return (
     <ThemeOverride c={c} isDark={!light}>
       <StatusBar style={light ? 'dark' : 'light'} />
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: bg }}>
         <View style={{ paddingTop: insets.top + 6, paddingHorizontal: 20, gap: 12 }}>
-          <View style={{ flexDirection: 'row', gap: 4 }}>
-            {STEPS.map((id, i) => (
-              <View
-                key={id}
-                style={{
-                  flex: 1,
-                  height: 4,
-                  borderRadius: 2,
-                  backgroundColor: ink,
-                  opacity: i <= index ? 1 : 0.2,
-                }}
-              />
-            ))}
-          </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 36 }}>
-            {back && router.canGoBack() ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, height: 36 }}>
+            {canBack ? (
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Back"
                 hitSlop={12}
-                onPress={() => router.back()}
-                style={{ width: 36, height: 36, justifyContent: 'center' }}
+                onPress={() => (router.canGoBack() ? router.back() : fallback?.())}
+                style={{ width: 28, height: 36, justifyContent: 'center' }}
               >
                 <Ionicons name="chevron-back" size={26} color={ink} />
               </Pressable>
-            ) : (
-              <View style={{ width: 36 }} />
-            )}
-            <AccountMenuButton color={ink} />
+            ) : null}
+            <View style={{ flex: 1, flexDirection: 'row', gap: 4 }}>
+              {STEPS.map((id, i) => (
+                <View
+                  key={id}
+                  style={{
+                    flex: 1,
+                    height: 4,
+                    borderRadius: 2,
+                    backgroundColor: ink,
+                    opacity: i <= index ? 1 : 0.2,
+                  }}
+                />
+              ))}
+            </View>
           </View>
         </View>
 
@@ -138,13 +142,14 @@ export function StepButton({
 }) {
   const ink = inkOn(STEP_COLOR[step]);
   const fill = quiet ? 'transparent' : ink;
-  const text = quiet ? ink : STEP_COLOR[step] === shift.dark ? '#111111' : STEP_COLOR[step];
+  const text = quiet ? ink : ink === '#111111' ? '#FFFFFF' : '#111111';
 
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ disabled: !!disabled || !!pending }}
       disabled={disabled || pending}
+      onPressIn={() => void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {})}
       onPress={onPress}
       style={({ pressed }) => ({
         height: quiet ? 44 : 56,

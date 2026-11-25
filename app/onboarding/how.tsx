@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { Txt } from '@/components/ui/Txt';
+import { confirmDeleteAccount, logOut } from '@/features/account/accountActions';
 import { useMe, useRefreshMe } from '@/features/account/useMe';
 import { StepButton, StepScreen, StickerCard } from '@/features/onboarding/StepScreen';
 import { openLegal } from '@/lib/legal';
@@ -42,7 +43,7 @@ export default function How() {
   return (
     <StepScreen
       step="how"
-      back={false}
+      onBack={() => void logOut()}
       title="How it works"
       footer={
         <>
@@ -89,6 +90,16 @@ export default function How() {
           .
         </Check>
       </View>
+
+      <Txt size={12.5} color={INK} center style={{ opacity: 0.55, paddingTop: 6 }}>
+        <Txt size={12.5} color={INK} onPress={() => void logOut()}>
+          Log out
+        </Txt>
+        {'  ·  '}
+        <Txt size={12.5} color={INK} onPress={confirmDeleteAccount}>
+          Delete account
+        </Txt>
+      </Txt>
     </StepScreen>
   );
 }

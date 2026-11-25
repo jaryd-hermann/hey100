@@ -81,19 +81,20 @@ export const shift = {
 
 export const SPLASH_BG = '#0E100F';
 
-const monoFace = (ios: string, android: string) => (Platform.OS === 'ios' ? ios : android);
+/** iOS resolves embedded fonts by PostScript name; Android by file name. */
+const face = (ios: string, android: string) => (Platform.OS === 'ios' ? ios : android);
 
 export const fonts = {
   /** Wordmark only. */
   logo: 'HackerNoonV1-Regular',
-  mono: monoFace('JetBrainsMono-Regular', 'JetBrainsMono_400Regular'),
-  monoMedium: monoFace('JetBrainsMono-Medium', 'JetBrainsMono_500Medium'),
-  monoSemi: monoFace('JetBrainsMono-SemiBold', 'JetBrainsMono_600SemiBold'),
-  monoBold: monoFace('JetBrainsMono-Bold', 'JetBrainsMono_700Bold'),
-  body: 'Inter_400Regular',
-  bodyMedium: 'Inter_500Medium',
-  bodySemi: 'Inter_600SemiBold',
-  bodyBold: 'Inter_700Bold',
+  mono: face('JetBrainsMono-Regular', 'JetBrainsMono_400Regular'),
+  monoMedium: face('JetBrainsMono-Medium', 'JetBrainsMono_500Medium'),
+  monoSemi: face('JetBrainsMono-SemiBold', 'JetBrainsMono_600SemiBold'),
+  monoBold: face('JetBrainsMono-Bold', 'JetBrainsMono_700Bold'),
+  body: face('Inter-Regular', 'Inter_400Regular'),
+  bodyMedium: face('Inter-Medium', 'Inter_500Medium'),
+  bodySemi: face('Inter-SemiBold', 'Inter_600SemiBold'),
+  bodyBold: face('Inter-Bold', 'Inter_700Bold'),
 } as const;
 
 export const radii = {

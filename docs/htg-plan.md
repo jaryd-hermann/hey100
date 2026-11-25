@@ -415,7 +415,7 @@ Applies to answers, chat, thread replies, DMs, question submissions, profile and
 - **Mute** (asked to keep): group, DM, Jaryd DM, eavesdrop alerts (§9).
 
 ### 11.2 Account deletion — Guideline 5.1.1(v)
-- Settings → Delete account (red, confirm sheet) **and** reachable from the paywall `···` menu and from onboarding (sign-in completed but not subscribed), so deletion never sits behind a purchase.
+- Settings → Delete account (red, confirm sheet) **and** reachable from the paywall `···` menu and from onboarding (sign-in completed but not subscribed), so deletion never sits behind a purchase. Onboarding has no `···`: How it works carries a quiet "Log out · Delete account" line, and every step's back arrow walks back to it, even after a relaunch.
 - `delete-account` edge function (SQL cannot delete storage objects): calls `admin_scrub_user_content(uid)`, which empties the body of every group and DM message the user wrote, sets `deleted_at`, deletes their `message_media`/`dm_media` rows and `revenue_secrets`, and returns the media paths; the function removes those objects plus `avatars/{uid}/` and `product-icons/{uid}/`, then deletes the `auth.users` row (profile, product, memberships, peeks, etc. cascade; `messages.author_id` goes null). Rows are emptied rather than deleted so other people's thread replies and quotes keep their parent; the UI renders them as "Deleted account · message removed". Bookmarks of their messages keep the snapshot and render "Answer removed by author".
 - The confirm sheet says subscriptions are managed by Apple and links to Manage Subscriptions (Apple requires telling users the subscription isn't cancelled automatically).
 

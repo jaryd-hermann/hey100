@@ -5,10 +5,12 @@ import { AppState } from 'react-native';
 
 import { useAuth } from '@/features/auth/AuthProvider';
 import { initOneSignal, loginOneSignal, logoutOneSignal, onNotificationOpen } from '@/lib/onesignal';
+import { initPurchases, loginPurchases } from '@/lib/purchases';
 import { getSupabase } from '@/lib/supabase';
 
 /**
- * Registers the signed-in user with OneSignal, pings last_active (and the
+ * Registers the signed-in user with OneSignal and RevenueCat (so purchases
+ * carry the Supabase user id the webhook expects), pings last_active (and the
  * device timezone) so the server can suppress pushes while they are in the
  * app, and opens the deep link on a tap. The permission prompt itself lives
  * on the onboarding notifications step.
@@ -19,6 +21,7 @@ export function usePush(): void {
 
   useEffect(() => {
     initOneSignal();
+    initPurchases();
   }, []);
 
   useEffect(() => {
@@ -27,6 +30,7 @@ export function usePush(): void {
       return;
     }
     loginOneSignal(userId);
+    void loginPurchases(userId);
   }, [userId]);
 
   useEffect(() => {

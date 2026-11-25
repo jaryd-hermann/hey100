@@ -9,6 +9,7 @@ import { Wordmark } from '@/components/brand/Logo';
 import { Txt } from '@/components/ui/Txt';
 import { ME_KEY } from '@/features/account/useMe';
 import { SignInSheet } from '@/features/auth/SignInSheet';
+import { promptInviteCode, redeemPendingInvite } from '@/features/invites/pendingInvite';
 import { getSupabase } from '@/lib/supabase';
 import { htg, palettes } from '@/theme/tokens';
 
@@ -181,6 +182,9 @@ export default function Welcome() {
             Continue
           </Txt>
         </Pressable>
+        <Txt size={14.5} weight={600} color={c.muted} center accessibilityRole="button" onPress={promptInviteCode} style={{ padding: 8 }}>
+          I have an invite code
+        </Txt>
       </View>
 
       <SignInSheet
@@ -196,6 +200,7 @@ export default function Welcome() {
               .eq('name', '')
               .then(() => undefined, () => undefined);
           }
+          await redeemPendingInvite();
           await queryClient.invalidateQueries({ queryKey: ME_KEY });
           setSigningIn(false);
           router.replace('/');

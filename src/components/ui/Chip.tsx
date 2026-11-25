@@ -16,7 +16,8 @@ export type ChipProps = {
   right?: React.ReactNode;
   /** A count rendered after the label, used by active filter chips. */
   count?: number;
-  tone?: 'default' | 'accent' | 'pink' | 'blue' | 'cyan';
+  /** `verified` is the green selected/filled chip; `white` is an empty slot on a dark screen. */
+  tone?: 'default' | 'accent' | 'pink' | 'blue' | 'cyan' | 'verified' | 'white';
   /** Outline only. The fill stays black and the label stays white. */
   outline?: string;
   style?: StyleProp<ViewStyle>;
@@ -40,7 +41,10 @@ export function Chip({
   const pink = tone === 'pink';
   const blue = tone === 'blue';
   const cyan = tone === 'cyan';
-  const bg = outline
+  const solid = tone === 'verified' ? { bg: '#00FF00', fg: '#0020A1' } : tone === 'white' ? { bg: '#FFFFFF', fg: '#111111' } : null;
+  const bg = solid
+    ? solid.bg
+    : outline
     ? '#000000'
     : selected
     ? c.ink
@@ -55,7 +59,9 @@ export function Chip({
           : tone === 'accent'
             ? c.soft
             : 'transparent';
-  const fg = outline
+  const fg = solid
+    ? solid.fg
+    : outline
     ? '#FFFFFF'
     : selected
     ? c.bg
@@ -91,7 +97,9 @@ export function Chip({
     gap: 6,
     backgroundColor: bg,
     borderWidth: outline ? 1.5 : 1,
-    borderColor: outline
+    borderColor: solid
+      ? solid.bg
+      : outline
       ? outline
       : selected
       ? c.ink

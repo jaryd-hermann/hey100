@@ -53,7 +53,7 @@ export function getSupabase(): Db | null {
  * Both media buckets are public, so an image URL is just a string. Building it
  * here rather than calling getPublicUrl keeps the mappers free of the client.
  */
-export function publicUrl(bucket: 'listing-media' | 'avatars', path: string): string {
+export function publicUrl(bucket: 'avatars' | 'product-icons', path: string): string {
   return `${config.supabaseUrl}/storage/v1/object/public/${bucket}/${path}`;
 }
 

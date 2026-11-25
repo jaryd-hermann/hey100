@@ -1,0 +1,229 @@
+import { Ionicons } from '@expo/vector-icons';
+import * as ImageManipulator from 'expo-image-manipulator';
+import * as ImagePicker from 'expo-image-picker';
+import { Image } from 'expo-image';
+import React, { useState } from 'react';
+import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { Txt } from '@/components/ui/Txt';
+import { blockedPhrase } from '@/lib/contentFilter';
+import { htg } from '@/theme/tokens';
+
+import type { Attachment } from './api';
+
+const MAX_IMAGES = 4;
+
+export type ComposerMode = 'answer' | 'chat' | 'thread';
+
+export type ComposerProps = {
+  mode: ComposerMode;
+  /** Shown above the input: the question being answered, or the quoted message. */
+  context?: { label: string; text: string; onClear?: () => void } | null;
+  onSend: (body: string, files: Attachment[], opts: { alsoInGroup: boolean }) => Promise<void>;
+  /** Left of the input in chat mode: opens Ask the group [R7]. */
+  onIdea?: () => void;
+};
+
+const PLACEHOLDER: Record<ComposerMode, string> = {
+  answer: 'Answer today\u2019s question\u2026',
+  chat: 'Message the group\u2026',
+  thread: 'Reply in thread\u2026',
+};
+
+async function pickImages(room: number): Promise<Attachment[]> {
+  const result = await ImagePicker.launchImageLibraryAsync({
+    mediaTypes: ['images'],
+    allowsMultipleSelection: true,
+    selectionLimit: room,
+    quality: 1,
+  });
+  if (result.canceled) return [];
+  const out: Attachment[] = [];
+  for (const asset of result.assets.slice(0, room)) {
+    const wide = (asset.width ?? 0) >= (asset.height ?? 0);
+    const resized = await ImageManipulator.manipulateAsync(asset.uri, [{ resize: wide ? { width: 1600 } : { height: 1600 } }], {
+      compress: 0.8,
+      format: ImageManipulator.SaveFormat.JPEG,
+    });
+    out.push({ uri: resized.uri, width: resized.width, height: resized.height });
+  }
+  return out;
+}
+
+/** [G1]/[G2] answer field and the [R5]/[G6] chat composer. */
+export function Composer({ mode, context, onSend, onIdea }: ComposerProps) {
+  const insets = useSafeAreaInsets();
+  const [text, setText] = useState('');
+  const [files, setFiles] = useState<Attachment[]>([]);
+  const [alsoInGroup, setAlsoInGroup] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const answering = mode === 'answer';
+  const ready = (text.trim().length > 0 || files.length > 0) && !sending;
+
+  const attach = async () => {
+    const room = MAX_IMAGES - files.length;
+    if (room <= 0) return;
+    const picked = await pickImages(room);
+    if (picked.length) setFiles((prev) => [...prev, ...picked].slice(0, MAX_IMAGES));
+  };
+
+  const send = async () => {
+    if (!ready) return;
+    if (blockedPhrase(text)) {
+      setError('That message has words we don\u2019t allow here.');
+      return;
+    }
+    setSending(true);
+    setError(null);
+    try {
+      await onSend(text.trim(), files, { alsoInGroup });
+      setText('');
+      setFiles([]);
+      setAlsoInGroup(false);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not send.');
+    } finally {
+      setSending(false);
+    }
+  };
+
+  return (
+    <View
+      style={{
+        backgroundColor: '#0E100F',
+        borderTopWidth: 1,
+        borderTopColor: 'rgba(232,236,231,0.11)',
+        paddingHorizontal: 12,
+        paddingTop: 10,
+        paddingBottom: Math.max(insets.bottom, 10),
+        gap: 8,
+      }}
+    >
+      {context ? (
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingHorizontal: 4 }}>
+          <View style={{ flex: 1, borderLeftWidth: 3, borderLeftColor: htg.yours, paddingLeft: 8, gap: 2 }}>
+            <Txt font="mono" size={10.5} weight={700} color={htg.yours} tracking={1}>
+              {context.label}
+            </Txt>
+            <Txt size={13} color="#C9CEC8" numberOfLines={2}>
+              {context.text}
+            </Txt>
+          </View>
+          {context.onClear ? (
+            <Pressable onPress={context.onClear} hitSlop={8} accessibilityLabel="Clear">
+              <Ionicons name="close" size={18} color="#8E968F" />
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
+
+      {files.length ? (
+        <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 4 }}>
+          {files.map((file, i) => (
+            <View key={file.uri}>
+              <Image source={{ uri: file.uri }} style={{ width: 58, height: 58, borderRadius: 10 }} />
+              <Pressable
+                onPress={() => setFiles((prev) => prev.filter((_, j) => j !== i))}
+                accessibilityLabel="Remove image"
+                style={{ position: 'absolute', top: -6, right: -6, width: 20, height: 20, borderRadius: 10, backgroundColor: '#000', alignItems: 'center', justifyContent: 'center' }}
+              >
+                <Ionicons name="close" size={12} color="#fff" />
+              </Pressable>
+            </View>
+          ))}
+        </View>
+      ) : null}
+
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
+        {mode === 'chat' && onIdea ? (
+          <Pressable
+            onPress={onIdea}
+            accessibilityLabel="Ask the group tomorrow"
+            style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: htg.yours, alignItems: 'center', justifyContent: 'center' }}
+          >
+            <Ionicons name="bulb" size={18} color={htg.yoursInk} />
+          </Pressable>
+        ) : null}
+        <Pressable
+          onPress={() => void attach()}
+          accessibilityLabel="Add photos"
+          style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: '#232825', alignItems: 'center', justifyContent: 'center' }}
+        >
+          <Ionicons name="add" size={22} color="#FFFFFF" />
+        </Pressable>
+        <View
+          style={{
+            flex: 1,
+            minHeight: 38,
+            borderRadius: 19,
+            backgroundColor: '#171A18',
+            borderWidth: answering ? 1.5 : 1,
+            borderColor: answering ? htg.yours : 'rgba(232,236,231,0.11)',
+            paddingHorizontal: 14,
+            justifyContent: 'center',
+          }}
+        >
+          <TextInput
+            value={text}
+            onChangeText={(v) => {
+              setText(v);
+              if (error) setError(null);
+            }}
+            placeholder={PLACEHOLDER[mode]}
+            placeholderTextColor="#8E968F"
+            multiline
+            maxLength={4000}
+            style={{ color: '#FFFFFF', fontSize: 15.5, paddingVertical: 9, maxHeight: answering ? 180 : 120 }}
+          />
+        </View>
+        <Pressable
+          onPress={() => void send()}
+          disabled={!ready}
+          accessibilityRole="button"
+          accessibilityLabel={answering ? 'Post answer' : 'Send'}
+          style={{
+            height: 38,
+            minWidth: 38,
+            paddingHorizontal: answering ? 14 : 0,
+            borderRadius: 19,
+            backgroundColor: ready ? (answering ? htg.yours : '#FFFFFF') : '#3C3C3B',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          {sending ? (
+            <ActivityIndicator color="#111" />
+          ) : answering ? (
+            <Txt size={14} weight={700} color={ready ? htg.yoursInk : '#8E968F'}>
+              Post
+            </Txt>
+          ) : (
+            <Ionicons name="arrow-up" size={20} color={ready ? '#111' : '#8E968F'} />
+          )}
+        </Pressable>
+      </View>
+
+      {mode === 'thread' ? (
+        <Pressable
+          onPress={() => setAlsoInGroup((v) => !v)}
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: alsoInGroup }}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4 }}
+        >
+          <Ionicons name={alsoInGroup ? 'checkbox' : 'square-outline'} size={18} color={alsoInGroup ? htg.yours : '#8E968F'} />
+          <Txt size={13} color="#C9CEC8">
+            Also send to group
+          </Txt>
+        </Pressable>
+      ) : null}
+
+      {error ? (
+        <Txt size={13} color="#FF6B61" style={{ paddingHorizontal: 4 }}>
+          {error}
+        </Txt>
+      ) : null}
+    </View>
+  );
+}

@@ -56,6 +56,7 @@ Where this plan and the spec disagree, **this plan wins** (see §1 Decisions). W
 | D18 | **Combined group MRR:** sum of exact verified MRR when the group has ≥5 members; below that, sum of band midpoints so no single member's MRR can be reverse-engineered. | (default) |
 | D19 | **Usage counters are derived, not stored:** peeks/week, asks/month and category changes/month are counted from their event tables. No counter columns on `profiles`. | Avoids drift and reset jobs. |
 | D20 | **Stand-in question publisher until Phase 4:** `app.ensure_today_question` picks an unused (90 days) `question_bank` row matching the group's band/category, called by `group_state` and a 5-minute cron (`htg-publish-questions`). Seeded with 20 starter questions. `rollover_questions` replaces the cron in Phase 4. | Every group needs a question from day one; answer-to-unlock can't be tested without one. |
+| D21 | **Admin lives on the website, not in the app.** Moderation (reports queue + actions, block signals, bans, moderation log), question admin (preview/edit/pin/veto), group split proposals and the Jaryd inbox are `web/app/admin/*` pages behind Supabase sign-in + `is_admin`, calling the `admin_*` RPCs. No `app/admin/*` routes. Users still manage their own blocks in the app (Settings → Blocked users), which §11.1 requires. | Jaryd's call: moderation is a desk job, and keeping it out of the binary keeps App Review surface and app code smaller. |
 
 ---
 
@@ -301,7 +302,7 @@ Rules in the system prompt: one sentence, ≤140 chars, answerable in 1–3 sent
 
 **Cold start:** groups with no history get candidates from `question_bank` re-ranked by the agent for the band. Seed `question_bank` with ~150 curated questions tagged by theme and band range (Phase 4 task).
 
-**Admin (`/admin/questions`, in-app, `is_admin`):** per group, tomorrow's leader + all candidates with votes and rationale; actions Edit, Pin, Veto, Add admin candidate. Also "today" view to fix a published question (edit text only, before 08:00 push).
+**Admin (`/admin/questions` on the website, `is_admin`, D21):** per group, tomorrow's leader + all candidates with votes and rationale; actions Edit, Pin, Veto, Add admin candidate. Also "today" view to fix a published question (edit text only, before 08:00 push).
 
 ### 6.5 Answering `[G1]` `[G2]`
 - Composer in locked state is the answer field. Voice: tap mic → on-device streaming transcription into the editable text; "● TRANSCRIBING · 0:14"; stop to finish; text stays editable; audio discarded.
@@ -469,12 +470,12 @@ app/invite/index.tsx     [C5]
 app/invite/[code].tsx              deep-link redemption (exists)
 app/tldr/ask.tsx         [R10]
 app/tldr/theme/[slug].tsx
-app/admin/index.tsx                inbox (Jaryd DMs), reports, questions, groups
-app/admin/reports.tsx | questions.tsx | groups.tsx | inbox.tsx
 Sheets (components): ReportSheet [C9], ShareAnswerSheet [C4], MediaDrawer [G4b], MessageMenu [G5], EavesdropSheet [P3], ConfirmSheet
 ```
 
-**Feature folders (new):** `src/features/{onboarding,revenue,groups,answers,chat,questions,peek,dms,tldr,profile,invites,share,safety,billing,push,admin}`. Shared UI stays in `src/components/ui` (Btn, Chip, Field, OptionRow, Sheet, Toast, Segmented, Glass, AppIcon, Avatar). New UI: `Wordmark` (HTG + .CHAT chip with tail), `GroupBubbleCluster`, `QuestionCard`, `DayDivider`, `NewDivider`, `JumpPill`, `LadderCard`, `LockedRoom` (blur), `AnswerPanel` (voice + media), `PlanRow`, `BandBadge`, `ShareCard`.
+**Admin (web, D21):** `web/app/admin/{page,reports,blocks,users,questions,groups,inbox}` — Supabase sign-in, server-side `is_admin` check, all writes through `admin_*` RPCs.
+
+**Feature folders (new):** `src/features/{onboarding,revenue,groups,answers,chat,questions,peek,dms,tldr,profile,invites,share,safety,billing,push}`. Shared UI stays in `src/components/ui` (Btn, Chip, Field, OptionRow, Sheet, Toast, Segmented, Glass, AppIcon, Avatar). New UI: `Wordmark` (HTG + .CHAT chip with tail), `GroupBubbleCluster`, `QuestionCard`, `DayDivider`, `NewDivider`, `JumpPill`, `LadderCard`, `LockedRoom` (blur), `AnswerPanel` (voice + media), `PlanRow`, `BandBadge`, `ShareCard`.
 
 **Theme:** extend `src/theme/tokens.ts` with the htg functional colours (yellow = yours/today, black+white stroke = above, pink `#FF1C6F` = eavesdrop, `#00FF00`/`#0020A1` = verified/selected; dark chrome `#0E100F/#171A18/#232825/#E8ECE7/#8E968F`; own bubble white/black text, others `#232825`). Fonts: JetBrains Mono 500, Inter, HackerNoon (wordmark). Pixel glyphs from the design assets → `assets/glyphs/`.
 
@@ -503,7 +504,7 @@ Each phase ends with typecheck green, the phase's checks in §15 passing, and a 
 
 ### Phase 0 — Prep (½ day)
 - [x] Commit outstanding Hey100 work on `main` (3f6689a); all htg work happens on branch `v2-htg-chat`.
-- [ ] Create App Store products + RevenueCat entitlements/offering (§10) — Jaryd.
+- [x] Create App Store products + RevenueCat entitlements/offering (§10) — Jaryd.
 - [ ] Env: `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `CRON_SECRET`, `SUPABASE_SERVICE_ROLE_KEY` on Vercel; RevenueCat keys; OneSignal unchanged.
 - [ ] Enable `vector` and confirm `pg_cron`, `pg_net` on the Supabase project.
 
@@ -542,7 +543,7 @@ Each phase ends with typecheck green, the phase's checks in §15 passing, and a 
 - [ ] `rollover_questions` cron + group timezone recompute.
 - [ ] `question_bank` seed (~150 questions, themed, band ranges).
 - [ ] `/api/cron/question-agent`: context SQL, prompt, zod validation, similarity dedupe, `ai_runs` logging.
-- [ ] Admin: `/admin/questions` (preview, edit, pin, veto, add), `/admin/reports` (queue + actions + 24h alert push/email), `/admin/groups` (split proposals, apply), `/admin/inbox` (Jaryd DMs).
+- [ ] Admin website (D21, `web/app/admin/*`): `/admin/questions` (preview, edit, pin, veto, add), `/admin/reports` (queue + actions + 24h alert push/email), `/admin/blocks` (block signals), `/admin/users` (ban/unban, reverify revenue), `/admin/groups` (split proposals, apply), `/admin/inbox` (Jaryd DMs).
 - [ ] Question-drop push at 08:00 local; "your question was picked" push.
 - **Done when:** a group rolls over at its midnight with a voted member question; with no votes an AI candidate wins; admin can veto before rollover.
 
@@ -618,3 +619,4 @@ Add one line per landed task: date · phase · what landed · follow-ups.
 - 2026-11-25 · Phase 2 · Deleted edge functions `engagement-cron`, `app-metadata`, `listing-connect` (Jaryd's go-ahead). Push drain live: new `PUSH_DRAIN_SECRET`, `app.push_config` set, `send-push` drains (verified 200). `_shared/push.ts` now maps htg events (`question_drop`, `reply`, `reaction`, `question_picked`, `dm`, `dm_request`, `eavesdrop`, `weekly_digest`, `admin_report`) to `notification_prefs`; nothing enqueues yet — triggers land with messages/DMs (Phase 3) and the question drop (Phase 4). `sync-plan` accepts a v2 secret key when `REVENUECAT_PROJECT_ID` is set (v1 key otherwise). Jaryd DM + welcome messages already created by `app.handle_new_user` (Phase 1, covered by db:check); waits on Jaryd signing up as hermannjaryd@gmail.com, which backfills every existing account.
 - 2026-11-25 · Phase 3 · Backend (3608cff, pushed): `group_state`, `group_days`, `post_answer` (late answers, media path check, ≤4 images), `post_message` (chat needs today's answer; threads need a readable parent; quotes same group + readable), `edit_message` (15 min), `delete_message` (returns media paths; day stays unlocked), `react`, `toggle_bookmark` (snapshot), `report` (resolves subject, dedupes open reports, pushes admins), `block_user`/`unblock_user` (block signal report), `app.assert_clean` content filter on every write, reporters read their own reports, reply + reaction push triggers (skip self, blocked pairs, muted). D20 stand-in question publisher. 74 db:check checks. App: `app/group/[id]` (yellow header, pinned question, inverted day list with question dividers, blurred locked today, **Answer to unlock** on past days → late answer, NEW divider + jump pill, reveal on unlock, realtime channel, read cursor), composer (answer/chat/thread modes, up to 4 photos, quote context, "Also send to group"), long-press menu [G5] (reactions, thread, quote, bookmark, copy, profile, edit, delete, report, block), `thread/[messageId]` [G6], `info` [G8] form sheet (MRR card, members, invite, mute, report group), `app/u/[id]` [R8] (product, socials, report, block/unblock), Chats lists your groups with member cluster, ANSWER badge, preview and unread count. Client queries verified against the remote as two throwaway users (all paths incl. signed media URLs). Follow-ups: voice transcription needs `expo-speech-recognition` + native rebuild; leave/rejoin group (needs RPC), all-members route, Share as card, Message privately (with DMs), own profile [ME], Settings [SET] + Blocked users, DMs [C8] + Jaryd pinned row in Chats; not yet tapped through on a device.
 - 2026-11-25 · Phase 3 · DMs (pushed): `open_dm` (new threads are requests unless one side is official), `send_dm` (quote copies a readable group answer into `quote_snapshot`, media in `{thread}/{uid}/`, replying accepts), `accept_dm`, `react_dm`, `delete_dm`, `my_threads` (other person, last message, unread, request state; blocked pairs drop out), DM push trigger (`dm` / `dm_request`; sign-up welcome messages stay quiet). 88 db:check checks; client paths verified on the remote. App: `app/dm/[id]` (request banner with Accept / Delete / Block, bubbles, photos, reactions, long-press copy/delete/report, `···` mute/report/block), "Message {name} privately" in the message menu opens the DM with the answer quoted, Message button on profiles, Chats filters All / Groups / Private / Requests with Jaryd pinned. RevenueCat: `REVENUECAT_SECRET_KEY` (read-only v2) + `REVENUECAT_PROJECT_ID` set, `sync-plan` verified; app now reads the `htg` offering by name (falls back to current). Follow-ups: RevenueCat entitlements `member`/`pro`/`ultimate` + `htg` offering still to create in the dashboard; DM threads with no shared group stay readable but the Message button errors (D17 as designed).
+- 2026-11-25 · Phase 0 · RevenueCat set up (temporary read/write key, revoked afterwards): entitlements `member` / `pro` / `ultimate` attached to `htg_member_monthly` / `htg_pro_monthly` / `htg_ultimate_monthly`; offering `htg` (not current; the app reads it by name) with packages `member`, `pro`, `ultimate`. Webhook renamed htg.chat with a new `Authorization: Bearer …` header; `REVENUECAT_WEBHOOK_SECRET` rotated to match (right secret 200, wrong 401). Old Hey100 entitlement, test store products and `default` offering left as they were. D21: admin tools move to the website. Follow-ups: a sandbox purchase on a device to confirm webhook → `plan`.

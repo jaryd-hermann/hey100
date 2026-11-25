@@ -3,9 +3,9 @@ import { useQuery } from '@tanstack/react-query';
 import { getSupabase } from '@/lib/supabase';
 import type { Tables } from '@/types/supabase';
 
-/** Bands and categories change only by migration, so they are cached for the session. */
+/** Bands and categories change only by migration; cached briefly so a new migration shows up without a restart. */
 function useTable<T>(key: string, load: () => Promise<T[]>) {
-  return useQuery({ queryKey: ['reference', key], queryFn: load, staleTime: Infinity });
+  return useQuery({ queryKey: ['reference', key], queryFn: load, staleTime: 5 * 60_000 });
 }
 
 export function useCategories() {

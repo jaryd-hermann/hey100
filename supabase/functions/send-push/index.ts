@@ -1,6 +1,6 @@
 /**
- * Drains `app.push_outbox` into OneSignal. Called by pg_net on enqueue, by
- * the minute cron, and by engagement-cron after it plans new jobs.
+ * Drains `app.push_outbox` into OneSignal. Called by pg_net on enqueue and
+ * by the minute cron.
  *
  * Auth is the service role key or PUSH_DRAIN_SECRET — never a user JWT.
  */

@@ -49,14 +49,27 @@ export function json(body: unknown, status = 200) {
   return Response.json(body, { status, headers: CORS });
 }
 
-const ENGAGEMENT = new Set(['digest', 'new_group', 'milestones', 'listing_nudge']);
-const ASAP = new Set(['feedback', 'feedback_thanks']);
+/** Outbox event → the `notification_prefs` toggle that silences it (plan §9). */
+const PREF: Record<string, string> = {
+  question_drop: 'daily_question',
+  reply: 'replies',
+  reaction: 'replies',
+  question_picked: 'replies',
+  dm: 'dms',
+  dm_request: 'dms',
+  eavesdrop: 'eavesdrop',
+  weekly_digest: 'digest',
+};
+
+/** Dropped during quiet hours rather than held until morning. */
+const ENGAGEMENT = new Set(['eavesdrop', 'weekly_digest']);
+/** Moderation alerts to admins: no prefs, no quiet hours (Apple 1.2, act within 24h). */
+const ASAP = new Set(['admin_report']);
 
 function prefOn(prefs: Record<string, unknown> | null, event: string): boolean {
-  if (!prefs) return true;
-  const key = event === 'feedback_thanks' ? 'feedback' : event;
-  const value = prefs[key];
-  return value !== false;
+  if (!prefs || ASAP.has(event)) return true;
+  const key = PREF[event];
+  return key ? prefs[key] !== false : true;
 }
 
 function minutesNow(timeZone: string | null): number {

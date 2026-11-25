@@ -5,7 +5,8 @@
  * arriving. The phone calls this after a purchase or restore; the answer comes
  * from RevenueCat, never from the request, so a client cannot grant itself a plan.
  *
- * Needs REVENUECAT_SECRET_KEY: a v1 secret API key (sk_…) from the RevenueCat project.
+ * Needs REVENUECAT_SECRET_KEY (v1 secret key), or a v2 secret key plus
+ * REVENUECAT_PROJECT_ID. See _shared/plan.ts.
  */
 
 import { userIdFrom } from '../_shared/auth.ts';

@@ -57,16 +57,48 @@ export async function setPlan(userId: string, plan: Plan, until: string | null):
   return data as Plan | null;
 }
 
-/** Reads the customer from RevenueCat and writes the plan. Null when the key is missing. */
-export async function syncPlanFromRevenueCat(userId: string): Promise<Plan | null> {
-  const key = env('REVENUECAT_SECRET_KEY');
-  if (!key) return null;
-
+async function readV1(key: string, userId: string) {
   const res = await fetch(`https://api.revenuecat.com/v1/subscribers/${encodeURIComponent(userId)}`, {
     headers: { Authorization: `Bearer ${key}`, Accept: 'application/json' },
   });
   if (!res.ok) throw new Error(`revenuecat_${res.status}`);
   const { subscriber } = (await res.json()) as { subscriber?: Subscriber };
-  const { plan, until } = planFromSubscriber(subscriber ?? {});
+  return planFromSubscriber(subscriber ?? {});
+}
+
+/** v2 returns internal entitlement ids, so they are mapped back to lookup keys (member/pro/ultimate). */
+async function readV2(key: string, projectId: string, userId: string) {
+  const base = `https://api.revenuecat.com/v2/projects/${encodeURIComponent(projectId)}`;
+  const headers = { Authorization: `Bearer ${key}`, Accept: 'application/json' };
+  const [active, entitlements] = await Promise.all([
+    fetch(`${base}/customers/${encodeURIComponent(userId)}/active_entitlements`, { headers }),
+    fetch(`${base}/entitlements?limit=100`, { headers }),
+  ]);
+  if (active.status === 404) return { plan: 'none' as Plan, until: null };
+  if (!active.ok) throw new Error(`revenuecat_${active.status}`);
+  if (!entitlements.ok) throw new Error(`revenuecat_${entitlements.status}`);
+
+  const lookup = new Map(
+    (((await entitlements.json()) as { items?: { id: string; lookup_key: string }[] }).items ?? []).map((e) => [e.id, e.lookup_key]),
+  );
+  const items = ((await active.json()) as { items?: { entitlement_id: string; expires_at?: number | null }[] }).items ?? [];
+
+  let best: { plan: Plan; until: string | null } = { plan: 'none', until: null };
+  for (const item of items) {
+    const plan = planFromId(lookup.get(item.entitlement_id));
+    if (RANK[plan] > RANK[best.plan]) best = { plan, until: item.expires_at ? new Date(item.expires_at).toISOString() : null };
+  }
+  return best;
+}
+
+/**
+ * Reads the customer from RevenueCat and writes the plan. Null when the key is missing.
+ * With REVENUECAT_PROJECT_ID set the key is a v2 secret key; without it, a v1 secret key.
+ */
+export async function syncPlanFromRevenueCat(userId: string): Promise<Plan | null> {
+  const key = env('REVENUECAT_SECRET_KEY');
+  if (!key) return null;
+  const projectId = env('REVENUECAT_PROJECT_ID');
+  const { plan, until } = projectId ? await readV2(key, projectId, userId) : await readV1(key, userId);
   return setPlan(userId, plan, until);
 }

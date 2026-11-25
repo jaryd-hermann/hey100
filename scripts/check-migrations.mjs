@@ -293,6 +293,99 @@ check('disconnect deletes the key and starts the grace window', Number((await on
   && (await one(`select app.user_band('${outsider}') as b`)).b === 'b10_25k');
 check('disconnecting twice is refused', (await errorOf(as(outsider, `select public.disconnect_revenue()`))) === 'not_connected');
 
+// Question queue [R7] and rollover (plan §6.3).
+const gq = (await one(`insert into groups (band_id, timezone) values ('b1_5k', 'UTC') returning id`)).id;
+const [qa, qb, qc] = await Promise.all(['qa', 'qb', 'qc'].map(async (n) => (await one(`insert into auth.users (email, raw_user_meta_data) values ('${n}@test.dev', '{"full_name":"${n.toUpperCase()}"}') returning id`)).id));
+await db.exec(`
+  insert into revenue_connections (user_id, provider, status, band_id, mrr_cents, verified_at) values
+    ('${qa}', 'stripe', 'verified', 'b1_5k', 200000, now()),
+    ('${qb}', 'stripe', 'verified', 'b1_5k', 300000, now()),
+    ('${qc}', 'stripe', 'verified', 'b1_5k', 400000, now());
+  update profiles set plan = 'member', onboarded_at = now(), timezone = 'Europe/London' where id in ('${qa}', '${qb}', '${qc}');
+  insert into memberships (user_id, group_id, is_primary) values ('${qa}', '${gq}', true), ('${qb}', '${gq}', true), ('${qc}', '${gq}', true);
+`);
+check('the question bank holds ~150 questions', Number((await one(`select count(*) as n from question_bank`)).n) >= 140);
+const candA = (await as(qa, `select public.submit_question('${gq}', '  How do   you price annual plans?  ') as id`))[0].id;
+check('submitting lands in tomorrow\'s queue, whitespace tidied', (await one(`select for_date = app.group_today('${gq}') + 1 and text = 'How do you price annual plans?' as ok from question_candidates where id = '${candA}'`)).ok);
+check('one submission per day', (await errorOf(as(qa, `select public.submit_question('${gq}', 'Another one here?')`))) === 'already_submitted');
+check('questions over 140 characters are refused', (await errorOf(as(qb, `select public.submit_question('${gq}', '${'x'.repeat(141)}')`))) === 'bad_length');
+check('the filter applies to questions', (await errorOf(as(qb, `select public.submit_question('${gq}', 'kys please now')`))) === 'blocked_content');
+check('non-members cannot submit', (await errorOf(as(outsider, `select public.submit_question('${gq}', 'Can I ask too?')`))) === 'cannot_post');
+const candB = (await as(qb, `select public.submit_question('${gq}', 'What tool would you never cut?') as id`))[0].id;
+check('you cannot vote your own question', (await errorOf(as(qa, `select public.vote_question('${candA}')`))) === 'own_question');
+check('voting toggles on', (await as(qb, `select public.vote_question('${candA}') as v`))[0].v.voted === true);
+check('voting again toggles off', (await as(qb, `select public.vote_question('${candA}') as v`))[0].v.voted === false);
+await as(qb, `select public.vote_question('${candA}')`);
+await as(qc, `select public.vote_question('${candA}')`);
+await as(qa, `select public.vote_question('${candB}')`);
+check('non-members cannot vote', (await errorOf(as(outsider, `select public.vote_question('${candA}')`))) === 'not_found');
+const queue = (await as(qc, `select public.question_queue('${gq}') as q`))[0].q;
+check('the queue sorts by votes and marks your vote', queue.items[0].id === candA && Number(queue.items[0].votes) === 2 && queue.items[0].voted && !queue.items[0].mine && queue.items[0].author_name === 'QA');
+check('outsiders cannot read the queue', (await errorOf(as(outsider, `select public.question_queue('${gq}')`))) === 'not_a_member');
+await as(qc, `select public.block_user('${qa}')`);
+check('blocked authors drop out of your queue', !(await as(qc, `select public.question_queue('${gq}') as q`))[0].q.items.some((i) => i.id === candA));
+await as(qc, `select public.unblock_user('${qa}')`);
+
+check('clients cannot use the agent surface', (await errorOf(as(qa, `select public.admin_agent_context('${gq}')`))) !== null);
+check('non-admins cannot open the question board', (await errorOf(as(qa, `select public.admin_question_board()`))) === 'forbidden');
+const ctx = (await asService(`select public.admin_agent_context('${gq}') as c`)).c;
+check('agent context has members, open candidates and bank picks, no names', Number(ctx.member_count) === 3 && ctx.open_candidates.length === 2 && ctx.bank.length > 0 && !JSON.stringify(ctx).includes('QA'));
+check('the group needs AI candidates', (await asService(`select count(*) as n from public.admin_agent_groups() g where g = '${gq}'`)).n == 1);
+const run = (await asService(`select public.admin_log_ai_run('question_agent', '${gq}', 'claude', 10, 20, 'ok') as id`)).id;
+const added = (await asService(`select public.admin_add_ai_candidates('${gq}', '${run}', '[{"text":"What is one growth experiment you ran?","theme":"channels","rationale":"fits"},{"text":"kys now please","theme":"product"},{"text":"Hi","theme":"nope"}]') as n`)).n;
+check('AI candidates skip filtered or short items', added === 1 && (await asService(`select count(*) as n from public.admin_agent_groups() g where g = '${gq}'`)).n == 0);
+const board = (await as(jaryd, `select public.admin_question_board() as b`))[0].b.find((b) => b.group_id === gq);
+check('the admin board lists every candidate with votes', board.candidates.length === 3 && board.candidates.some((c) => c.source === 'ai' && c.ai_rationale === 'fits'));
+
+const advanceDay = async () => {
+  await db.exec(`update question_candidates set for_date = for_date - 1 where group_id = '${gq}'; update daily_questions set question_date = question_date - 1 where group_id = '${gq}';`);
+};
+await advanceDay();
+await db.exec(`select app.rollover_questions()`);
+const won = await one(`select dq.text, dq.source, dq.asked_by_user_id from daily_questions dq where dq.group_id = '${gq}' and dq.question_date = app.group_today('${gq}')`);
+check('the most-voted member question wins rollover', won.text === 'How do you price annual plans?' && won.source === 'member' && won.asked_by_user_id === qa);
+check('losers expire', (await one(`select count(*) filter (where status = 'expired') as e, count(*) filter (where status = 'picked') as p from question_candidates where group_id = '${gq}'`)).e == 2);
+check('the author is told their question was picked', Number((await one(`select count(*) as n from app.push_outbox where user_id = '${qa}' and event = 'question_picked'`)).n) === 1);
+await db.exec(`select app.rollover_questions()`);
+check('rollover is idempotent', Number((await one(`select count(*) as n from daily_questions where group_id = '${gq}'`)).n) === 1);
+check('yesterday\'s queue closes to voting', (await errorOf(as(qc, `select public.vote_question('${candB}')`))) === 'voting_closed');
+
+// Tomorrow: no votes, so the AI candidate beats an unvoted member question; an admin veto knocks it out.
+const memberNoVotes = (await as(qb, `select public.submit_question('${gq}', 'How do you plan your week?') as id`))[0].id;
+await asService(`select public.admin_add_ai_candidates('${gq}', '${run}', '[{"text":"What is your activation metric today?","theme":"retention"},{"text":"Which channel would you double down on?","theme":"channels"}]')`);
+const aiTop = (await one(`select id from question_candidates where group_id = '${gq}' and source = 'ai' and status = 'open' and ai_rank = 1`)).id;
+await as(jaryd, `select public.admin_update_candidate('${aiTop}', 'veto')`);
+check('vetoed candidates leave the members\' queue', !(await as(qc, `select public.question_queue('${gq}') as q`))[0].q.items.some((i) => i.id === aiTop));
+await advanceDay();
+await db.exec(`update daily_questions set question_date = question_date - 1 where group_id = '${gq}'`);
+await db.exec(`select app.rollover_questions()`);
+const aiWon = await one(`select dq.text, dq.source from daily_questions dq where dq.group_id = '${gq}' and dq.question_date = app.group_today('${gq}')`);
+check('with no votes the next-ranked AI candidate wins', aiWon.source === 'ai' && aiWon.text === 'Which channel would you double down on?');
+check('unvoted member questions do not win by default', (await one(`select status from question_candidates where id = '${memberNoVotes}'`)).status === 'expired');
+
+// A pinned admin candidate beats votes.
+await as(qb, `select public.submit_question('${gq}', 'What did you ship this week?')`);
+const voted = (await one(`select id from question_candidates where group_id = '${gq}' and status = 'open' and source = 'member'`)).id;
+await as(qa, `select public.vote_question('${voted}')`);
+await as(jaryd, `select public.admin_add_candidate('${gq}', 'What would you build next with a free month?', true)`);
+await advanceDay();
+await db.exec(`update daily_questions set question_date = question_date - 1 where group_id = '${gq}'`);
+await db.exec(`select app.rollover_questions()`);
+check('a pinned admin candidate wins over votes', (await one(`select source from daily_questions where group_id = '${gq}' and question_date = app.group_today('${gq}')`)).source === 'admin');
+const todayId = (await one(`select id from daily_questions where group_id = '${gq}' and question_date = app.group_today('${gq}')`)).id;
+await as(jaryd, `select public.admin_edit_question('${todayId}', 'What would you build with a free month?')`);
+check('admins can fix a published question', (await one(`select text, edited_at is not null as e from daily_questions where id = '${todayId}'`)).e);
+
+// Pushes and timezones.
+await db.exec(`update profiles set timezone = 'Etc/GMT-' || ((8 - extract(hour from now() at time zone 'UTC')::int + 24) % 24) where id in ('${qa}', '${qb}', '${qc}')`);
+const hourOk = Number((await one(`select extract(hour from now() at time zone app.safe_tz(timezone)) as h from profiles where id = '${qa}'`)).h);
+const drops = Number((await one(`select app.push_question_drops() as n`)).n);
+check('the question drop goes to members who have not answered, once', hourOk < 8 || hourOk > 11 || (drops >= 3 && Number((await one(`select app.push_question_drops() as n`)).n) === 0));
+check('bad timezones fall back safely', (await one(`select app.safe_tz('Mars/Olympus') as t`)).t === 'America/New_York');
+await db.exec(`update profiles set timezone = 'UTC' where id in ('${qa}', '${qb}', '${qc}'); update groups set timezone = 'Etc/UTC' where id = '${gq}'`);
+await db.exec(`select app.recompute_group_tz()`);
+check('group timezone follows its members', (await one(`select timezone from groups where id = '${gq}'`)).timezone === 'UTC');
+
 if (failures) {
   console.error(`\n${failures} check(s) failed`);
   process.exit(1);

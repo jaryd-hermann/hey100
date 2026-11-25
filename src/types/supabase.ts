@@ -2340,12 +2340,40 @@ export type Database = {
     Functions: {
       accept_dm: { Args: { p_thread: string }; Returns: undefined }
       accept_terms: { Args: never; Returns: undefined }
+      admin_add_ai_candidates: {
+        Args: { p_group: string; p_items: Json; p_run: string }
+        Returns: number
+      }
+      admin_add_candidate: {
+        Args: { p_group: string; p_pin?: boolean; p_text: string }
+        Returns: string
+      }
+      admin_agent_context: { Args: { p_group: string }; Returns: Json }
+      admin_agent_groups: { Args: never; Returns: string[] }
       admin_claim_push_batch: { Args: { p_limit?: number }; Returns: Json }
+      admin_edit_question: {
+        Args: { p_day: string; p_text: string }
+        Returns: undefined
+      }
+      admin_log_ai_run: {
+        Args: {
+          p_error?: string
+          p_group: string
+          p_input_tokens: number
+          p_kind: string
+          p_meta?: Json
+          p_model: string
+          p_output_tokens: number
+          p_status: string
+        }
+        Returns: string
+      }
       admin_mark_push: {
         Args: { p_id: string; p_reason?: string; p_status: string }
         Returns: undefined
       }
       admin_profile_for_push: { Args: { p_user_id: string }; Returns: Json }
+      admin_question_board: { Args: never; Returns: Json }
       admin_record_revenue: {
         Args: {
           p_commits_90d?: number
@@ -2373,6 +2401,10 @@ export type Database = {
         Returns: undefined
       }
       admin_take_oauth_state: { Args: { p_state: string }; Returns: Json }
+      admin_update_candidate: {
+        Args: { p_action: string; p_candidate: string; p_text?: string }
+        Returns: undefined
+      }
       block_user: { Args: { p_user: string }; Returns: undefined }
       change_primary_category: { Args: { p_category: string }; Returns: Json }
       delete_dm: { Args: { p_message: string }; Returns: Json }
@@ -2413,6 +2445,7 @@ export type Database = {
         Returns: string
       }
       profile_activity: { Args: { p_user: string }; Returns: Json }
+      question_queue: { Args: { p_group: string }; Returns: Json }
       react: { Args: { p_emoji: string; p_message: string }; Returns: boolean }
       react_dm: {
         Args: { p_emoji: string; p_message: string }
@@ -2439,9 +2472,15 @@ export type Database = {
         Returns: string
       }
       set_ai_consent: { Args: { p_consent: boolean }; Returns: undefined }
+      submit_question: {
+        Args: { p_group: string; p_text: string }
+        Returns: string
+      }
       toggle_bookmark: { Args: { p_message: string }; Returns: boolean }
       touch_presence: { Args: { p_timezone?: string }; Returns: undefined }
       unblock_user: { Args: { p_user: string }; Returns: undefined }
+      vote_question: { Args: { p_candidate: string }; Returns: Json }
+      withdraw_question: { Args: { p_candidate: string }; Returns: undefined }
     }
     Enums: {
       [_ in never]: never

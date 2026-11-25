@@ -153,6 +153,75 @@ await asService(`select public.admin_set_plan('${sam}', 'pro', null)`);
 check('a lapse keeps a hand-granted plan', (await asService(`select public.admin_set_plan('${sam}', 'none') as p`)).p === 'pro');
 check('clients cannot set their plan', await as(sam, `select public.admin_set_plan('${sam}', 'ultimate')`).then(() => false, () => true));
 
+// Group chat RPCs, in a fresh group so earlier blocks and plan flips don't interfere.
+const ben = (await one(`insert into auth.users (email, raw_user_meta_data) values ('ben@test.dev', '{"full_name":"Ben"}') returning id`)).id;
+const cara = (await one(`insert into auth.users (email, raw_user_meta_data) values ('cara@test.dev', '{"full_name":"Cara"}') returning id`)).id;
+const outsider = (await one(`insert into auth.users (email) values ('out@test.dev') returning id`)).id;
+const gc = (await one(`insert into groups (band_id, cohort) values ('b10_25k', 2) returning id`)).id;
+await db.exec(`
+  insert into revenue_connections (user_id, provider, status, band_id, mrr_cents, verified_at) values
+    ('${ben}', 'stripe', 'verified', 'b10_25k', 1500000, now()),
+    ('${cara}', 'stripe', 'verified', 'b10_25k', 1800000, now()),
+    ('${outsider}', 'stripe', 'verified', 'b10_25k', 1600000, now());
+  update profiles set plan = 'member' where id in ('${ben}', '${cara}', '${outsider}');
+  insert into memberships (user_id, group_id, is_primary) values ('${ben}', '${gc}', true), ('${cara}', '${gc}', true);
+`);
+const errorOf = (promise) => promise.then(() => null, (error) => error.message);
+
+const state = (await as(ben, `select public.group_state('${gc}') as s`))[0].s;
+check('group_state publishes today\'s question from the bank', state.today?.text?.length > 0 && state.can_post && !state.answered_today && !state.can_read_today);
+const dayC = state.today.id;
+check('a second group_state reuses the same question', (await as(cara, `select public.group_state('${gc}') as s`))[0].s.today.id === dayC);
+
+check('chat needs an answer first', (await errorOf(as(ben, `select public.post_message('${gc}', 'hi all')`))) === 'answer_first');
+check('the filter rejects blocked phrases', (await errorOf(as(ben, `select public.post_answer('${dayC}', 'kys')`))) === 'blocked_content');
+check('media must sit in your own folder', (await errorOf(as(ben, `select public.post_answer('${dayC}', 'x', '[{"path":"${gc}/${cara}/a.jpg"}]')`))) === 'bad_media_path');
+const benAnswer = (await as(ben, `select public.post_answer('${dayC}', 'Cold email.', '[{"path":"${gc}/${ben}/a.jpg"}]') as id`))[0].id;
+check('one answer per day', (await errorOf(as(ben, `select public.post_answer('${dayC}', 'again')`))) === 'already_answered');
+check('non-members cannot answer', (await errorOf(as(outsider, `select public.post_answer('${dayC}', 'me too')`))) === 'cannot_post');
+const caraAnswer = (await as(cara, `select public.post_answer('${dayC}', 'SEO.') as id`))[0].id;
+await as(ben, `select public.post_message('${gc}', 'Nice one')`);
+check('answering unlocks chat + answers', (await as(ben, `select id from messages where group_id = '${gc}'`)).length === 3);
+
+await as(cara, `select public.post_message('${gc}', 'Which tool?', '[]', '${benAnswer}')`);
+const replyPush = await one(`select title, url from app.push_outbox where user_id = '${ben}' and event = 'reply'`);
+check('a thread reply pushes the parent author', replyPush?.title === 'Cara replied to you' && replyPush.url.endsWith(`/thread/${benAnswer}`));
+check('replying to yourself does not push', Number((await one(`select count(*) as n from app.push_outbox where user_id = '${cara}' and event = 'reply'`)).n) === 0);
+
+check('reacting toggles on', (await as(ben, `select public.react('${caraAnswer}', '🔥') as on`))[0].on === true);
+check('a reaction pushes the author', Number((await one(`select count(*) as n from app.push_outbox where user_id = '${cara}' and event = 'reaction'`)).n) === 1);
+check('reacting again toggles off', (await as(ben, `select public.react('${caraAnswer}', '🔥') as on`))[0].on === false);
+check('non-members cannot react', (await errorOf(as(outsider, `select public.react('${caraAnswer}', '🔥')`))) === 'cannot_react');
+
+await as(ben, `select public.edit_message('${benAnswer}', 'Cold email, 40 a day.')`);
+check('authors can edit inside the window', (await one(`select body = 'Cold email, 40 a day.' and edited_at is not null as ok from messages where id = '${benAnswer}'`)).ok);
+check('nobody else can edit', (await errorOf(as(cara, `select public.edit_message('${benAnswer}', 'hacked')`))) === 'not_yours');
+await db.exec(`update messages set created_at = now() - interval '20 minutes' where id = '${benAnswer}'`);
+check('edits close after 15 minutes', (await errorOf(as(ben, `select public.edit_message('${benAnswer}', 'late')`))) === 'edit_window_closed');
+
+check('bookmarking toggles on with a snapshot', (await as(cara, `select public.toggle_bookmark('${benAnswer}') as on`))[0].on === true);
+const deletedPaths = (await as(ben, `select public.delete_message('${benAnswer}') as p`))[0].p;
+check('delete returns media paths and empties the body', deletedPaths[0] === `${gc}/${ben}/a.jpg` && (await one(`select body = '' and deleted_at is not null as ok from messages where id = '${benAnswer}'`)).ok);
+check('deleting your answer keeps the day unlocked', (await as(ben, `select public.group_state('${gc}') as s`))[0].s.can_read_today);
+check('the bookmark snapshot survives the delete', (await as(cara, `select snapshot ->> 'body' as b from bookmarks where user_id = '${cara}'`))[0].b === 'Cold email, 40 a day.');
+
+const days = (await as(cara, `select public.group_days('${gc}') as d`))[0].d;
+check('group_days lists today with counts', days.length === 1 && days[0].readable && Number(days[0].answers) === 2);
+check('outsiders get no days', (await as(outsider, `select public.group_days('${gc}') as d`))[0].d.length === 0);
+
+const reportId = (await as(cara, `select public.report('message', '${caraAnswer}', 'spam') as id`))[0].id;
+check('reporting resolves the subject and pings admins', (await one(`select subject_user_id = '${cara}' as ok from reports where id = '${reportId}'`)).ok
+  && Number((await one(`select count(*) as n from app.push_outbox where user_id = '${jaryd}' and event = 'admin_report'`)).n) === 1);
+check('reporting twice reuses the open report', (await as(cara, `select public.report('message', '${caraAnswer}', 'spam') as id`))[0].id === reportId);
+check('reporters see their own reports', (await as(cara, `select id from reports`)).length === 1 && (await as(ben, `select id from reports`)).length === 0);
+
+await as(ben, `select public.block_user('${cara}')`);
+check('blocking files a block signal', Number((await one(`select count(*) as n from reports where target_type = 'block' and reporter_id = '${ben}'`)).n) === 1);
+await as(cara, `select public.post_message('${gc}', 'still here?', '[]', '${(await one(`select id from messages where author_id = '${ben}' and kind = 'chat' and group_id = '${gc}'`)).id}')`);
+check('blocked people do not push you', Number((await one(`select count(*) as n from app.push_outbox where user_id = '${ben}' and event = 'reply'`)).n) === 1);
+await as(ben, `select public.unblock_user('${cara}')`);
+check('unblock removes the block', Number((await one(`select count(*) as n from user_blocks where blocker_id = '${ben}'`)).n) === 0);
+
 if (failures) {
   console.error(`\n${failures} check(s) failed`);
   process.exit(1);

@@ -2372,13 +2372,51 @@ export type Database = {
         Returns: undefined
       }
       admin_take_oauth_state: { Args: { p_state: string }; Returns: Json }
+      block_user: { Args: { p_user: string }; Returns: undefined }
+      delete_message: { Args: { p_message: string }; Returns: Json }
+      edit_message: {
+        Args: { p_body: string; p_message: string }
+        Returns: undefined
+      }
+      group_days: {
+        Args: { p_before?: string; p_group: string; p_limit?: number }
+        Returns: Json
+      }
+      group_state: { Args: { p_group: string }; Returns: Json }
       invite_code_status: { Args: { p_code: string }; Returns: Json }
       me: { Args: never; Returns: Json }
       my_placement: { Args: never; Returns: Json }
       place_me: { Args: never; Returns: Json }
+      post_answer: {
+        Args: { p_body: string; p_day: string; p_media?: Json }
+        Returns: string
+      }
+      post_message: {
+        Args: {
+          p_also_in_group?: boolean
+          p_body: string
+          p_group: string
+          p_media?: Json
+          p_parent?: string
+          p_quoted?: string
+        }
+        Returns: string
+      }
+      react: { Args: { p_emoji: string; p_message: string }; Returns: boolean }
       redeem_invite: { Args: { p_code: string }; Returns: Json }
+      report: {
+        Args: {
+          p_note?: string
+          p_reason: string
+          p_target_id: string
+          p_target_type: string
+        }
+        Returns: string
+      }
       set_ai_consent: { Args: { p_consent: boolean }; Returns: undefined }
+      toggle_bookmark: { Args: { p_message: string }; Returns: boolean }
       touch_presence: { Args: { p_timezone?: string }; Returns: undefined }
+      unblock_user: { Args: { p_user: string }; Returns: undefined }
     }
     Enums: {
       [_ in never]: never

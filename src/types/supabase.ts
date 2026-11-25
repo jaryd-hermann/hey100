@@ -2345,13 +2345,37 @@ export type Database = {
         Returns: undefined
       }
       admin_profile_for_push: { Args: { p_user_id: string }; Returns: Json }
+      admin_record_revenue: {
+        Args: {
+          p_commits_90d?: number
+          p_github_login?: string
+          p_mrr_cents?: number
+          p_provider: string
+          p_rc_project_id?: string
+          p_secret?: Json
+          p_subscriptions?: number
+          p_user: string
+        }
+        Returns: Json
+      }
+      admin_save_oauth_state: {
+        Args: { p_provider: string; p_state: string; p_user: string }
+        Returns: undefined
+      }
       admin_scrub_user_content: { Args: { p_user: string }; Returns: Json }
+      admin_set_plan: {
+        Args: { p_expires?: string; p_plan: string; p_user: string }
+        Returns: string
+      }
       admin_set_push_config: {
         Args: { p_secret: string; p_url: string }
         Returns: undefined
       }
+      admin_take_oauth_state: { Args: { p_state: string }; Returns: Json }
       invite_code_status: { Args: { p_code: string }; Returns: Json }
       me: { Args: never; Returns: Json }
+      my_placement: { Args: never; Returns: Json }
+      place_me: { Args: never; Returns: Json }
       redeem_invite: { Args: { p_code: string }; Returns: Json }
       set_ai_consent: { Args: { p_consent: boolean }; Returns: undefined }
       touch_presence: { Args: { p_timezone?: string }; Returns: undefined }

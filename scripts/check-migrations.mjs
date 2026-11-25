@@ -104,6 +104,55 @@ check('me() counts the weekly peek', meRow.entitlements.weekly_peeks_used === 1)
 const stats = (await as(tom, `select * from group_stats where group_id = '${g5}'`))[0];
 check('group_stats uses band midpoints under 5 members', Number(stats.combined_mrr_cents) === 1500000 && stats.answers_today === 2);
 
+// Onboarding: a new founder saves a product, accepts terms + AI consent, verifies, gets placed.
+const ana = (await one(`insert into auth.users (email) values ('ana@test.dev') returning id`)).id;
+const lee = (await one(`insert into auth.users (email) values ('lee@test.dev') returning id`)).id;
+await as(ana, `insert into products (user_id, name, one_liner, url, category) values ('${ana}', 'Tally', 'Habit tracker', 'https://tally.app', 'mobile')`);
+await as(ana, `select public.accept_terms()`);
+await as(ana, `select public.set_ai_consent(true)`);
+const notVerified = await as(ana, `select public.place_me()`).then(() => null, (error) => error.message);
+check('place_me refuses unverified revenue', notVerified === 'revenue_unverified');
+await db.exec(`insert into revenue_connections (user_id, provider, status, band_id, mrr_cents, verified_at) values ('${ana}', 'revenuecat', 'verified', 'b5_10k', 610000, now())`);
+const placed = (await as(ana, `select public.place_me() as s`))[0].s;
+check('place_me joins the existing band group', placed.group_id === g5 && placed.member_count === 3);
+check('placement summary lists bands above', placed.above.length > 0 && placed.above[0].band_id === 'b10_25k');
+check('placement stamps onboarded_at + primary category', (await one(`select onboarded_at is not null and primary_category = 'mobile' as ok from profiles where id = '${ana}'`)).ok);
+check('place_me is idempotent', (await as(ana, `select public.place_me() as s`))[0].s.group_id === g5);
+await as(lee, `insert into products (user_id, name, one_liner, url, category) values ('${lee}', 'Ledger', 'Books for agencies', 'https://ledger.dev', 'saas')`);
+await as(lee, `select public.accept_terms()`);
+await as(lee, `select public.set_ai_consent(true)`);
+await db.exec(`insert into revenue_connections (user_id, provider, status, band_id, mrr_cents, verified_at) values ('${lee}', 'stripe', 'verified', 'b50k_plus', 7200000, now())`);
+const fresh = (await as(lee, `select public.place_me() as s`))[0].s;
+check('first founder in a band opens its group', fresh.label === '$50k+ · All' && fresh.member_count === 1 && fresh.above.length === 0);
+check('cannot insert a product for someone else', await as(lee, `insert into products (user_id, name, one_liner, url, category) values ('${ana}', 'x', 'x', 'https://x.dev', 'ai')`).then(() => false, () => true));
+
+// Revenue verification records (service role only).
+const sam = (await one(`insert into auth.users (email) values ('sam@test.dev') returning id`)).id;
+const asService = async (sql) => {
+  await db.exec('set role service_role');
+  try {
+    return (await db.query(sql)).rows[0];
+  } finally {
+    await db.exec('reset role');
+  }
+};
+const stripeResult = (await asService(`select public.admin_record_revenue('${sam}', 'stripe', 1240000, 31, null, null, null, '{"key":"rk_test_x"}') as r`)).r;
+check('Stripe $12.4k MRR maps to $10–25k', stripeResult.status === 'verified' && stripeResult.band_id === 'b10_25k');
+check('verified key is stored in revenue_secrets', Number((await one(`select count(*) as n from revenue_secrets where user_id = '${sam}'`)).n) === 1);
+const ghLow = (await asService(`select public.admin_record_revenue('${sam}', 'github', null, null, 2, 'sam') as r`)).r;
+check('GitHub below the commit bar fails', ghLow.status === 'failed' && ghLow.error === 'not_enough_commits');
+check('a failed attempt leaves the verified connection alone', (await one(`select status = 'verified' and provider = 'stripe' and band_id = 'b10_25k' as ok from revenue_connections where user_id = '${sam}'`)).ok);
+const ghOk = (await asService(`select public.admin_record_revenue('${sam}', 'github', null, null, 40, 'sam') as r`)).r;
+check('GitHub with commits joins Pre-revenue', ghOk.band_id === 'pre_revenue');
+check('clients cannot record revenue', await as(sam, `select public.admin_record_revenue('${sam}', 'stripe', 99999999)`).then(() => false, () => true));
+
+// Plans (service role only).
+check('admin_set_plan sets a bought plan', (await asService(`select public.admin_set_plan('${sam}', 'ultimate', now() + interval '30 days') as p`)).p === 'ultimate');
+check('a lapse clears a bought plan', (await asService(`select public.admin_set_plan('${sam}', 'none') as p`)).p === 'none');
+await asService(`select public.admin_set_plan('${sam}', 'pro', null)`);
+check('a lapse keeps a hand-granted plan', (await asService(`select public.admin_set_plan('${sam}', 'none') as p`)).p === 'pro');
+check('clients cannot set their plan', await as(sam, `select public.admin_set_plan('${sam}', 'ultimate')`).then(() => false, () => true));
+
 if (failures) {
   console.error(`\n${failures} check(s) failed`);
   process.exit(1);

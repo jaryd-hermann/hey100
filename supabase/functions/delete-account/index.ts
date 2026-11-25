@@ -7,9 +7,8 @@
  * then delete the auth user (every other row cascades or goes null).
  */
 
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
-
-import { CORS, admin, env, json } from '../_shared/push.ts';
+import { userIdFrom } from '../_shared/auth.ts';
+import { CORS, admin, json } from '../_shared/push.ts';
 
 const PUBLIC_FOLDERS = ['avatars', 'product-icons'] as const;
 
@@ -29,15 +28,8 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   if (req.method !== 'POST') return json({ error: 'method' }, 405);
 
-  const jwt = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '');
-  if (!jwt) return json({ error: 'auth' }, 401);
-
-  const userClient = createClient(env('SUPABASE_URL'), env('SUPABASE_ANON_KEY'), {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-  const { data: who, error: whoError } = await userClient.auth.getUser(jwt);
-  if (whoError || !who.user) return json({ error: 'auth' }, 401);
-  const userId = who.user.id;
+  const userId = await userIdFrom(req);
+  if (!userId) return json({ error: 'auth' }, 401);
 
   const db = admin();
 

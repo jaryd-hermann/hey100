@@ -13,9 +13,10 @@ export type AppIconChoice = {
 
 /** Names match the `expo-alternate-app-icons` entries in app.config.ts. */
 export const APP_ICONS: AppIconChoice[] = [
-  { native: null, label: 'Blue', source: require('../../assets/images/app-icons/htg-white-blue.png') },
-  { native: 'WhiteBlack', label: 'Black', source: require('../../assets/images/app-icons/htg-white-black.png') },
-  { native: 'GreyBlack', label: 'Dark', source: require('../../assets/images/app-icons/htg-grey-black.png') },
+  { native: null, label: 'White', source: require('../../assets/images/app-icons/htg-white.png') },
+  { native: 'Grey', label: 'Grey', source: require('../../assets/images/app-icons/htg-grey.png') },
+  { native: 'BlackGrid', label: 'Grid', source: require('../../assets/images/app-icons/htg-black-grid.png') },
+  { native: 'Black', label: 'Black', source: require('../../assets/images/app-icons/htg-black.png') },
 ];
 
 type IconApi = {
@@ -43,7 +44,7 @@ export async function savedAppIcon(): Promise<string | null> {
   return known(live) ? live : null;
 }
 
-/** Switches the home-screen icon. Null is the primary (white with blue). */
+/** Switches the home-screen icon. Null is the primary (white). */
 export async function chooseAppIcon(native: string | null): Promise<void> {
   await AsyncStorage.setItem(KEY, native ?? PRIMARY);
   const api = iconApi();

@@ -1,18 +1,20 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { Switch, View } from 'react-native';
 
+import { Glyph, glyphs } from '@/components/brand/Glyph';
 import { Txt } from '@/components/ui/Txt';
 import { useMe, useRefreshMe } from '@/features/account/useMe';
 import { StepButton, StepScreen, StickerCard } from '@/features/onboarding/StepScreen';
 import { SAVED_STEP } from '@/features/onboarding/steps';
 import { useBandLabel } from '@/features/onboarding/useReference';
 import { formatMrr } from '@/features/revenue/api';
+import { ProviderLogo } from '@/features/revenue/ProviderLogo';
 import { getSupabase } from '@/lib/supabase';
-import { htg } from '@/theme/tokens';
 
 const INK = '#111111';
+const CHECK = require('../../assets/images/octagon-check.png');
 const PROVIDER = { stripe: 'STRIPE', revenuecat: 'REVENUECAT', github: 'GITHUB' } as const;
 
 /** [O5] Verified ticket, and whether members see the exact MRR or only the band. */
@@ -52,14 +54,18 @@ export default function Verified() {
     >
       <StickerCard style={{ gap: 14, transform: [{ rotate: '-1.5deg' }], paddingVertical: 20 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <Ionicons name="checkmark-circle" size={18} color="#00A400" />
-          <Txt font="mono" size={12} weight={700} color={INK} tracking={1.2}>
+          <Image source={CHECK} style={{ width: 18, height: 18 }} contentFit="contain" />
+          <Txt font="mono" size={12} weight={700} color={INK} tracking={1.2} style={{ flex: 1 }}>
             VERIFIED · {revenue ? PROVIDER[revenue.provider] : ''}
           </Txt>
+          {revenue ? <ProviderLogo provider={revenue.provider} size={28} /> : null}
         </View>
-        <Txt font="mono" size={44} weight={700} color={INK} tracking={-2}>
-          {github ? `${revenue?.commits_90d ?? 0}` : formatMrr(revenue?.mrr_cents)}
-        </Txt>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          {github ? null : <Glyph source={glyphs.coin} size={38} />}
+          <Txt font="mono" size={44} weight={700} color={INK} tracking={-2}>
+            {github ? `${revenue?.commits_90d ?? 0}` : formatMrr(revenue?.mrr_cents)}
+          </Txt>
+        </View>
         <Txt size={14} color="rgba(17,17,17,0.65)">
           {github
             ? 'commits · last 90 days'
@@ -70,8 +76,8 @@ export default function Verified() {
           <Txt size={14} weight={600} color={INK}>
             Your band
           </Txt>
-          <View style={{ paddingHorizontal: 12, height: 30, borderRadius: 15, backgroundColor: htg.verified, justifyContent: 'center' }}>
-            <Txt font="mono" size={14} weight={700} color={htg.verifiedInk}>
+          <View style={{ paddingHorizontal: 13, paddingVertical: 6, borderRadius: 11, backgroundColor: '#FFFF00', borderWidth: 2, borderColor: INK }}>
+            <Txt font="mono" size={17} weight={700} color={INK}>
               {band ?? '…'}
             </Txt>
           </View>
@@ -88,7 +94,7 @@ export default function Verified() {
               {showExact ? 'Members see your exact MRR.' : 'Members see your band only.'}
             </Txt>
           </View>
-          <Switch value={showExact} onValueChange={setShowExact} trackColor={{ true: '#00C800' }} />
+          <Switch value={showExact} onValueChange={setShowExact} trackColor={{ false: INK, true: '#00C800' }} ios_backgroundColor={INK} />
         </StickerCard>
       )}
     </StepScreen>

@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Image } from 'expo-image';
 import * as WebBrowser from 'expo-web-browser';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
@@ -10,10 +9,9 @@ import { Txt } from '@/components/ui/Txt';
 import { useRefreshMe } from '@/features/account/useMe';
 import { StepScreen, StickerCard } from '@/features/onboarding/StepScreen';
 import { githubReason, RevenueError, startGitHub } from '@/features/revenue/api';
+import { ProviderLogo, type RevenueProvider } from '@/features/revenue/ProviderLogo';
 
 const INK = '#111111';
-const STRIPE_LOGO = require('../../assets/images/stripe-icon.png');
-const REVENUECAT_LOGO = require('../../assets/images/revenuecat-icon.png');
 
 const EXPLAINERS = {
   safe: {
@@ -127,20 +125,6 @@ export default function Revenue() {
   );
 }
 
-const LOGO_SIZE = 40;
-
-function ProviderLogo({ provider }: { provider: 'stripe' | 'revenuecat' | 'github' }) {
-  const tile = { width: LOGO_SIZE, height: LOGO_SIZE, borderRadius: 10 };
-  if (provider === 'github') {
-    return (
-      <View style={[tile, { backgroundColor: INK, alignItems: 'center', justifyContent: 'center' }]}>
-        <Ionicons name="logo-github" size={24} color="#FFFFFF" />
-      </View>
-    );
-  }
-  return <Image source={provider === 'stripe' ? STRIPE_LOGO : REVENUECAT_LOGO} style={tile} contentFit="cover" />;
-}
-
 function ProviderRow({
   provider,
   title,
@@ -148,7 +132,7 @@ function ProviderRow({
   onPress,
   disabled,
 }: {
-  provider: 'stripe' | 'revenuecat' | 'github';
+  provider: RevenueProvider;
   title: string;
   subtitle: string;
   onPress: () => void;

@@ -78,7 +78,7 @@ function LadderItem({ row }: { row: LadderRow }) {
       onPress={() => row.group_id && router.push({ pathname: '/group/[id]', params: { id: row.group_id } })}
       accessibilityRole="button"
       accessibilityLabel={`${row.label}, ${STATE_LABEL[row.state]}`}
-      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingHorizontal: 10, borderRadius: 16, opacity: row.state === 'empty' ? 0.55 : pressed ? 0.7 : 1 })}
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingHorizontal: 10, borderRadius: 16, opacity: pressed ? 0.7 : 1 })}
     >
       <View
         style={{
@@ -96,7 +96,7 @@ function LadderItem({ row }: { row: LadderRow }) {
       </View>
       <View style={{ flex: 1, gap: 2 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <Txt size={15} weight={700} numberOfLines={1} style={{ flexShrink: 1 }}>
+          <Txt size={15} weight={700} color="#FFFFFF" numberOfLines={1} style={{ flexShrink: 1 }}>
             {row.label}
           </Txt>
           {row.state === 'eavesdropping' ? (

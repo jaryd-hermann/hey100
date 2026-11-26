@@ -276,29 +276,28 @@ export default function MemberProfile() {
 const MUTED = '#8E968F';
 const PROVIDER = { stripe: 'STRIPE', revenuecat: 'REVENUECAT', github: 'GITHUB' } as const;
 
-const SOCIAL_TILE: Record<string, { bg: string; icon?: keyof typeof Ionicons.glyphMap; text?: string }> = {
-  instagram: { bg: '#E1306C', icon: 'logo-instagram' },
-  x: { bg: '#000000', icon: 'logo-x' },
-  tiktok: { bg: '#111111', icon: 'logo-tiktok' },
-  substack: { bg: '#FF6719', text: 'S' },
-  linkedin: { bg: '#0A66C2', icon: 'logo-linkedin' },
-  github: { bg: '#111111', icon: 'logo-github' },
+const SOCIAL_ICON: Record<string, keyof typeof Ionicons.glyphMap> = {
+  instagram: 'logo-instagram',
+  x: 'logo-x',
+  tiktok: 'logo-tiktok',
+  linkedin: 'logo-linkedin',
+  github: 'logo-github',
 };
 
 function SocialTile({ id, onPress }: { id: string; onPress: () => void }) {
-  const tile = SOCIAL_TILE[id] ?? { bg: '#232624', text: id.slice(0, 1).toUpperCase() };
+  const icon = SOCIAL_ICON[id];
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="link"
       accessibilityLabel={socialLabel(id)}
-      style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: tile.bg, borderWidth: 1, borderColor: 'rgba(255,255,255,0.15)', alignItems: 'center', justifyContent: 'center' }}
+      style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: '#232624', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', alignItems: 'center', justifyContent: 'center' }}
     >
-      {tile.icon ? (
-        <Ionicons name={tile.icon} size={19} color="#FFFFFF" />
+      {icon ? (
+        <Ionicons name={icon} size={19} color="#FFFFFF" />
       ) : (
         <Txt size={15} weight={700} color="#FFFFFF">
-          {tile.text}
+          {id === 'substack' ? 'S' : id.slice(0, 1).toUpperCase()}
         </Txt>
       )}
     </Pressable>

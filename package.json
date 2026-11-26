@@ -21,7 +21,10 @@
     "db:types:local": "node scripts/gen-types-local.mjs",
     "verify": "npm run db:check && npm run verify:realtime",
     "verify:realtime": "node --experimental-websocket scripts/verify-realtime.mjs",
-    "db:check": "node scripts/check-migrations.mjs"
+    "db:check": "node scripts/check-migrations.mjs",
+    "seed:dev": "node --experimental-websocket scripts/seed-dev.mjs seed",
+    "seed:activity": "node --experimental-websocket scripts/seed-dev.mjs activity",
+    "seed:clean": "node --experimental-websocket scripts/seed-dev.mjs clean"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.3",

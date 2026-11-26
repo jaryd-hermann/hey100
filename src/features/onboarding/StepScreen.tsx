@@ -1,11 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
+import type { ImageSource } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React from 'react';
 import { KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Glyph } from '@/components/brand/Glyph';
 import { Txt } from '@/components/ui/Txt';
 import { ThemeOverride } from '@/theme/ThemeProvider';
 import { radii, shift } from '@/theme/tokens';
@@ -131,6 +133,7 @@ export function StepButton({
   disabled,
   pending,
   quiet,
+  icon,
 }: {
   step: StepId;
   label: string;
@@ -139,6 +142,8 @@ export function StepButton({
   pending?: boolean;
   /** Text-only secondary action, e.g. "Not now". */
   quiet?: boolean;
+  /** Pixel glyph before the label, tinted to the label colour. */
+  icon?: ImageSource;
 }) {
   const ink = inkOn(STEP_COLOR[step]);
   const fill = quiet ? 'transparent' : ink;
@@ -155,11 +160,14 @@ export function StepButton({
         height: quiet ? 44 : 56,
         borderRadius: radii.pill,
         backgroundColor: fill,
+        flexDirection: 'row',
+        gap: 10,
         alignItems: 'center',
         justifyContent: 'center',
         opacity: disabled ? 0.35 : pressed || pending ? 0.75 : 1,
       })}
     >
+      {icon && !pending ? <Glyph source={icon} size={20} color={text} /> : null}
       <Txt size={16} weight={700} color={text}>
         {pending ? 'One sec…' : label}
       </Txt>

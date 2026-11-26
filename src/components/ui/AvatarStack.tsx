@@ -9,7 +9,17 @@ import { Identicon } from './Identicon';
 type Person = { id: string; name: string; avatar_path: string | null };
 
 /** Overlapping round avatars; people without a photo get their identicon. */
-export function AvatarStack({ people, size = 32, ring = '#111111' }: { people: Person[]; size?: number; ring?: string }) {
+export function AvatarStack({
+  people,
+  size = 32,
+  ring = '#111111',
+  ringWidth = 2,
+}: {
+  people: Person[];
+  size?: number;
+  ring?: string;
+  ringWidth?: number;
+}) {
   return (
     <View style={{ flexDirection: 'row' }}>
       {people.map((person, i) => (
@@ -19,7 +29,7 @@ export function AvatarStack({ people, size = 32, ring = '#111111' }: { people: P
             width: size,
             height: size,
             borderRadius: size / 2,
-            borderWidth: 2,
+            borderWidth: ringWidth,
             borderColor: ring,
             marginLeft: i === 0 ? 0 : -size * 0.32,
             backgroundColor: '#3C3C3B',
@@ -31,7 +41,7 @@ export function AvatarStack({ people, size = 32, ring = '#111111' }: { people: P
           {person.avatar_path ? (
             <Image source={{ uri: publicUrl('avatars', person.avatar_path) }} style={{ width: size, height: size }} />
           ) : (
-            <Identicon seed={person.id} size={size - 4} />
+            <Identicon seed={person.id} size={size - ringWidth * 2} />
           )}
         </View>
       ))}

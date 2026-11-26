@@ -1,25 +1,25 @@
-import { Ionicons } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
 import { useRouter } from 'expo-router';
 import React from 'react';
-import { ActivityIndicator, ScrollView, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
+import { Glyph, glyphs } from '@/components/brand/Glyph';
 import { AvatarStack } from '@/components/ui/AvatarStack';
+import { Identicon } from '@/components/ui/Identicon';
 import { Txt } from '@/components/ui/Txt';
 import { useRefreshMe } from '@/features/account/useMe';
 import { StepButton, StepScreen } from '@/features/onboarding/StepScreen';
 import { placementError, usePlacement } from '@/features/onboarding/usePlacement';
 import { formatMrr } from '@/features/revenue/api';
-import { htg } from '@/theme/tokens';
 
 const INK = '#111111';
+const YELLOW = '#FFFF00';
+const MUTED = '#8E968F';
 
-/** Stand-in bubbles under the blur. They are never real answers, so nothing leaks. */
+/** Stand-in answers under the blur. They are never real answers, so nothing leaks. */
 const TEASER = [
-  { w: '82%', h: 58 },
-  { w: '64%', h: 40 },
-  { w: '90%', h: 74 },
-  { w: '58%', h: 40 },
+  { seed: 'teaser-a', text: 'Paid Reddit ads. Clicks were cheap, trials were junk.' },
+  { seed: 'teaser-b', text: 'Product Hunt relaunches. Spike, then nothing.' },
 ] as const;
 
 /** [R2] You're in: place the account, then show what's behind the paywall. */
@@ -54,126 +54,178 @@ export default function Placed() {
     );
   }
 
-  const founders = Math.max(p.member_count, 1);
+  const founders = `${p.member_count} ${p.member_count === 1 ? 'founder' : 'founders'}`;
 
   return (
     <StepScreen
       step="placed"
       back={false}
       title={
-        <Txt font="mono" size={30} weight={500} color={INK} tracking={-1.4} lh={1.12}>
-          You're in{' '}
-          <Txt font="mono" size={30} weight={700} color={INK} tracking={-1.4}>
-            {p.band_label}
-          </Txt>
-          {groupSuffix(p.label, p.band_label)}.
-        </Txt>
-      }
-      footer={<StepButton step="placed" label="See their answers" onPress={() => void next()} />}
-    >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: -6 }}>
-        <AvatarStack people={p.members} ring={htg.yours} />
-        <Txt size={14.5} weight={600} color={INK}>
-          {p.member_count} {p.member_count === 1 ? 'founder' : 'founders'}
-        </Txt>
-      </View>
-
-      <View style={{ backgroundColor: '#111111', borderRadius: 20, padding: 18, gap: 14 }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Txt font="mono" size={11} weight={600} color="#8E968F" tracking={1}>
-            COMBINED GROUP MRR
-          </Txt>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-            <Ionicons name="checkmark-circle" size={14} color={htg.verified} />
-            <Txt font="mono" size={11} weight={700} color={htg.verified}>
-              VERIFIED
-            </Txt>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', rowGap: 8 }}>
+          <TitleText>You're in </TitleText>
+          <View
+            style={{
+              backgroundColor: '#FFFFFF',
+              borderWidth: 3,
+              borderColor: INK,
+              borderRadius: 7,
+              paddingHorizontal: 5,
+              shadowColor: INK,
+              shadowOpacity: 1,
+              shadowRadius: 0,
+              shadowOffset: { width: 0, height: 5 },
+            }}
+          >
+            <TitleText>{p.band_label}</TitleText>
           </View>
+          <TitleText>{groupSuffix(p.label, p.band_label)}.</TitleText>
         </View>
-        <Txt font="mono" size={38} weight={700} color="#FFFFFF" tracking={-1.5}>
-          {formatMrr(p.combined_mrr_cents)}
+      }
+      footer={<StepButton step="placed" label="See their answers" icon={glyphs.unlock} onPress={() => void next()} />}
+    >
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: -4 }}>
+        <AvatarStack people={p.members} size={40} ring="#FFFFFF" ringWidth={1.5} />
+        <Txt size={14.5} weight={600} color={INK}>
+          {founders}
         </Txt>
-        <View style={{ flexDirection: 'row', gap: 24 }}>
-          <Stat label="FOUNDERS" value={String(p.member_count)} />
-          <Stat label="AVG MRR" value={formatMrr(p.combined_mrr_cents / founders)} />
-          <Stat label="ANSWERS TODAY" value={String(p.answers_today)} />
-        </View>
       </View>
 
-      {p.above.length > 0 ? (
-        <View style={{ gap: 10 }}>
-          <Txt font="mono" size={11} weight={700} color={INK} tracking={1}>
-            GROUPS ABOVE YOU
+      <View style={{ backgroundColor: '#0E100F', borderRadius: 22, borderWidth: 3, borderColor: INK, padding: 14, gap: 6 }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 4, paddingBottom: 4 }}>
+          <Txt font="mono" size={10.5} weight={600} color={MUTED} tracking={1}>
+            {p.above.length ? 'ABOVE YOU' : 'TOP BAND'}
           </Txt>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
-            {p.above.map((band) => (
-              <View
-                key={band.band_id}
-                style={{
-                  backgroundColor: htg.above,
-                  borderColor: htg.aboveStroke,
-                  borderWidth: 1.5,
-                  borderRadius: 14,
-                  paddingVertical: 10,
-                  paddingHorizontal: 12,
-                  gap: 3,
-                  minWidth: 120,
-                }}
-              >
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <Ionicons name="lock-closed" size={12} color="#FFFFFF" />
-                  <Txt font="mono" size={13} weight={700} color="#FFFFFF">
-                    {band.label}
-                  </Txt>
-                </View>
-                <Txt size={11.5} color="#A9B0A9">
-                  {band.answers_today} answers today
-                </Txt>
-              </View>
-            ))}
-          </ScrollView>
-        </View>
-      ) : null}
-
-      <View style={{ gap: 0 }}>
-        <View style={{ backgroundColor: '#FFFFFF', borderRadius: 18, borderWidth: 2, borderColor: INK, padding: 16, gap: 6 }}>
-          <Txt font="mono" size={11} weight={700} color="rgba(17,17,17,0.55)" tracking={1}>
-            TODAY'S QUESTION
-          </Txt>
-          <Txt font="mono" size={17} weight={500} color={INK} lh={1.3} tracking={-0.4}>
-            {p.today_question ?? "Today's question drops at 8am. Answer it to unlock everyone else's."}
+          <Txt font="mono" size={10.5} weight={600} color={MUTED} tracking={1}>
+            COMBINED MRR
           </Txt>
         </View>
-
-        <View style={{ marginTop: 12, borderRadius: 18, overflow: 'hidden', backgroundColor: '#171A18', padding: 14, gap: 10 }}>
-          {TEASER.map((bubble, i) => (
-            <View key={i} style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}>
-              <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: '#3C3C3B' }} />
-              <View style={{ width: bubble.w, height: bubble.h, borderRadius: 16, backgroundColor: htg.otherBubble }} />
-            </View>
-          ))}
-          <BlurView intensity={30} tint="dark" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
-          <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 6,
-                paddingHorizontal: 14,
-                height: 34,
-                borderRadius: 17,
-                backgroundColor: htg.yours,
-              }}
-            >
-              <Ionicons name="lock-closed" size={13} color={INK} />
-              <Txt size={13.5} weight={700} color={INK}>
-                {p.answers_today > 0 ? `${p.answers_today} answers today` : 'Answers unlock when you answer'}
+        {p.above.map((band) => (
+          <View
+            key={band.band_id}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 10,
+              height: 42,
+              paddingHorizontal: 12,
+              borderRadius: 12,
+              backgroundColor: '#000000',
+              borderWidth: 1,
+              borderColor: 'rgba(232,236,231,0.14)',
+            }}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, width: 112 }}>
+              <Glyph source={glyphs.lockSolid} size={14} color="#FFFFFF" />
+              <Txt font="mono" size={14} weight={600} color="#FFFFFF" numberOfLines={1}>
+                {band.label}
               </Txt>
             </View>
+            <Txt size={12} color={MUTED} style={{ flex: 1 }}>
+              {band.founders} {band.founders === 1 ? 'founder' : 'founders'}
+            </Txt>
+            <Txt font="mono" size={13} weight={600} color="#C9CEC8">
+              {formatMrr(band.combined_mrr_cents)}
+            </Txt>
+          </View>
+        ))}
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 10,
+            height: 48,
+            paddingHorizontal: 12,
+            borderRadius: 12,
+            backgroundColor: YELLOW,
+            borderWidth: 2,
+            borderColor: INK,
+          }}
+        >
+          <Txt font="mono" size={14} weight={700} color={INK} numberOfLines={1} style={{ width: 112 }}>
+            {p.band_label}
+          </Txt>
+          <Txt size={12} weight={600} color={INK} style={{ flex: 1 }}>
+            you · {founders}
+          </Txt>
+          <Txt font="mono" size={14} weight={700} color={INK}>
+            {formatMrr(p.combined_mrr_cents)}
+          </Txt>
+        </View>
+      </View>
+
+      <View
+        style={{
+          backgroundColor: '#FFFFFF',
+          borderRadius: 18,
+          borderWidth: 2,
+          borderColor: INK,
+          paddingVertical: 13,
+          paddingHorizontal: 15,
+          gap: 5,
+          shadowColor: INK,
+          shadowOpacity: 1,
+          shadowRadius: 0,
+          shadowOffset: { width: 0, height: 4 },
+        }}
+      >
+        <Txt font="mono" size={10.5} weight={600} color="#5B625C" tracking={1}>
+          TODAY'S QUESTION
+        </Txt>
+        <Txt font="mono" size={15} weight={500} color={INK} lh={1.3} tracking={-0.4}>
+          {p.today_question ?? "Today's question drops at 8am. Answer it to unlock everyone else's."}
+        </Txt>
+      </View>
+
+      <View style={{ marginTop: -4 }}>
+        <View style={{ gap: 6, opacity: 0.7 }}>
+          {TEASER.map((answer) => (
+            <View key={answer.seed} style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+              <Identicon seed={answer.seed} size={22} />
+              <View
+                style={{
+                  flexShrink: 1,
+                  paddingVertical: 7,
+                  paddingHorizontal: 11,
+                  backgroundColor: INK,
+                  borderRadius: 14,
+                  borderTopLeftRadius: 4,
+                }}
+              >
+                <Txt size={12.5} color="#FFFFFF">
+                  {answer.text}
+                </Txt>
+              </View>
+            </View>
+          ))}
+        </View>
+        <BlurView intensity={14} tint="light" style={{ position: 'absolute', top: -4, left: -4, right: -4, bottom: -4 }} />
+        <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
+          <View
+            style={{
+              height: 30,
+              paddingHorizontal: 12,
+              borderRadius: 15,
+              backgroundColor: '#FFFFFF',
+              borderWidth: 2,
+              borderColor: INK,
+              justifyContent: 'center',
+            }}
+          >
+            <Txt size={12} weight={700} color={INK}>
+              {p.answers_today > 0 ? `${p.answers_today} ${p.answers_today === 1 ? 'answer' : 'answers'} today` : 'Answer to unlock'}
+            </Txt>
           </View>
         </View>
       </View>
     </StepScreen>
+  );
+}
+
+function TitleText({ children }: { children: React.ReactNode }) {
+  return (
+    <Txt font="mono" size={32} weight={500} color={INK} tracking={-1.5} lh={1.1}>
+      {children}
+    </Txt>
   );
 }
 
@@ -182,17 +234,4 @@ function groupSuffix(label: string, band: string): string {
   const rest = label.replace(band, '').replace(/^\s*·\s*/, '').trim();
   if (!rest) return '';
   return rest === 'All' ? ', all categories' : ` ${rest}`;
-}
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={{ gap: 3 }}>
-      <Txt font="mono" size={10} weight={600} color="#8E968F" tracking={0.8}>
-        {label}
-      </Txt>
-      <Txt font="mono" size={16} weight={700} color="#FFFFFF">
-        {value}
-      </Txt>
-    </View>
-  );
 }

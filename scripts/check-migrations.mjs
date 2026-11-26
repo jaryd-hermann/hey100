@@ -115,7 +115,10 @@ check('place_me refuses unverified revenue', notVerified === 'revenue_unverified
 await db.exec(`insert into revenue_connections (user_id, provider, status, band_id, mrr_cents, verified_at) values ('${ana}', 'revenuecat', 'verified', 'b5_10k', 610000, now())`);
 const placed = (await as(ana, `select public.place_me() as s`))[0].s;
 check('place_me joins the existing band group', placed.group_id === g5 && placed.member_count === 3);
-check('placement summary lists bands above', placed.above.length > 0 && placed.above[0].band_id === 'b10_25k');
+check('placement summary lists bands above, highest first', placed.above.length > 0 && placed.above[placed.above.length - 1].band_id === 'b10_25k');
+const above25 = placed.above.find((b) => b.band_id === 'b25_50k');
+check('the ladder counts founders above and keeps small groups on midpoints', above25.founders >= 1
+  && above25.combined_mrr_cents === Number((await one(`select coalesce(sum(s.combined_mrr_cents), 0) as n from group_stats s join groups g on g.id = s.group_id where g.band_id = 'b25_50k'`)).n));
 check('placement stamps onboarded_at + primary category', (await one(`select onboarded_at is not null and primary_category = 'mobile' as ok from profiles where id = '${ana}'`)).ok);
 check('place_me is idempotent', (await as(ana, `select public.place_me() as s`))[0].s.group_id === g5);
 await as(lee, `insert into products (user_id, name, one_liner, url, category) values ('${lee}', 'Ledger', 'Books for agencies', 'https://ledger.dev', 'saas')`);

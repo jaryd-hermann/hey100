@@ -13,7 +13,8 @@ export type Placement = {
   answers_today: number;
   members: { id: string; name: string; avatar_path: string | null }[];
   today_question: string | null;
-  above: { band_id: string; label: string; answers_today: number }[];
+  /** Highest band first. Combined MRR is per-group D18-safe, summed. */
+  above: { band_id: string; label: string; answers_today: number; founders: number; combined_mrr_cents: number }[];
 };
 
 export const PLACEMENT_KEY = ['placement'] as const;

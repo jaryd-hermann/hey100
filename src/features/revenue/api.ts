@@ -66,6 +66,7 @@ export function githubReason(reason: string | null, commits: string | null): str
 
 export function formatMrr(cents: number | null | undefined): string {
   const dollars = Math.round((cents ?? 0) / 100);
+  if (dollars >= 1_000_000) return `$${(dollars / 1_000_000).toFixed(1).replace(/\.0$/, '')}M`;
   if (dollars >= 10_000) return `$${(dollars / 1000).toFixed(dollars >= 100_000 ? 0 : 1)}k`;
   return `$${dollars.toLocaleString('en-US')}`;
 }

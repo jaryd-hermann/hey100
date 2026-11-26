@@ -11,6 +11,7 @@ export type VerifyResult = {
   band_label: string | null;
   mrr_cents: number | null;
   subscriptions: number | null;
+  sales_30d_cents: number | null;
   commits_90d: number | null;
   error: string | null;
 };

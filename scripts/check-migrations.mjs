@@ -138,6 +138,10 @@ const asService = async (sql) => {
 };
 const stripeResult = (await asService(`select public.admin_record_revenue('${sam}', 'stripe', 1240000, 31, null, null, null, '{"key":"rk_test_x"}') as r`)).r;
 check('Stripe $12.4k MRR maps to $10–25k', stripeResult.status === 'verified' && stripeResult.band_id === 'b10_25k');
+const salesOnly = (await asService(`select public.admin_record_revenue('${sam}', 'stripe', 0, 0, p_sales_30d_cents => 5000000) as r`)).r;
+check('sales are recorded but never set the band', salesOnly.band_id === 'b0_1k' && salesOnly.sales_30d_cents === 5000000
+  && Number((await one(`select sales_30d_cents as n from revenue_connections where user_id = '${sam}'`)).n) === 5000000);
+await asService(`select public.admin_record_revenue('${sam}', 'stripe', 1240000, 31, null, null, null, '{"key":"rk_test_x"}')`);
 check('verified key is stored in revenue_secrets', Number((await one(`select count(*) as n from revenue_secrets where user_id = '${sam}'`)).n) === 1);
 const ghLow = (await asService(`select public.admin_record_revenue('${sam}', 'github', null, null, 2, 'sam') as r`)).r;
 check('GitHub below the commit bar fails', ghLow.status === 'failed' && ghLow.error === 'not_enough_commits');

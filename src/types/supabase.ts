@@ -1808,6 +1808,7 @@ export type Database = {
           id: string
           mrr_cents: number | null
           provider: string
+          sales_30d_cents: number | null
           user_id: string
         }
         Insert: {
@@ -1816,6 +1817,7 @@ export type Database = {
           id?: string
           mrr_cents?: number | null
           provider: string
+          sales_30d_cents?: number | null
           user_id: string
         }
         Update: {
@@ -1824,6 +1826,7 @@ export type Database = {
           id?: string
           mrr_cents?: number | null
           provider?: string
+          sales_30d_cents?: number | null
           user_id?: string
         }
         Relationships: [
@@ -1863,6 +1866,7 @@ export type Database = {
           mrr_cents: number | null
           provider: string
           rc_project_id: string | null
+          sales_30d_cents: number | null
           status: string
           subscriptions: number | null
           updated_at: string
@@ -1881,6 +1885,7 @@ export type Database = {
           mrr_cents?: number | null
           provider: string
           rc_project_id?: string | null
+          sales_30d_cents?: number | null
           status?: string
           subscriptions?: number | null
           updated_at?: string
@@ -1899,6 +1904,7 @@ export type Database = {
           mrr_cents?: number | null
           provider?: string
           rc_project_id?: string | null
+          sales_30d_cents?: number | null
           status?: string
           subscriptions?: number | null
           updated_at?: string
@@ -2408,6 +2414,7 @@ export type Database = {
           p_mrr_cents?: number
           p_provider: string
           p_rc_project_id?: string
+          p_sales_30d_cents?: number
           p_secret?: Json
           p_subscriptions?: number
           p_user: string

@@ -18,7 +18,7 @@ const GUIDE = {
     name: 'Stripe',
     label: 'Restricted key',
     placeholder: 'rk_live_…',
-    steps: ['Stripe → Developers → API keys', 'Create restricted key', 'Set Subscriptions to Read, leave the rest as None', 'Create, then copy the key'],
+    steps: ['Stripe → Developers → API keys', 'Create restricted key', 'Set Subscriptions to Read (and Charges to Read to show your sales), leave the rest as None', 'Create, then copy the key'],
     link: 'https://dashboard.stripe.com/apikeys',
   },
   revenuecat: {

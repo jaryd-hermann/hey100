@@ -13,6 +13,8 @@ export type RevenueSummary = {
   band_id: string | null;
   mrr_cents: number | null;
   subscriptions: number | null;
+  /** Subscriptions + one-time sales, net of refunds. RevenueCat's window is 28 days. */
+  sales_30d_cents: number | null;
   commits_90d: number | null;
   verified_at: string | null;
   grace_until: string | null;

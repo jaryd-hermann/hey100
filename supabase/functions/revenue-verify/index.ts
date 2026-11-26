@@ -32,6 +32,7 @@ async function record(params: {
   provider: 'stripe' | 'revenuecat' | 'github';
   mrrCents?: number | null;
   subscriptions?: number | null;
+  sales30dCents?: number | null;
   commits90d?: number | null;
   githubLogin?: string | null;
   rcProjectId?: string | null;
@@ -46,6 +47,7 @@ async function record(params: {
     p_github_login: params.githubLogin ?? null,
     p_rc_project_id: params.rcProjectId ?? null,
     p_secret: params.secret ?? null,
+    p_sales_30d_cents: params.sales30dCents ?? null,
   });
   if (error) throw new Error(error.message);
   return data as Record<string, unknown>;
@@ -95,6 +97,35 @@ async function stripeSubscriptions(key: string): Promise<StripeSub[]> {
   return rows;
 }
 
+type StripeCharge = { id: string; paid?: boolean; status?: string; amount?: number; amount_refunded?: number };
+
+/**
+ * Successful charges in the last 30 days, net of refunds (subscriptions and
+ * one-time sales). Charges: Read is optional on the key, so a permission
+ * error means "no sales line", not a failed verification.
+ */
+async function stripeSales30d(key: string): Promise<number | null> {
+  const since = Math.floor(Date.now() / 1000) - 30 * 86400;
+  let total = 0;
+  let startingAfter = '';
+  for (let page = 0; page < 50; page += 1) {
+    const url = new URL('https://api.stripe.com/v1/charges');
+    url.searchParams.set('created[gte]', String(since));
+    url.searchParams.set('limit', '100');
+    if (startingAfter) url.searchParams.set('starting_after', startingAfter);
+    const res = await fetch(url, { headers: { Authorization: `Bearer ${key}` } });
+    if (!res.ok) return null;
+    const body = (await res.json().catch(() => ({}))) as { data?: StripeCharge[]; has_more?: boolean };
+    const data = body.data ?? [];
+    for (const charge of data) {
+      if (charge.paid && charge.status === 'succeeded') total += (charge.amount ?? 0) - (charge.amount_refunded ?? 0);
+    }
+    if (!body.has_more || !data.length) break;
+    startingAfter = data[data.length - 1].id;
+  }
+  return total;
+}
+
 function monthlyCents(sub: StripeSub): number {
   let total = 0;
   for (const item of sub.items?.data ?? []) {
@@ -119,9 +150,9 @@ async function verifyStripe(userId: string, rawKey: string) {
     throw new UserError('not_restricted', 'Paste a restricted key. It starts with rk_live_.');
   }
 
-  const subs = await stripeSubscriptions(key);
+  const [subs, sales30dCents] = await Promise.all([stripeSubscriptions(key), stripeSales30d(key)]);
   const mrrCents = Math.round(subs.reduce((sum, sub) => sum + monthlyCents(sub), 0));
-  return record({ userId, provider: 'stripe', mrrCents, subscriptions: subs.length, secret: { key } });
+  return record({ userId, provider: 'stripe', mrrCents, subscriptions: subs.length, sales30dCents, secret: { key } });
 }
 
 /* ---------------------------------------------------------------- */
@@ -168,6 +199,8 @@ async function verifyRevenueCat(userId: string, key: string, projectId: string) 
   const metrics = (body.metrics as RcMetric[] | undefined) ?? [];
   const mrr = rcValue(metrics, 'mrr', /\bmrr\b|monthly recurring/i);
   const subscriptions = rcValue(metrics, 'active_subscriptions', /active[-_ ]+sub(?!.*trial)/i);
+  // RevenueCat's "revenue" is the last 28 days, subscriptions plus one-time purchases.
+  const sales = rcValue(metrics, 'revenue', /^(?!mrr)(?!.*recurring).*\brevenue\b/i);
   if (mrr == null) throw new UserError('no_mrr', "RevenueCat didn't return MRR for this project.");
 
   return record({
@@ -175,6 +208,7 @@ async function verifyRevenueCat(userId: string, key: string, projectId: string) 
     provider: 'revenuecat',
     mrrCents: Math.round(mrr * 100),
     subscriptions: subscriptions == null ? null : Math.round(subscriptions),
+    sales30dCents: sales == null ? null : Math.round(sales * 100),
     rcProjectId: projectId,
     secret: { key: key.trim(), project_id: projectId },
   });

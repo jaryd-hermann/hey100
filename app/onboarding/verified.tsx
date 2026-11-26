@@ -71,6 +71,16 @@ export default function Verified() {
             ? 'commits · last 90 days'
             : `MRR · last 30 days${revenue?.subscriptions != null ? ` · ${revenue.subscriptions} subscriptions` : ''}`}
         </Txt>
+        {!github && revenue?.sales_30d_cents != null ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Txt size={14} weight={600} color={INK}>
+              Sales · last {revenue.provider === 'revenuecat' ? 28 : 30} days
+            </Txt>
+            <Txt font="mono" size={17} weight={700} color={INK}>
+              {formatMrr(revenue.sales_30d_cents)}
+            </Txt>
+          </View>
+        ) : null}
         <View style={{ height: 1, backgroundColor: 'rgba(17,17,17,0.15)' }} />
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <Txt size={14} weight={600} color={INK}>

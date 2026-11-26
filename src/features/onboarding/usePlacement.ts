@@ -9,12 +9,21 @@ export type Placement = {
   band_label: string;
   category_label: string | null;
   member_count: number;
+  /** Your real MRR plus band midpoints for the others until the group is big enough (D18). */
   combined_mrr_cents: number;
+  combined_mrr_estimated: boolean;
   answers_today: number;
   members: { id: string; name: string; avatar_path: string | null }[];
   today_question: string | null;
-  /** Highest band first. Combined MRR is per-group D18-safe, summed. */
-  above: { band_id: string; label: string; answers_today: number; founders: number; combined_mrr_cents: number }[];
+  /** Up to 3 bands directly above, highest first. Combined MRR is per-group D18-safe, summed. */
+  above: {
+    band_id: string;
+    label: string;
+    answers_today: number;
+    founders: number;
+    combined_mrr_cents: number;
+    combined_mrr_estimated: boolean;
+  }[];
 };
 
 export const PLACEMENT_KEY = ['placement'] as const;

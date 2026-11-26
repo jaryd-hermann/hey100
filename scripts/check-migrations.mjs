@@ -119,6 +119,9 @@ check('placement summary lists bands above, highest first', placed.above.length 
 const above25 = placed.above.find((b) => b.band_id === 'b25_50k');
 check('the ladder counts founders above and keeps small groups on midpoints', above25.founders >= 1
   && above25.combined_mrr_cents === Number((await one(`select coalesce(sum(s.combined_mrr_cents), 0) as n from group_stats s join groups g on g.id = s.group_id where g.band_id = 'b25_50k'`)).n));
+check('the ladder shows at most the 3 bands directly above', placed.above.length <= 3 && placed.above.every((b) => ['b10_25k', 'b25_50k', 'b50k_plus'].includes(b.band_id)));
+const othersMidpoints = Number((await one(`select coalesce(sum(b.midpoint_cents), 0) as n from memberships m join revenue_connections rc on rc.user_id = m.user_id join bands b on b.id = rc.band_id where m.group_id = '${g5}' and m.left_at is null and m.user_id <> '${ana}'`)).n);
+check('a small group total counts your real MRR plus midpoints for others', placed.combined_mrr_estimated === true && placed.combined_mrr_cents === 610000 + othersMidpoints);
 check('placement stamps onboarded_at + primary category', (await one(`select onboarded_at is not null and primary_category = 'mobile' as ok from profiles where id = '${ana}'`)).ok);
 check('place_me is idempotent', (await as(ana, `select public.place_me() as s`))[0].s.group_id === g5);
 await as(lee, `insert into products (user_id, name, one_liner, url, category) values ('${lee}', 'Ledger', 'Books for agencies', 'https://ledger.dev', 'saas')`);
@@ -127,6 +130,7 @@ await as(lee, `select public.set_ai_consent(true)`);
 await db.exec(`insert into revenue_connections (user_id, provider, status, band_id, mrr_cents, verified_at) values ('${lee}', 'stripe', 'verified', 'b50k_plus', 7200000, now())`);
 const fresh = (await as(lee, `select public.place_me() as s`))[0].s;
 check('first founder in a band opens its group', fresh.label === '$50k+ · All' && fresh.member_count === 1 && fresh.above.length === 0);
+check('alone in a group, the total is exactly your MRR', fresh.combined_mrr_cents === 7200000 && fresh.combined_mrr_estimated === false);
 check('cannot insert a product for someone else', await as(lee, `insert into products (user_id, name, one_liner, url, category) values ('${ana}', 'x', 'x', 'https://x.dev', 'ai')`).then(() => false, () => true));
 
 // Revenue verification records (service role only).

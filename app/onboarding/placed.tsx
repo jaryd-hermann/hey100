@@ -41,7 +41,9 @@ export default function Placed() {
         back={false}
         title="Almost there"
         subtitle={placementError(placement.error?.message)}
-        footer={<StepButton step="placed" label="Try again" onPress={() => void placement.refetch()} />}
+        footer={
+          <StepButton step="placed" label="Try again" onPress={() => void placement.refetch()} />
+        }
       />
     );
   }
@@ -55,6 +57,9 @@ export default function Placed() {
   }
 
   const founders = `${p.member_count} ${p.member_count === 1 ? 'founder' : 'founders'}`;
+  const suffix = groupSuffix(p.label, p.band_label);
+  const attached = suffix.startsWith(',') ? ',' : '';
+  const words = suffix.replace(/^,/, '').trim().split(/\s+/).filter(Boolean);
 
   return (
     <StepScreen
@@ -63,25 +68,39 @@ export default function Placed() {
       title={
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', rowGap: 8 }}>
           <TitleText>You're in </TitleText>
-          <View
-            style={{
-              backgroundColor: '#FFFFFF',
-              borderWidth: 3,
-              borderColor: INK,
-              borderRadius: 7,
-              paddingHorizontal: 5,
-              shadowColor: INK,
-              shadowOpacity: 1,
-              shadowRadius: 0,
-              shadowOffset: { width: 0, height: 5 },
-            }}
-          >
-            <TitleText>{p.band_label}</TitleText>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <View
+              style={{
+                backgroundColor: '#FFFFFF',
+                borderWidth: 3,
+                borderColor: INK,
+                borderRadius: 7,
+                paddingHorizontal: 5,
+                shadowColor: INK,
+                shadowOpacity: 1,
+                shadowRadius: 0,
+                shadowOffset: { width: 0, height: 5 },
+              }}
+            >
+              <TitleText>{p.band_label}</TitleText>
+            </View>
+            <TitleText>{words.length ? attached : `${attached}.`}</TitleText>
           </View>
-          <TitleText>{groupSuffix(p.label, p.band_label)}.</TitleText>
+          {words.map((word, i) => (
+            <TitleText key={`${word}-${i}`}>
+              {` ${word}${i === words.length - 1 ? '.' : ''}`}
+            </TitleText>
+          ))}
         </View>
       }
-      footer={<StepButton step="placed" label="See their answers" icon={glyphs.unlock} onPress={() => void next()} />}
+      footer={
+        <StepButton
+          step="placed"
+          label="See their answers"
+          icon={glyphs.unlock}
+          onPress={() => void next()}
+        />
+      }
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: -4 }}>
         <AvatarStack people={p.members} size={40} ring="#FFFFFF" ringWidth={1.5} />
@@ -90,8 +109,24 @@ export default function Placed() {
         </Txt>
       </View>
 
-      <View style={{ backgroundColor: '#0E100F', borderRadius: 22, borderWidth: 3, borderColor: INK, padding: 14, gap: 6 }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 4, paddingBottom: 4 }}>
+      <View
+        style={{
+          backgroundColor: '#0E100F',
+          borderRadius: 22,
+          borderWidth: 3,
+          borderColor: INK,
+          padding: 14,
+          gap: 6,
+        }}
+      >
+        <View
+          style={{
+            flexDirection: 'row',
+            justifyContent: 'space-between',
+            paddingHorizontal: 4,
+            paddingBottom: 4,
+          }}
+        >
           <Txt font="mono" size={10.5} weight={600} color={MUTED} tracking={1}>
             {p.above.length ? 'ABOVE YOU' : 'TOP BAND'}
           </Txt>
@@ -124,6 +159,7 @@ export default function Placed() {
               {band.founders} {band.founders === 1 ? 'founder' : 'founders'}
             </Txt>
             <Txt font="mono" size={13} weight={600} color="#C9CEC8">
+              {band.combined_mrr_estimated ? '~' : ''}
               {formatMrr(band.combined_mrr_cents)}
             </Txt>
           </View>
@@ -141,13 +177,21 @@ export default function Placed() {
             borderColor: INK,
           }}
         >
-          <Txt font="mono" size={14} weight={700} color={INK} numberOfLines={1} style={{ width: 112 }}>
+          <Txt
+            font="mono"
+            size={14}
+            weight={700}
+            color={INK}
+            numberOfLines={1}
+            style={{ width: 112 }}
+          >
             {p.band_label}
           </Txt>
           <Txt size={12} weight={600} color={INK} style={{ flex: 1 }}>
             you · {founders}
           </Txt>
           <Txt font="mono" size={14} weight={700} color={INK}>
+            {p.combined_mrr_estimated ? '~' : ''}
             {formatMrr(p.combined_mrr_cents)}
           </Txt>
         </View>
@@ -172,7 +216,8 @@ export default function Placed() {
           TODAY'S QUESTION
         </Txt>
         <Txt font="mono" size={15} weight={500} color={INK} lh={1.3} tracking={-0.4}>
-          {p.today_question ?? "Today's question drops at 8am. Answer it to unlock everyone else's."}
+          {p.today_question ??
+            "Today's question drops at 8am. Answer it to unlock everyone else's."}
         </Txt>
       </View>
 
@@ -198,8 +243,22 @@ export default function Placed() {
             </View>
           ))}
         </View>
-        <BlurView intensity={14} tint="light" style={{ position: 'absolute', top: -4, left: -4, right: -4, bottom: -4 }} />
-        <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
+        <BlurView
+          intensity={14}
+          tint="light"
+          style={{ position: 'absolute', top: -4, left: -4, right: -4, bottom: -4 }}
+        />
+        <View
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
           <View
             style={{
               height: 30,
@@ -212,7 +271,9 @@ export default function Placed() {
             }}
           >
             <Txt size={12} weight={700} color={INK}>
-              {p.answers_today > 0 ? `${p.answers_today} ${p.answers_today === 1 ? 'answer' : 'answers'} today` : 'Answer to unlock'}
+              {p.answers_today > 0
+                ? `${p.answers_today} ${p.answers_today === 1 ? 'answer' : 'answers'} today`
+                : 'Answer to unlock'}
             </Txt>
           </View>
         </View>
@@ -231,7 +292,10 @@ function TitleText({ children }: { children: React.ReactNode }) {
 
 /** "$5–10k · Mobile" → " Mobile". Small bands start as one mixed group, so the category isn't assumed. */
 function groupSuffix(label: string, band: string): string {
-  const rest = label.replace(band, '').replace(/^\s*·\s*/, '').trim();
+  const rest = label
+    .replace(band, '')
+    .replace(/^\s*·\s*/, '')
+    .trim();
   if (!rest) return '';
   return rest === 'All' ? ', all categories' : ` ${rest}`;
 }

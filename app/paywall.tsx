@@ -5,12 +5,9 @@ import React, { useEffect, useState } from 'react';
 import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AvatarStack } from '@/components/ui/AvatarStack';
 import { Txt } from '@/components/ui/Txt';
-import { confirmDeleteAccount, logOut } from '@/features/account/accountActions';
 import { useRefreshMe, type Me } from '@/features/account/useMe';
 import { usePlacement } from '@/features/onboarding/usePlacement';
-import { formatMrr } from '@/features/revenue/api';
 import { openLegal } from '@/lib/legal';
 import { getPlanPrices, purchasePlan, restorePurchases, syncPlan, type PaidPlan } from '@/lib/purchases';
 import { getSupabase } from '@/lib/supabase';
@@ -66,7 +63,7 @@ async function waitForPlan(target?: PaidPlan): Promise<boolean> {
   return false;
 }
 
-/** [PW] Hard paywall after placement. Footer links keep Log out and Delete account reachable (Apple 5.1.1(v)).
+/** [PW] Hard paywall after placement.
  *  With `upgrade=1` (from Settings) it can be closed and returns where it came from. */
 export default function Paywall() {
   const insets = useSafeAreaInsets();
@@ -113,10 +110,6 @@ export default function Paywall() {
   const p = placement.data;
   const plan = PLANS.find((item) => item.id === selected)!;
   const founders = (n: number) => `${n} ${n === 1 ? 'founder' : 'founders'}`;
-  const groupLine = p
-    ? [p.label, `${p.combined_mrr_estimated ? '~' : ''}${formatMrr(p.combined_mrr_cents)} MRR`].join(' · ')
-    : null;
-
   return (
     <View style={{ flex: 1, backgroundColor: '#000000', paddingTop: insets.top + 6 }}>
       {upgrade ? (
@@ -136,14 +129,9 @@ export default function Paywall() {
           </Txt>
         </Txt>
 
-        {p ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <AvatarStack people={p.members} size={36} ring="#000000" />
-            <Txt size={16} weight={600} color="#C9CEC8" style={{ flex: 1 }}>
-              {groupLine}
-            </Txt>
-          </View>
-        ) : null}
+        <Txt size={17} weight={600} color="#C9CEC8" style={{ marginTop: -6 }}>
+          Join the group chat
+        </Txt>
 
         <View style={{ gap: 10 }}>
           {PLANS.map((item) => {
@@ -227,12 +215,6 @@ export default function Paywall() {
           <FooterLink label="Privacy" onPress={() => openLegal('privacy')} />
           <FooterLink label={pending === 'restore' ? 'Restoring…' : 'Restore'} onPress={() => void restore()} disabled={pending !== null} />
         </View>
-        {upgrade ? null : (
-          <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 18, marginTop: -6 }}>
-            <FooterLink label="Log out" onPress={() => void logOut()} />
-            <FooterLink label="Delete account" onPress={confirmDeleteAccount} />
-          </View>
-        )}
       </View>
     </View>
   );

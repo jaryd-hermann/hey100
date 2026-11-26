@@ -129,7 +129,7 @@ export default function Paywall() {
           </Txt>
         </Txt>
 
-        <Txt size={17} weight={600} color="#C9CEC8" style={{ marginTop: -6 }}>
+        <Txt size={22} weight={600} color="#C9CEC8" lh={1.25} style={{ marginTop: -4 }}>
           Join the group chat
         </Txt>
 

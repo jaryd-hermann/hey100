@@ -3,9 +3,11 @@ import * as SecureStore from 'expo-secure-store';
 import { LogBox, NativeModules } from 'react-native';
 
 const IGNORE =
-  /Auto refresh tick failed|getValueWithKeyAsync|required entitlement|Calling the 'getValueWithKeyAsync' function has failed/i;
+  /Auto refresh tick failed|getValueWithKeyAsync|required entitlement|Calling the 'getValueWithKeyAsync' function has failed|Purchase was cancelled/i;
 
 LogBox.ignoreLogs([
+  // RevenueCat logs a dismissed purchase sheet at ERROR; the paywall treats it as a no-op.
+  'Purchase was cancelled',
   'Auto refresh tick failed',
   'getValueWithKeyAsync',
   'required entitlement',

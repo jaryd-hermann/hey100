@@ -119,6 +119,7 @@ check('placement summary lists bands above, highest first', placed.above.length 
 const above25 = placed.above.find((b) => b.band_id === 'b25_50k');
 check('the ladder counts founders above and keeps small groups on midpoints', above25.founders >= 1
   && above25.combined_mrr_cents === Number((await one(`select coalesce(sum(s.combined_mrr_cents), 0) as n from group_stats s join groups g on g.id = s.group_id where g.band_id = 'b25_50k'`)).n));
+check('founders_above counts every founder in higher bands', placed.founders_above === Number((await one(`select count(*) as n from memberships m join groups g on g.id = m.group_id join bands b on b.id = g.band_id where m.left_at is null and m.is_primary and b.sort > 3`)).n));
 check('the ladder shows at most the 3 bands directly above', placed.above.length <= 3 && placed.above.every((b) => ['b10_25k', 'b25_50k', 'b50k_plus'].includes(b.band_id)));
 const othersMidpoints = Number((await one(`select coalesce(sum(b.midpoint_cents), 0) as n from memberships m join revenue_connections rc on rc.user_id = m.user_id join bands b on b.id = rc.band_id where m.group_id = '${g5}' and m.left_at is null and m.user_id <> '${ana}'`)).n);
 check('a small group total counts your real MRR plus midpoints for others', placed.combined_mrr_estimated === true && placed.combined_mrr_cents === 610000 + othersMidpoints);

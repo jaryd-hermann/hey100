@@ -1,47 +1,53 @@
 import { Ionicons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Wordmark } from '@/components/brand/Logo';
 import { AvatarStack } from '@/components/ui/AvatarStack';
 import { Txt } from '@/components/ui/Txt';
-import { AccountMenuButton } from '@/features/account/AccountMenuButton';
+import { confirmDeleteAccount, logOut } from '@/features/account/accountActions';
 import { useRefreshMe, type Me } from '@/features/account/useMe';
 import { usePlacement } from '@/features/onboarding/usePlacement';
+import { formatMrr } from '@/features/revenue/api';
 import { openLegal } from '@/lib/legal';
 import { getPlanPrices, purchasePlan, restorePurchases, syncPlan, type PaidPlan } from '@/lib/purchases';
 import { getSupabase } from '@/lib/supabase';
 import { htg } from '@/theme/tokens';
 
-const PLANS: { id: PaidPlan; name: string; price: string; benefits: string[] }[] = [
+const CHECK = require('../assets/images/octagon-check.png');
+
+const PLANS: { id: PaidPlan; name: string; tagline: string; price: string; benefits: (band: string) => string[] }[] = [
   {
     id: 'member',
     name: 'Member',
+    tagline: 'Your group chat',
     price: '$4.99',
-    benefits: ['Your group chat and daily question', 'Threads, reactions and DMs', 'Peek with invite credits', 'TLDR: 5 asks a month'],
+    benefits: (band) => [
+      band ? `Your ${band} group chat` : 'Your group chat',
+      'Daily question + full history',
+      'Threads, reactions and DMs',
+      '5 TLDR asks a month',
+    ],
   },
   {
     id: 'pro',
     name: 'Pro',
+    tagline: 'Peek 2 groups above',
     price: '$17.99',
-    benefits: [
-      'Everything in Member',
-      '3 peeks a week into groups up to 2 bands above',
-      'Any category, plus invite credits',
-      'Unlimited TLDR asks',
-    ],
+    benefits: () => ['Everything in Member', 'Peek 2 groups above you', '3 peeks a week', 'Unlimited TLDR asks'],
   },
   {
     id: 'ultimate',
     name: 'Ultimate',
+    tagline: 'Every group above',
     price: '$38.99',
-    benefits: [
+    benefits: () => [
       'Everything in Pro',
-      'Unlimited peeks into any group above',
-      'Full chat history in groups above',
-      'Eavesdrop on higher groups, with their insights in TLDR',
+      'Peek every group above, unlimited',
+      'Full chat history above you',
+      'Eavesdrop with alerts + Summary',
     ],
   },
 ];
@@ -60,7 +66,7 @@ async function waitForPlan(target?: PaidPlan): Promise<boolean> {
   return false;
 }
 
-/** [PW] Hard paywall after placement. `···` keeps Log out and Delete account reachable.
+/** [PW] Hard paywall after placement. Footer links keep Log out and Delete account reachable (Apple 5.1.1(v)).
  *  With `upgrade=1` (from Settings) it can be closed and returns where it came from. */
 export default function Paywall() {
   const insets = useSafeAreaInsets();
@@ -106,36 +112,35 @@ export default function Paywall() {
 
   const p = placement.data;
   const plan = PLANS.find((item) => item.id === selected)!;
-  const answered = p?.answers_today ?? 0;
-  const headline = answered > 0 ? `${answered} founders answered today.` : `${p?.member_count ?? 'Founders'} founders at your level.`;
+  const founders = (n: number) => `${n} ${n === 1 ? 'founder' : 'founders'}`;
+  const groupLine = p
+    ? [p.label, `${p.combined_mrr_estimated ? '~' : ''}${formatMrr(p.combined_mrr_cents)} MRR`].join(' · ')
+    : null;
 
   return (
     <View style={{ flex: 1, backgroundColor: '#000000', paddingTop: insets.top + 6 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20 }}>
-        {upgrade ? <Stack.Screen options={{ gestureEnabled: true }} /> : null}
-        <Wordmark size={22} />
-        {upgrade ? (
+      {upgrade ? (
+        <View style={{ flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: 20 }}>
+          <Stack.Screen options={{ gestureEnabled: true }} />
           <Pressable onPress={() => router.back()} hitSlop={10} accessibilityLabel="Close">
             <Ionicons name="close" size={26} color="#FFFFFF" />
           </Pressable>
-        ) : (
-          <AccountMenuButton />
-        )}
-      </View>
+        </View>
+      ) : null}
 
-      <ScrollView contentContainerStyle={{ padding: 20, gap: 18 }}>
+      <ScrollView contentContainerStyle={{ padding: 20, paddingTop: upgrade ? 8 : 20, gap: 18 }}>
         <Txt font="mono" size={28} weight={500} color="#FFFFFF" tracking={-1.2} lh={1.15}>
-          {headline}{' '}
+          {founders(p?.member_count ?? 0)} at your level.{' '}
           <Txt font="mono" size={28} weight={500} color={htg.verified} tracking={-1.2}>
-            {answered > 0 ? 'See what they said.' : 'See what they say.'}
+            {founders(p?.founders_above ?? 0)} above you.
           </Txt>
         </Txt>
 
         {p ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <AvatarStack people={p.members} ring="#000000" />
-            <Txt size={14} weight={600} color="#A9B0A9">
-              {p.label}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <AvatarStack people={p.members} size={36} ring="#000000" />
+            <Txt size={16} weight={600} color="#C9CEC8" style={{ flex: 1 }}>
+              {groupLine}
             </Txt>
           </View>
         ) : null}
@@ -153,7 +158,8 @@ export default function Paywall() {
                   flexDirection: 'row',
                   alignItems: 'center',
                   gap: 12,
-                  height: 62,
+                  minHeight: 66,
+                  paddingVertical: 12,
                   paddingHorizontal: 18,
                   borderRadius: 18,
                   backgroundColor: active ? htg.verified : htg.idle,
@@ -164,9 +170,14 @@ export default function Paywall() {
                   size={22}
                   color={active ? htg.verifiedInk : 'rgba(255,255,255,0.5)'}
                 />
-                <Txt size={17} weight={700} color={active ? htg.verifiedInk : '#FFFFFF'} style={{ flex: 1 }}>
-                  {item.name}
-                </Txt>
+                <View style={{ flex: 1, gap: 1 }}>
+                  <Txt size={17} weight={700} color={active ? htg.verifiedInk : '#FFFFFF'}>
+                    {item.name}
+                  </Txt>
+                  <Txt size={13.5} color={active ? htg.verifiedInk : 'rgba(255,255,255,0.75)'}>
+                    {item.tagline}
+                  </Txt>
+                </View>
                 <Txt font="mono" size={16} weight={700} color={active ? htg.verifiedInk : '#FFFFFF'}>
                   {prices[item.id] ?? item.price}
                   <Txt size={13} color={active ? htg.verifiedInk : 'rgba(255,255,255,0.6)'}>
@@ -178,11 +189,11 @@ export default function Paywall() {
           })}
         </View>
 
-        <View style={{ gap: 12, paddingHorizontal: 4 }}>
-          {plan.benefits.map((benefit) => (
-            <View key={benefit} style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
-              <Ionicons name="checkmark-circle" size={19} color={htg.verified} style={{ marginTop: 1 }} />
-              <Txt size={15} lh={1.4} color="#FFFFFF" style={{ flex: 1 }}>
+        <View style={{ gap: 14, paddingHorizontal: 4, paddingTop: 4 }}>
+          {plan.benefits(p?.band_label ?? '').map((benefit) => (
+            <View key={benefit} style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
+              <Image source={CHECK} style={{ width: 24, height: 24 }} contentFit="contain" />
+              <Txt size={17} weight={600} lh={1.35} color="#FFFFFF" style={{ flex: 1 }}>
                 {benefit}
               </Txt>
             </View>
@@ -216,6 +227,12 @@ export default function Paywall() {
           <FooterLink label="Privacy" onPress={() => openLegal('privacy')} />
           <FooterLink label={pending === 'restore' ? 'Restoring…' : 'Restore'} onPress={() => void restore()} disabled={pending !== null} />
         </View>
+        {upgrade ? null : (
+          <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 18, marginTop: -6 }}>
+            <FooterLink label="Log out" onPress={() => void logOut()} />
+            <FooterLink label="Delete account" onPress={confirmDeleteAccount} />
+          </View>
+        )}
       </View>
     </View>
   );

@@ -15,6 +15,8 @@ export type Placement = {
   answers_today: number;
   members: { id: string; name: string; avatar_path: string | null }[];
   today_question: string | null;
+  /** Everyone in every band above (not only the 3 on the ladder). */
+  founders_above: number;
   /** Up to 3 bands directly above, highest first. Combined MRR is per-group D18-safe, summed. */
   above: {
     band_id: string;

@@ -2498,6 +2498,7 @@ export type Database = {
       leave_group: { Args: { p_group: string }; Returns: undefined }
       me: { Args: never; Returns: Json }
       my_groups: { Args: never; Returns: Json }
+      my_ladder: { Args: never; Returns: Json }
       my_placement: { Args: never; Returns: Json }
       my_threads: { Args: never; Returns: Json }
       open_dm: { Args: { p_user: string }; Returns: string }
@@ -2518,6 +2519,7 @@ export type Database = {
         Returns: string
       }
       profile_activity: { Args: { p_user: string }; Returns: Json }
+      profile_questions: { Args: { p_user: string }; Returns: Json }
       question_queue: { Args: { p_group: string }; Returns: Json }
       react: { Args: { p_emoji: string; p_message: string }; Returns: boolean }
       react_dm: {

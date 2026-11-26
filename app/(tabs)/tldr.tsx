@@ -6,7 +6,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 /** [R9] TLDR. Feed, themes, saved and search land in Phase 6. */
 export default function Tldr() {
   return (
-    <Screen title="TLDR" tabBar={false}>
+    <Screen title="TLDR" tabBar>
       <EmptyState
         icon={require('../../assets/images/glyphs/sparkles.png')}
         title="Nothing to summarise yet"

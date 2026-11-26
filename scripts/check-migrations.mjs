@@ -82,6 +82,12 @@ check('Pro without a peek still sees nothing above', (await as(tom, `select id f
 check('Pro is 2 bands below $25–50k (in range)', Number((await one(`select app.bands_above('${tom}', '${g25}') as n`)).n) === 2);
 await db.exec(`insert into peeks (user_id, group_id, question_date, source) values ('${tom}', '${g25}', app.group_today('${g25}'), 'weekly')`);
 check('Pro with a peek reads today above', (await as(tom, `select id from messages where group_id = '${g25}'`)).length === 1);
+const tomLadder = (await as(tom, `select public.my_ladder() as l`))[0].l;
+const ladderRow = [...tomLadder.own, ...tomLadder.others].find((r) => r.group_id === g25);
+check('the ladder lists a group above with today\'s question and peek state', ladderRow?.state === 'peeked_today' && ladderRow.question === 'What is your churn this month?');
+check('bands above with no founders show as locked placeholders', tomLadder.own.some((r) => r.group_id === null && r.state === 'empty' && r.label.startsWith('$10–25k')));
+const kenjiLadder = (await as(kenji, `select public.my_ladder() as l`))[0].l;
+check('the ladder never lists your own or lower groups', ![...kenjiLadder.own, ...kenjiLadder.others].some((r) => r.group_id === g5 || r.group_id === g25));
 check('higher group never reads a lower group', (await as(kenji, `select id from messages where group_id = '${g5}'`)).length === 0);
 
 await db.exec(`update profiles set plan = 'none' where id = '${tom}'`);
@@ -330,6 +336,9 @@ check('one submission per day', (await errorOf(as(qa, `select public.submit_ques
 check('questions over 140 characters are refused', (await errorOf(as(qb, `select public.submit_question('${gq}', '${'x'.repeat(141)}')`))) === 'bad_length');
 check('the filter applies to questions', (await errorOf(as(qb, `select public.submit_question('${gq}', 'kys please now')`))) === 'blocked_content');
 check('non-members cannot submit', (await errorOf(as(outsider, `select public.submit_question('${gq}', 'Can I ask too?')`))) === 'cannot_post');
+check('your preview lists the questions you asked', (await as(qa, `select public.profile_questions('${qa}') as q`))[0].q.some((r) => r.id === candA));
+check('a group-mate sees your open questions', (await as(qb, `select public.profile_questions('${qa}') as q`))[0].q.length === 1);
+check('an outsider never sees open questions', (await as(outsider, `select public.profile_questions('${qa}') as q`))[0].q.length === 0);
 const candB = (await as(qb, `select public.submit_question('${gq}', 'What tool would you never cut?') as id`))[0].id;
 check('you cannot vote your own question', (await errorOf(as(qa, `select public.vote_question('${candA}')`))) === 'own_question');
 check('voting toggles on', (await as(qb, `select public.vote_question('${candA}') as v`))[0].v.voted === true);

@@ -13,12 +13,14 @@ export function Avatar({
   seed,
   size = 32,
   ring,
+  ringWidth = 2,
 }: {
   name: string | null | undefined;
   path: string | null | undefined;
   seed?: string | null;
   size?: number;
   ring?: string;
+  ringWidth?: number;
 }) {
   return (
     <View
@@ -28,14 +30,14 @@ export function Avatar({
         borderRadius: size / 2,
         backgroundColor: '#232624',
         overflow: 'hidden',
-        borderWidth: ring ? 2 : 0,
+        borderWidth: ring ? ringWidth : 0,
         borderColor: ring,
       }}
     >
       {path ? (
         <Image source={{ uri: publicUrl('avatars', path) }} style={{ width: size, height: size }} />
       ) : (
-        <Identicon seed={seed || name || '?'} size={size - (ring ? 4 : 0)} />
+        <Identicon seed={seed || name || '?'} size={size - (ring ? ringWidth * 2 : 0)} />
       )}
     </View>
   );

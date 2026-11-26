@@ -2,11 +2,13 @@ import { Ionicons } from '@expo/vector-icons';
 import { useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import React from 'react';
+import React, { useState } from 'react';
 import { ActionSheetIOS, Alert, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Glyph, glyphs } from '@/components/brand/Glyph';
 import { Avatar } from '@/components/ui/Avatar';
+import { OptionSheet } from '@/components/ui/OptionSheet';
 import { useToast } from '@/components/ui/Toast';
 import { Txt } from '@/components/ui/Txt';
 import { ME_KEY, useMe } from '@/features/account/useMe';
@@ -45,6 +47,7 @@ export default function MyProfile() {
   const categories = useCategories();
   const activity = useActivity(me.data?.profile.id);
   const band = useBandLabel(me.data?.band_id);
+  const [categorySheet, setCategorySheet] = useState(false);
 
   const profile = me.data?.profile;
   const product = me.data?.product;
@@ -71,30 +74,28 @@ export default function MyProfile() {
       Alert.alert('No changes left', 'You can change your category twice a month. Try again next month.');
       return;
     }
-    const options = (categories.data ?? []).filter((cat) => cat.slug !== product?.category);
-    ActionSheetIOS.showActionSheetWithOptions(
-      { title: 'Primary category', options: [...options.map((o) => o.label), 'Cancel'], cancelButtonIndex: options.length },
-      (index) => {
-        const pick = options[index];
-        if (!pick) return;
-        Alert.alert(
-          `Switch to ${pick.label}?`,
-          `If your band has a ${pick.label} group you\u2019ll move into it. ${changesLeft} of 2 changes left this month.`,
-          [
-            { text: 'Cancel', style: 'cancel' },
-            {
-              text: 'Switch',
-              onPress: () =>
-                void changePrimaryCategory(pick.slug)
-                  .then(async (r) => {
-                    await refreshGroups();
-                    toast(r.moved ? `Moved to ${r.label}` : `Category is now ${pick.label}`);
-                  })
-                  .catch((e: Error) => toast(profileError(e.message))),
-            },
-          ],
-        );
-      },
+    setCategorySheet(true);
+  };
+
+  const confirmCategory = (label: string) => {
+    const pick = (categories.data ?? []).find((cat) => cat.label === label);
+    if (!pick || pick.slug === product?.category) return;
+    Alert.alert(
+      `Switch to ${pick.label}?`,
+      `If your band has a ${pick.label} group you\u2019ll move into it. ${changesLeft} of 2 changes left this month.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Switch',
+          onPress: () =>
+            void changePrimaryCategory(pick.slug)
+              .then(async (r) => {
+                await refreshGroups();
+                toast(r.moved ? `Moved to ${r.label}` : `Category is now ${pick.label}`);
+              })
+              .catch((e: Error) => toast(profileError(e.message))),
+        },
+      ],
     );
   };
 
@@ -148,36 +149,37 @@ export default function MyProfile() {
         title="Profile"
         right={
           <Pressable onPress={() => router.push('/settings')} hitSlop={10} accessibilityLabel="Settings">
-            <Ionicons name="settings-outline" size={22} color={c.ink} />
+            <Glyph source={glyphs.cog} size={22} color={c.ink} />
           </Pressable>
         }
       />
       <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: insets.bottom + 30, gap: 22 }}>
-        <View style={{ alignItems: 'center', gap: 10 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
           <Pressable onPress={() => router.push('/me/edit/about')} accessibilityLabel="Edit photo and name">
-            <Avatar name={profile.name} path={profile.avatar_path} seed={profile.id} size={92} />
-            <View style={{ position: 'absolute', right: -2, bottom: -2, width: 28, height: 28, borderRadius: 14, backgroundColor: htg.verified, borderWidth: 2, borderColor: c.bg, alignItems: 'center', justifyContent: 'center' }}>
-              <Ionicons name="pencil" size={13} color={htg.verifiedInk} />
+            <Avatar name={profile.name} path={profile.avatar_path} seed={profile.id} size={76} ring={htg.yours} ringWidth={2.5} />
+            <View style={{ position: 'absolute', right: -3, bottom: -3, width: 28, height: 28, borderRadius: 14, backgroundColor: '#FFFFFF', borderWidth: 2, borderColor: c.bg, alignItems: 'center', justifyContent: 'center' }}>
+              <Ionicons name="pencil" size={13} color="#111111" />
             </View>
           </Pressable>
-          <Txt font="mono" size={24} weight={700} tracking={-0.6}>
-            {profile.name || 'You'}
-          </Txt>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <View style={{ paddingHorizontal: 10, height: 26, borderRadius: 13, justifyContent: 'center', backgroundColor: verified ? htg.verified : c.raised }}>
-              <Txt font="mono" size={12} weight={700} color={verified ? htg.verifiedInk : c.ink}>
+          <View style={{ flex: 1, gap: 7, alignItems: 'flex-start' }}>
+            <Txt font="mono" size={22} weight={700} tracking={-0.6} numberOfLines={1}>
+              {profile.name || 'You'}
+            </Txt>
+            <View style={{ paddingHorizontal: 10, height: 26, borderRadius: 13, justifyContent: 'center', backgroundColor: verified ? htg.yours : c.raised }}>
+              <Txt font="mono" size={12} weight={700} color={verified ? htg.yoursInk : c.ink}>
                 {revenueLine}
               </Txt>
             </View>
-            <Pressable
-              onPress={() => router.push({ pathname: '/u/[id]', params: { id: profile.id } })}
-              style={{ paddingHorizontal: 12, height: 26, borderRadius: 13, justifyContent: 'center', backgroundColor: c.raised }}
-            >
-              <Txt size={12.5} weight={700}>
-                Preview
-              </Txt>
-            </Pressable>
           </View>
+          <Pressable
+            onPress={() => router.push({ pathname: '/u/[id]', params: { id: profile.id } })}
+            hitSlop={6}
+            style={{ paddingHorizontal: 14, height: 32, borderRadius: 16, justifyContent: 'center', borderWidth: 1.5, borderColor: 'rgba(232,236,231,0.35)' }}
+          >
+            <Txt size={13} weight={700}>
+              Preview
+            </Txt>
+          </Pressable>
         </View>
 
         <Section title="Product">
@@ -226,6 +228,15 @@ export default function MyProfile() {
           <Row icon="add-circle-outline" label="Join another category" onPress={joinAnother} />
         </Section>
       </ScrollView>
+      <OptionSheet
+        visible={categorySheet}
+        onClose={() => setCategorySheet(false)}
+        title={`Primary category · ${changesLeft} of 2 changes left`}
+        options={(categories.data ?? []).map((cat) => cat.label)}
+        selected={categoryLabel ? [categoryLabel] : []}
+        single
+        onToggle={(label) => setTimeout(() => confirmCategory(label), 450)}
+      />
     </View>
   );
 }

@@ -3,6 +3,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, View } from 'react-native';
 
+import { glyphs } from '@/components/brand/Glyph';
 import { Screen } from '@/components/layout/Screen';
 import { Avatar } from '@/components/ui/Avatar';
 import { AvatarStack } from '@/components/ui/AvatarStack';
@@ -11,14 +12,17 @@ import { Txt } from '@/components/ui/Txt';
 import { useMe } from '@/features/account/useMe';
 import { useMyGroups, type GroupRow } from '@/features/chat/useMyGroups';
 import { useThreads, type ThreadRow } from '@/features/dms/api';
+import { LadderSection } from '@/features/peek/LadderSection';
+import { useLadder } from '@/features/peek/useLadder';
 import { htg } from '@/theme/tokens';
 
 type Filter = 'all' | 'groups' | 'private' | 'requests';
 
-/** [R3] Chats: Jaryd pinned, your groups, private DMs and requests. The ladder lands in Phase 5. */
+/** [R3] Chats: Jaryd pinned, your groups, private DMs, requests and the HTG Ladder of groups above you. */
 export default function Chats() {
   const groups = useMyGroups();
   const threads = useThreads();
+  const ladder = useLadder();
   const router = useRouter();
   const [filter, setFilter] = useState<Filter>('all');
 
@@ -26,12 +30,13 @@ export default function Chats() {
     useCallback(() => {
       void groups.refetch();
       void threads.refetch();
-    }, [groups.refetch, threads.refetch]), // eslint-disable-line react-hooks/exhaustive-deps
+      void ladder.refetch();
+    }, [groups.refetch, threads.refetch, ladder.refetch]), // eslint-disable-line react-hooks/exhaustive-deps
   );
 
   if (groups.isLoading || threads.isLoading) {
     return (
-      <Screen headerRight={<MeButton />} tabBar={false}>
+      <Screen headerRight={<MeButton />} tabBar>
         <ActivityIndicator color={htg.yours} style={{ marginTop: 40 }} />
       </Screen>
     );
@@ -45,7 +50,7 @@ export default function Chats() {
 
   if (!groups.data?.length && !all.length) {
     return (
-      <Screen headerRight={<MeButton />} tabBar={false}>
+      <Screen headerRight={<MeButton />} tabBar>
         <EmptyState
           icon={require('../../assets/images/glyphs/message.png')}
           title="No chats yet"
@@ -62,7 +67,7 @@ export default function Chats() {
   return (
     <Screen
       headerRight={<MeButton />}
-      tabBar={false}
+      tabBar
       contentStyle={{ gap: 10, paddingTop: 4 }}
       scrollProps={{
         refreshControl: (
@@ -71,16 +76,17 @@ export default function Chats() {
             onRefresh={() => {
               void groups.refetch();
               void threads.refetch();
+              void ladder.refetch();
             }}
             tintColor="#8E968F"
           />
         ),
       }}
     >
-      <View style={{ flexDirection: 'row', gap: 8, marginBottom: 4 }}>
+      <View style={{ flexDirection: 'row', gap: 6, marginBottom: 4 }}>
         <FilterChip label="All" on={filter === 'all'} onPress={() => setFilter('all')} />
         <FilterChip label="Groups" on={filter === 'groups'} onPress={() => setFilter('groups')} />
-        <FilterChip label="Private" count={unreadPrivate} on={filter === 'private'} onPress={() => setFilter('private')} />
+        <FilterChip label="Private" count={unreadPrivate || privates.length} on={filter === 'private'} onPress={() => setFilter('private')} />
         <FilterChip label="Requests" count={requests.length} on={filter === 'requests'} onPress={() => setFilter('requests')} />
       </View>
 
@@ -101,15 +107,25 @@ export default function Chats() {
           ))
         : null}
       {showPrivate ? (filter === 'private' ? [...official, ...privates] : privates).map((t) => <ThreadItem key={t.id} thread={t} onPress={() => openThread(t)} />) : null}
+      {filter === 'private' && !privates.length ? (
+        <EmptyState
+          icon={glyphs.messageSolid}
+          title="Private chats"
+          body="One-to-one DMs with founders in your groups. Open someone's profile from a group chat and tap Message to start one."
+        />
+      ) : null}
       {filter === 'requests'
         ? requests.length
           ? requests.map((t) => <ThreadItem key={t.id} thread={t} onPress={() => openThread(t)} />)
           : (
-              <Txt size={14} muted center style={{ marginTop: 30 }}>
-                No message requests.
-              </Txt>
+              <EmptyState
+                icon={glyphs.questionSolid}
+                title="Message requests"
+                body="When a founder you don't share a group with messages you, it waits here until you accept. Nothing yet."
+              />
             )
         : null}
+      {showGroups && ladder.data ? <LadderSection ladder={ladder.data} /> : null}
       {filter === 'all' && requests.length ? (
         <Pressable onPress={() => setFilter('requests')} style={{ paddingVertical: 10 }}>
           <Txt size={14} weight={600} muted center>
@@ -130,21 +146,15 @@ function FilterChip({ label, count, on, onPress }: { label: string; count?: numb
       style={{
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 5,
         paddingHorizontal: 12,
         height: 32,
         borderRadius: 16,
-        backgroundColor: on ? htg.verified : '#232825',
+        backgroundColor: on ? '#E8ECE7' : '#171A18',
       }}
     >
-      <Txt size={13.5} weight={700} color={on ? htg.verifiedInk : '#FFFFFF'}>
-        {label}
+      <Txt size={13} weight={600} color={on ? '#111111' : '#C9CEC8'}>
+        {count ? `${label} · ${count}` : label}
       </Txt>
-      {count ? (
-        <Txt font="mono" size={11.5} weight={700} color={on ? htg.verifiedInk : htg.yours}>
-          {count}
-        </Txt>
-      ) : null}
     </Pressable>
   );
 }
@@ -257,7 +267,7 @@ function GroupItem({ group: g, onPress }: { group: GroupRow; onPress: () => void
       </View>
       <View style={{ flex: 1, gap: 3 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <Txt font="mono" size={15.5} weight={700} numberOfLines={1} style={{ flexShrink: 1 }}>
+          <Txt size={16} weight={700} numberOfLines={1} style={{ flexShrink: 1 }}>
             {g.label}
           </Txt>
           {!g.answered_today && g.can_post ? (
@@ -290,7 +300,7 @@ function MeButton() {
   const p = me.data?.profile;
   return (
     <Pressable onPress={() => router.push('/me')} hitSlop={8} accessibilityRole="button" accessibilityLabel="Your profile and settings">
-      <Avatar name={p?.name ?? ''} path={p?.avatar_path ?? null} seed={p?.id} size={34} />
+      <Avatar name={p?.name ?? ''} path={p?.avatar_path ?? null} seed={p?.id} size={36} ring="rgba(255,255,255,0.85)" ringWidth={1.5} />
     </Pressable>
   );
 }

@@ -84,6 +84,17 @@ export function useProfileAnswers(userId: string | null | undefined) {
   });
 }
 
+export type ProfileQuestion = { id: string; text: string; status: 'open' | 'picked' | 'vetoed' | 'expired'; group_id: string; group_label: string; created_at: string };
+
+/** [R8] Questions they suggested that the viewer may see (all of them on your own preview). */
+export function useProfileQuestions(userId: string | null | undefined) {
+  return useQuery({
+    queryKey: ['profile', userId, 'questions'],
+    enabled: !!userId,
+    queryFn: () => call<ProfileQuestion[]>('profile_questions', { p_user: userId }),
+  });
+}
+
 export const leaveGroup = (groupId: string) => call<null>('leave_group', { p_group: groupId });
 export const rejoinGroup = (groupId: string) => call<null>('rejoin_group', { p_group: groupId });
 export const joinCategoryGroup = (groupId: string) => call<null>('join_category_group', { p_group: groupId });

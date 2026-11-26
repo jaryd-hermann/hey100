@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
-import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, View } from 'react-native';
+import { ActionSheetIOS, ActivityIndicator, Alert, Linking, Pressable, ScrollView, Share, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/ui/Avatar';
@@ -13,7 +13,7 @@ import { useAuth } from '@/features/auth/AuthProvider';
 import { BLOCKS_KEY, blockUser, unblockUser, useBlockedIds } from '@/features/chat/api';
 import { dmError, openDm } from '@/features/dms/api';
 import { useBandLabel } from '@/features/onboarding/useReference';
-import { useActivity, useProfileAnswers } from '@/features/profile/api';
+import { useActivity, useProfileAnswers, useProfileQuestions } from '@/features/profile/api';
 import { socialLabel, socialUrl } from '@/features/profile/socials';
 import { formatMrr } from '@/features/revenue/api';
 import { ReportSheet } from '@/features/safety/ReportSheet';
@@ -48,6 +48,8 @@ export default function MemberProfile() {
   const band = useBandLabel(p?.band_id);
   const activity = useActivity(userIdParam);
   const answers = useProfileAnswers(isBlocked ? null : userIdParam);
+  const questions = useProfileQuestions(isBlocked ? null : userIdParam);
+  const [tab, setTab] = useState<'answers' | 'questions'>('answers');
   const socials = Object.entries((p?.socials as Record<string, string> | null) ?? {}).filter(([, v]) => !!v);
 
   const toggleBlock = () => {
@@ -74,12 +76,51 @@ export default function MemberProfile() {
     ]);
   };
 
+  const verifiedLine = p
+    ? p.exact_mrr_cents != null
+      ? `${formatMrr(p.exact_mrr_cents)} MRR${p.revenue_provider ? ` · ${PROVIDER[p.revenue_provider as keyof typeof PROVIDER] ?? ''} \u2713` : ''}`
+      : band
+        ? `${band}${p.revenue_provider ? ` · ${PROVIDER[p.revenue_provider as keyof typeof PROVIDER] ?? ''} \u2713` : ''}`
+        : null
+    : null;
+
+  const moreMenu = () =>
+    ActionSheetIOS.showActionSheetWithOptions(
+      { options: ['Report', isBlocked ? 'Unblock' : 'Block', 'Cancel'], destructiveButtonIndex: isBlocked ? 0 : [0, 1], cancelButtonIndex: 2 },
+      (index) => {
+        if (index === 0) setReporting(true);
+        if (index === 1) toggleBlock();
+      },
+    );
+
+  const message = () => {
+    if (mine) {
+      toast('This is how founders see you. They tap here to DM you.');
+      return;
+    }
+    void openDm(userIdParam)
+      .then((thread) => router.push({ pathname: '/dm/[id]', params: { id: thread } }))
+      .catch((e: Error) => toast(dmError(e.message)));
+  };
+
+  const share = () =>
+    void Share.share({
+      message: [`${p?.name || 'A founder'} on htg.chat`, p?.product_name ? `${p.product_name}${p.product_one_liner ? ` · ${p.product_one_liner}` : ''}` : null, p?.product_url]
+        .filter(Boolean)
+        .join('\n'),
+    });
+
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <View style={{ paddingTop: insets.top + 4, paddingHorizontal: 12, paddingBottom: 6 }}>
-        <Pressable onPress={() => router.back()} hitSlop={10} accessibilityLabel="Back" style={{ padding: 4, alignSelf: 'flex-start' }}>
+      <View style={{ paddingTop: insets.top + 4, paddingHorizontal: 12, paddingBottom: 6, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Pressable onPress={() => router.back()} hitSlop={10} accessibilityLabel="Back" style={{ padding: 4 }}>
           <Ionicons name="chevron-back" size={26} color={c.ink} />
         </Pressable>
+        {!mine && p ? (
+          <Pressable onPress={moreMenu} hitSlop={10} accessibilityLabel="Report or block" style={{ padding: 4 }}>
+            <Ionicons name="ellipsis-horizontal" size={22} color={MUTED} />
+          </Pressable>
+        ) : null}
       </View>
 
       {card.isLoading ? (
@@ -89,124 +130,142 @@ export default function MemberProfile() {
           This profile isn&rsquo;t available.
         </Txt>
       ) : (
-        <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 30, gap: 18 }}>
-          <View style={{ alignItems: 'center', gap: 10 }}>
-            <Avatar name={p.name} path={p.avatar_path} seed={p.id} size={92} />
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <Txt font="mono" size={24} weight={700} tracking={-0.6}>
-                {p.name || 'Member'}
-              </Txt>
-              {p.is_official ? <Ionicons name="checkmark-circle" size={18} color={htg.verified} /> : null}
-            </View>
-            {p.exact_mrr_cents != null || band ? (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: htg.verified, paddingHorizontal: 10, height: 26, borderRadius: 13 }}>
-                <Ionicons name="checkmark-circle" size={13} color={htg.verifiedInk} />
-                <Txt font="mono" size={12.5} weight={700} color={htg.verifiedInk}>
-                  {p.exact_mrr_cents != null ? `${formatMrr(p.exact_mrr_cents)} MRR` : band}
+        <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 6, paddingBottom: insets.bottom + 30, gap: 14 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+            <Avatar name={p.name} path={p.avatar_path} seed={p.id} size={76} ring={htg.yours} ringWidth={3} />
+            <View style={{ flex: 1, gap: 6, alignItems: 'flex-start' }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Txt size={22} weight={700} numberOfLines={1} style={{ flexShrink: 1 }}>
+                  {p.name || 'Member'}
                 </Txt>
+                {p.is_official ? <Ionicons name="checkmark-circle" size={18} color={htg.verified} /> : null}
               </View>
-            ) : null}
-            {p.bio ? (
-              <Txt size={15} lh={1.45} center muted>
-                {p.bio}
-              </Txt>
-            ) : null}
+              {verifiedLine ? (
+                <View style={{ paddingHorizontal: 9, paddingVertical: 3, borderRadius: 9, backgroundColor: htg.yours }}>
+                  <Txt font="mono" size={11} weight={700} color={htg.yoursInk}>
+                    {verifiedLine}
+                  </Txt>
+                </View>
+              ) : null}
+            </View>
           </View>
 
           {p.product_name ? (
             <Pressable
               disabled={!p.product_url}
               onPress={() => p.product_url && void Linking.openURL(p.product_url)}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 18, backgroundColor: c.surface }}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 16, backgroundColor: '#171A18', borderWidth: 1, borderColor: 'rgba(232,236,231,0.1)' }}
             >
               {p.product_icon_path ? (
-                <Image source={{ uri: publicUrl('product-icons', p.product_icon_path) }} style={{ width: 48, height: 48, borderRadius: 12 }} />
+                <Image source={{ uri: publicUrl('product-icons', p.product_icon_path) }} style={{ width: 48, height: 48, borderRadius: 13 }} />
               ) : (
-                <View style={{ width: 48, height: 48, borderRadius: 12, backgroundColor: c.raised }} />
+                <View style={{ width: 48, height: 48, borderRadius: 13, backgroundColor: c.raised }} />
               )}
               <View style={{ flex: 1, gap: 2 }}>
-                <Txt size={16} weight={700}>
+                <Txt font="mono" size={16} weight={700} numberOfLines={1}>
                   {p.product_name}
                 </Txt>
                 {p.product_one_liner ? (
-                  <Txt size={13.5} muted numberOfLines={2}>
+                  <Txt size={13} color={MUTED} numberOfLines={2}>
                     {p.product_one_liner}
                   </Txt>
                 ) : null}
               </View>
-              {p.product_url ? <Ionicons name="open-outline" size={18} color={c.muted} /> : null}
+              {p.product_url ? <Ionicons name="arrow-up-outline" size={18} color={MUTED} style={{ transform: [{ rotate: '45deg' }] }} /> : null}
             </Pressable>
+          ) : null}
+
+          {p.bio ? (
+            <Txt size={15} lh={1.45}>
+              {p.bio}
+            </Txt>
           ) : null}
 
           {socials.length ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {socials.map(([key, handle]) => (
-                <Pressable
-                  key={key}
-                  onPress={() => void Linking.openURL(socialUrl(key, handle))}
-                  style={{ paddingHorizontal: 12, height: 32, borderRadius: 16, backgroundColor: c.raised, justifyContent: 'center' }}
-                >
-                  <Txt size={13.5} weight={600}>
-                    {`${socialLabel(key)} · ${handle.replace(/^https?:\/\//, '')}`}
-                  </Txt>
-                </Pressable>
+                <SocialTile key={key} id={key} onPress={() => void Linking.openURL(socialUrl(key, handle))} />
               ))}
             </View>
           ) : null}
 
-          {!mine && !isBlocked ? (
-            <Pressable
-              onPress={() =>
-                void openDm(userIdParam)
-                  .then((thread) => router.push({ pathname: '/dm/[id]', params: { id: thread } }))
-                  .catch((e: Error) => toast(dmError(e.message)))
-              }
-              accessibilityRole="button"
-              style={{ height: 50, borderRadius: 25, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 }}
-            >
-              <Ionicons name="paper-plane" size={17} color="#111" />
-              <Txt size={16} weight={700} color="#111">
-                Message
-              </Txt>
-            </Pressable>
+          {!isBlocked ? (
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <Pressable
+                onPress={message}
+                accessibilityRole="button"
+                style={({ pressed }) => ({ flex: 1, height: 46, borderRadius: 23, backgroundColor: htg.yours, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.85 : 1 })}
+              >
+                <Txt size={15} weight={700} color={htg.yoursInk}>
+                  Message
+                </Txt>
+              </Pressable>
+              <Pressable
+                onPress={share}
+                accessibilityRole="button"
+                style={({ pressed }) => ({ height: 46, paddingHorizontal: 18, borderRadius: 23, borderWidth: 1, borderColor: 'rgba(232,236,231,0.2)', alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}
+              >
+                <Txt size={15} weight={600}>
+                  Share
+                </Txt>
+              </Pressable>
+            </View>
           ) : null}
 
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Count label="ANSWERS" value={activity.data?.answers} />
-            <Count label="QUESTIONS ASKED" value={activity.data?.questions_asked} />
-            <Count label="PICKED" value={activity.data?.questions_picked} />
+          <View style={{ flexDirection: 'row', gap: 20, borderBottomWidth: 1, borderBottomColor: 'rgba(232,236,231,0.1)', marginTop: 4 }}>
+            <TabLabel label={`Answers · ${activity.data?.answers ?? 0}`} on={tab === 'answers'} onPress={() => setTab('answers')} />
+            <TabLabel label={`Questions asked · ${activity.data?.questions_asked ?? 0}`} on={tab === 'questions'} onPress={() => setTab('questions')} />
           </View>
 
-          {answers.data?.length ? (
-            <View style={{ gap: 10 }}>
-              <Txt font="mono" size={11} weight={600} muted tracking={1}>
-                ANSWERS YOU CAN READ
-              </Txt>
-              {answers.data.map((a) => (
+          {tab === 'answers' ? (
+            answers.data?.length ? (
+              answers.data.map((a) => (
                 <Pressable
                   key={a.id}
                   onPress={() => router.push({ pathname: '/group/[id]', params: { id: a.group_id } })}
-                  style={{ padding: 14, borderRadius: 16, backgroundColor: c.surface, gap: 6 }}
+                  style={{ padding: 13, borderRadius: 16, backgroundColor: '#171A18', gap: 7 }}
                 >
                   {a.question ? (
-                    <Txt size={13} weight={600} color={htg.yours} numberOfLines={2}>
+                    <Txt font="mono" size={11.5} weight={600} lh={1.35} color={MUTED} numberOfLines={2}>
                       {a.question}
                     </Txt>
                   ) : null}
-                  <Txt size={14.5} lh={1.4} numberOfLines={4}>
+                  <Txt size={14.5} lh={1.42} numberOfLines={5}>
                     {a.body}
                   </Txt>
                 </Pressable>
-              ))}
-            </View>
-          ) : null}
-
-          {!mine ? (
-            <View style={{ borderRadius: 16, backgroundColor: c.surface, overflow: 'hidden', marginTop: 8 }}>
-              <Row icon="flag-outline" label="Report" danger onPress={() => setReporting(true)} />
-              <Row icon="hand-left-outline" label={isBlocked ? 'Unblock' : 'Block'} danger={!isBlocked} onPress={toggleBlock} top />
-            </View>
-          ) : null}
+              ))
+            ) : (
+              <Placeholder
+                title={mine ? 'No answers yet' : 'Nothing to read yet'}
+                body={
+                  mine
+                    ? 'Answer today\u2019s question in your group. Your answers show here for founders who can read that day.'
+                    : 'Answers show here once you\u2019ve both answered the same day, or they\u2019re in a group you can peek.'
+                }
+              />
+            )
+          ) : questions.data?.length ? (
+            questions.data.map((q) => (
+              <View key={q.id} style={{ padding: 13, borderRadius: 16, backgroundColor: '#171A18', gap: 7 }}>
+                <Txt font="mono" size={11.5} weight={600} color={q.status === 'picked' ? htg.yours : MUTED}>
+                  {q.status === 'picked' ? `PICKED · ${q.group_label}` : q.group_label}
+                </Txt>
+                <Txt size={14.5} lh={1.42}>
+                  {q.text}
+                </Txt>
+              </View>
+            ))
+          ) : (
+            <Placeholder
+              title="No questions yet"
+              body={
+                mine
+                  ? 'Suggest tomorrow\u2019s question from your group. The group votes and the top one gets asked.'
+                  : 'Questions they suggest in groups you share show up here.'
+              }
+            />
+          )}
         </ScrollView>
       )}
       <ReportSheet target={reporting ? { type: 'user', id: userIdParam } : null} onClose={() => setReporting(false)} />
@@ -214,32 +273,57 @@ export default function MemberProfile() {
   );
 }
 
-function Count({ label, value }: { label: string; value: number | undefined }) {
-  const { c } = useTheme();
-  return (
-    <View style={{ flex: 1, padding: 12, borderRadius: 16, backgroundColor: c.surface, gap: 4 }}>
-      <Txt font="mono" size={20} weight={700}>
-        {value ?? '–'}
-      </Txt>
-      <Txt font="mono" size={9.5} weight={600} muted tracking={0.6}>
-        {label}
-      </Txt>
-    </View>
-  );
-}
+const MUTED = '#8E968F';
+const PROVIDER = { stripe: 'STRIPE', revenuecat: 'REVENUECAT', github: 'GITHUB' } as const;
 
-function Row({ icon, label, danger, top, onPress }: { icon: keyof typeof Ionicons.glyphMap; label: string; danger?: boolean; top?: boolean; onPress: () => void }) {
-  const { c } = useTheme();
+const SOCIAL_TILE: Record<string, { bg: string; icon?: keyof typeof Ionicons.glyphMap; text?: string }> = {
+  instagram: { bg: '#E1306C', icon: 'logo-instagram' },
+  x: { bg: '#000000', icon: 'logo-x' },
+  tiktok: { bg: '#111111', icon: 'logo-tiktok' },
+  substack: { bg: '#FF6719', text: 'S' },
+  linkedin: { bg: '#0A66C2', icon: 'logo-linkedin' },
+  github: { bg: '#111111', icon: 'logo-github' },
+};
+
+function SocialTile({ id, onPress }: { id: string; onPress: () => void }) {
+  const tile = SOCIAL_TILE[id] ?? { bg: '#232624', text: id.slice(0, 1).toUpperCase() };
   return (
     <Pressable
       onPress={onPress}
-      accessibilityRole="button"
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, height: 52, borderTopWidth: top ? 1 : 0, borderTopColor: c.line }}
+      accessibilityRole="link"
+      accessibilityLabel={socialLabel(id)}
+      style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: tile.bg, borderWidth: 1, borderColor: 'rgba(255,255,255,0.15)', alignItems: 'center', justifyContent: 'center' }}
     >
-      <Ionicons name={icon} size={19} color={danger ? c.danger : c.ink} />
-      <Txt size={15.5} color={danger ? c.danger : c.ink}>
+      {tile.icon ? (
+        <Ionicons name={tile.icon} size={19} color="#FFFFFF" />
+      ) : (
+        <Txt size={15} weight={700} color="#FFFFFF">
+          {tile.text}
+        </Txt>
+      )}
+    </Pressable>
+  );
+}
+
+function TabLabel({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="tab" accessibilityState={{ selected: on }} style={{ paddingBottom: 9, borderBottomWidth: 2, borderBottomColor: on ? htg.yours : 'transparent', marginBottom: -1 }}>
+      <Txt size={15} weight={on ? 700 : 500} color={on ? undefined : MUTED}>
         {label}
       </Txt>
     </Pressable>
+  );
+}
+
+function Placeholder({ title, body }: { title: string; body: string }) {
+  return (
+    <View style={{ padding: 18, borderRadius: 16, borderWidth: 1, borderStyle: 'dashed', borderColor: 'rgba(232,236,231,0.18)', gap: 6 }}>
+      <Txt size={15} weight={700}>
+        {title}
+      </Txt>
+      <Txt size={13.5} lh={1.4} color={MUTED}>
+        {body}
+      </Txt>
+    </View>
   );
 }

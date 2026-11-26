@@ -1,16 +1,15 @@
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import * as Haptics from 'expo-haptics';
 import { Redirect, Tabs } from 'expo-router';
-import React from 'react';
-import { Pressable, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import React, { useEffect, useRef } from 'react';
+import { Animated, PanResponder, Pressable, View } from 'react-native';
 
 import { BootScreen } from '@/components/brand/BootScreen';
 import { ChatsIcon, TldrIcon, type TabIconProps } from '@/components/brand/TabIcons';
-import { Txt } from '@/components/ui/Txt';
+import { Glass } from '@/components/ui/Glass';
 import { nextRoute, useMe } from '@/features/account/useMe';
 import { useAuth } from '@/features/auth/AuthProvider';
-import { htg } from '@/theme/tokens';
+import { htg, layout } from '@/theme/tokens';
 
 const TABS: { name: string; label: string; Icon: React.FC<TabIconProps> }[] = [
   { name: 'chats', label: 'Chats', Icon: ChatsIcon },
@@ -39,57 +38,86 @@ export default function TabsLayout() {
   );
 }
 
+const PADDING = 6;
+const SLOT = 76;
+const TILE_W = 60;
+const TILE_H = 40;
+const SPRING = { useNativeDriver: true, damping: 18, stiffness: 190, mass: 0.9 } as const;
+
+/** Floating glass pill (as on Hey100) with a yellow tile that slides between tabs; swipe or tap. */
 function TabBar({ state, navigation }: BottomTabBarProps) {
-  const insets = useSafeAreaInsets();
+  const slide = useRef(new Animated.Value(state.index)).current;
+  const navRef = useRef(navigation);
+  const routesRef = useRef(state.routes);
+  navRef.current = navigation;
+  routesRef.current = state.routes;
+
+  useEffect(() => {
+    Animated.spring(slide, { toValue: state.index, ...SPRING }).start();
+  }, [slide, state.index]);
+
+  const pan = useRef(
+    PanResponder.create({
+      onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 10 && Math.abs(g.dx) > Math.abs(g.dy) * 1.2,
+      onPanResponderMove: (e) => {
+        const last = routesRef.current.length - 1;
+        slide.setValue(Math.max(0, Math.min(last, (e.nativeEvent.locationX - PADDING - SLOT / 2) / SLOT)));
+      },
+      onPanResponderRelease: (e) => {
+        const last = routesRef.current.length - 1;
+        const next = Math.max(0, Math.min(last, Math.round((e.nativeEvent.locationX - PADDING - SLOT / 2) / SLOT)));
+        const route = routesRef.current[next];
+        if (route) {
+          Haptics.selectionAsync().catch(() => {});
+          navRef.current.navigate(route.name);
+        }
+        Animated.spring(slide, { toValue: next, ...SPRING }).start();
+      },
+    }),
+  ).current;
 
   return (
-    <View
-      style={{
-        paddingTop: 8,
-        paddingBottom: Math.max(insets.bottom, 12),
-        paddingHorizontal: 24,
-        backgroundColor: 'rgba(14,16,15,0.96)',
-        borderTopWidth: 1,
-        borderTopColor: 'rgba(232,236,231,0.08)',
-        flexDirection: 'row',
-        justifyContent: 'space-around',
-      }}
-    >
-      {state.routes.map((route, index) => {
-        const tab = TABS.find((t) => t.name === route.name);
-        if (!tab) return null;
-        const focused = state.index === index;
-
-        return (
-          <Pressable
-            key={route.key}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: focused }}
-            accessibilityLabel={tab.label}
-            onPress={() => {
-              Haptics.selectionAsync().catch(() => {});
-              if (!focused) navigation.navigate(route.name);
+    <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: layout.tabBarBottom, alignItems: 'center' }}>
+      <Glass radius={18} intensity={55}>
+        <View
+          {...pan.panHandlers}
+          style={{ height: layout.tabBarHeight, flexDirection: 'row', alignItems: 'center', paddingHorizontal: PADDING }}
+        >
+          <Animated.View
+            pointerEvents="none"
+            style={{
+              position: 'absolute',
+              left: PADDING + (SLOT - TILE_W) / 2,
+              top: (layout.tabBarHeight - TILE_H) / 2,
+              width: TILE_W,
+              height: TILE_H,
+              borderRadius: 12,
+              backgroundColor: htg.yours,
+              transform: [{ translateX: Animated.multiply(slide, SLOT) }],
             }}
-            style={{ width: 80, alignItems: 'center', gap: 4 }}
-          >
-            <View
-              style={{
-                width: 52,
-                height: 32,
-                borderRadius: 16,
-                backgroundColor: focused ? htg.yours : 'transparent',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <tab.Icon active={focused} />
-            </View>
-            <Txt size={11} weight={focused ? 700 : 500} color={focused ? '#FFFFFF' : '#8E968F'}>
-              {tab.label}
-            </Txt>
-          </Pressable>
-        );
-      })}
+          />
+          {state.routes.map((route, index) => {
+            const tab = TABS.find((t) => t.name === route.name);
+            if (!tab) return null;
+            const focused = state.index === index;
+            return (
+              <Pressable
+                key={route.key}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: focused }}
+                accessibilityLabel={tab.label}
+                onPress={() => {
+                  Haptics.selectionAsync().catch(() => {});
+                  if (!focused) navigation.navigate(route.name);
+                }}
+                style={{ width: SLOT, height: '100%', alignItems: 'center', justifyContent: 'center' }}
+              >
+                <tab.Icon size={22} active={focused} />
+              </Pressable>
+            );
+          })}
+        </View>
+      </Glass>
     </View>
   );
 }

@@ -22,6 +22,8 @@ export const glyphs = {
   pro: require('../../../assets/images/glyphs/pro.png'),
   proSolid: require('../../../assets/images/glyphs/pro-solid.png'),
   eye: require('../../../assets/images/glyphs/eye.png'),
+  questionSolid: require('../../../assets/images/glyphs/question-solid.png'),
+  messageSolid: require('../../../assets/images/glyphs/message-solid.png'),
   heartSolid: require('../../../assets/images/glyphs/heart-solid.png'),
   milestoneH1: require('../../../assets/images/glyphs/milestone-h1.png'),
   handshake: require('../../../assets/images/glyphs/handshake.png'),

@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { View } from 'react-native';
 
+import { Glyph, glyphs } from '@/components/brand/Glyph';
 import { Txt } from '@/components/ui/Txt';
 import { useMe, useRefreshMe } from '@/features/account/useMe';
 import { StepButton, StepScreen, StickerCard } from '@/features/onboarding/StepScreen';
@@ -12,9 +13,10 @@ import { getSupabase } from '@/lib/supabase';
 const INK = '#111111';
 
 const REASONS = [
-  { emoji: '☀️', title: 'New question', body: "Today's question drops at 8am your time." },
-  { emoji: '💬', title: 'Replies', body: 'When someone replies to your answer or DMs you.' },
-  { emoji: '👀', title: 'Above you', body: 'When groups earning more than you are buzzing.' },
+  { icon: glyphs.questionSolid, title: 'New questions', body: 'Answer to unlock what other founders said' },
+  { icon: glyphs.messageSolid, title: 'Replies + DMs', body: 'When someone replies to your answer or DMs you.' },
+  { icon: glyphs.eye, title: 'Peeking + Eavesdropping', body: 'Opportunities to peek into group chats of groups above you' },
+  { icon: glyphs.sparkles, title: 'New TLDRs', body: 'Fresh insights and summaries from community wisdom' },
 ];
 
 /** [N] Ask for push with reasons first. The app works either way. */
@@ -50,7 +52,7 @@ export default function Notifications() {
       <View style={{ gap: 12 }}>
         {REASONS.map((reason) => (
           <StickerCard key={reason.title} style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
-            <Txt size={26}>{reason.emoji}</Txt>
+            <Glyph source={reason.icon} size={30} color={INK} />
             <View style={{ flex: 1, gap: 3 }}>
               <Txt size={16} weight={700} color={INK}>
                 {reason.title}

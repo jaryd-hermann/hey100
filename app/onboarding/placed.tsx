@@ -84,11 +84,11 @@ export default function Placed() {
             >
               <TitleText>{p.band_label}</TitleText>
             </View>
-            <TitleText>{words.length ? attached : `${attached}.`}</TitleText>
+            <TitleText>{words.length ? `${attached} ` : `${attached}.`}</TitleText>
           </View>
           {words.map((word, i) => (
             <TitleText key={`${word}-${i}`}>
-              {` ${word}${i === words.length - 1 ? '.' : ''}`}
+              {`${word}${i === words.length - 1 ? '.' : ' '}`}
             </TitleText>
           ))}
         </View>

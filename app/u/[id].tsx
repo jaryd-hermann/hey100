@@ -194,9 +194,9 @@ export default function MemberProfile() {
               <Pressable
                 onPress={message}
                 accessibilityRole="button"
-                style={({ pressed }) => ({ flex: 1, height: 46, borderRadius: 23, backgroundColor: htg.yours, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.85 : 1 })}
+                style={({ pressed }) => ({ flex: 1, height: 46, borderRadius: 23, backgroundColor: htg.verified, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.85 : 1 })}
               >
-                <Txt size={15} weight={700} color={htg.yoursInk}>
+                <Txt size={15} weight={700} color={htg.verifiedInk}>
                   Message
                 </Txt>
               </Pressable>

@@ -9,7 +9,7 @@ import { ChatsIcon, TldrIcon, type TabIconProps } from '@/components/brand/TabIc
 import { Glass } from '@/components/ui/Glass';
 import { nextRoute, useMe } from '@/features/account/useMe';
 import { useAuth } from '@/features/auth/AuthProvider';
-import { htg, layout } from '@/theme/tokens';
+import { layout } from '@/theme/tokens';
 
 const TABS: { name: string; label: string; Icon: React.FC<TabIconProps> }[] = [
   { name: 'chats', label: 'Chats', Icon: ChatsIcon },
@@ -92,7 +92,7 @@ function TabBar({ state, navigation }: BottomTabBarProps) {
               width: TILE_W,
               height: TILE_H,
               borderRadius: 12,
-              backgroundColor: htg.yours,
+              backgroundColor: '#FFFFFF',
               transform: [{ translateX: Animated.multiply(slide, SLOT) }],
             }}
           />

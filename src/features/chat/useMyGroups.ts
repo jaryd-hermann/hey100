@@ -48,17 +48,19 @@ export function useMyGroups() {
               .neq('author_id', userId!)
               .gt('created_at', row.last_read_at ?? '1970-01-01')
               .in('kind', ['answer', 'chat']),
-            db.from('memberships').select('user_id').eq('group_id', row.group_id).is('left_at', null).limit(4),
+            db.from('memberships').select('user_id').eq('group_id', row.group_id).neq('user_id', userId!).is('left_at', null).limit(3),
           ]);
-          const ids = [...new Set([...(members.data ?? []).map((m) => m.user_id), last.data?.author_id].filter((v): v is string => !!v))];
+          const others = (members.data ?? []).map((m) => m.user_id);
+          const cluster = others.length ? others : [userId!];
+          const ids = [...new Set([...cluster, last.data?.author_id].filter((v): v is string => !!v))];
           const { data: cards } = ids.length
             ? await db.from('profile_cards').select('id, name, avatar_path').in('id', ids)
             : { data: [] };
           const byId = new Map((cards ?? []).map((p) => [p.id as string, p]));
           return {
             ...(state.data as unknown as GroupState),
-            members: (members.data ?? [])
-              .map((m) => byId.get(m.user_id))
+            members: cluster
+              .map((id) => byId.get(id))
               .filter((p): p is NonNullable<typeof p> => !!p)
               .map((p) => ({ id: p.id as string, name: p.name ?? '', avatar_path: p.avatar_path })),
             last: last.data

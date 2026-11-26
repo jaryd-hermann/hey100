@@ -6,7 +6,6 @@ import { ActivityIndicator, Pressable, RefreshControl, View } from 'react-native
 import { glyphs } from '@/components/brand/Glyph';
 import { Screen } from '@/components/layout/Screen';
 import { Avatar } from '@/components/ui/Avatar';
-import { AvatarStack } from '@/components/ui/AvatarStack';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Txt } from '@/components/ui/Txt';
 import { useMe } from '@/features/account/useMe';
@@ -233,38 +232,7 @@ function GroupItem({ group: g, onPress }: { group: GroupRow; onPress: () => void
         borderColor: g.is_primary ? htg.yours : 'rgba(232,236,231,0.11)',
       }}
     >
-      <View
-        style={{
-          width: 56,
-          height: 56,
-          borderRadius: 28,
-          backgroundColor: '#0E100F',
-          borderWidth: 2,
-          borderColor: htg.yours,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <AvatarStack people={g.members.slice(0, 3)} size={22} ring="#0E100F" />
-        <View
-          style={{
-            position: 'absolute',
-            right: -4,
-            bottom: -2,
-            minWidth: 20,
-            height: 20,
-            borderRadius: 10,
-            paddingHorizontal: 4,
-            backgroundColor: htg.yours,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Txt font="mono" size={10} weight={700} color={htg.yoursInk}>
-            {g.member_count}
-          </Txt>
-        </View>
-      </View>
+      <GroupAvatar people={g.members} count={g.member_count} />
       <View style={{ flex: 1, gap: 3 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <Txt size={16} weight={700} numberOfLines={1} style={{ flexShrink: 1 }}>
@@ -302,5 +270,61 @@ function MeButton() {
     <Pressable onPress={() => router.push('/me')} hitSlop={8} accessibilityRole="button" accessibilityLabel="Your profile and settings">
       <Avatar name={p?.name ?? ''} path={p?.avatar_path ?? null} seed={p?.id} size={36} ring="rgba(255,255,255,0.85)" ringWidth={1.5} />
     </Pressable>
+  );
+}
+
+const CLUSTER = 56;
+
+/** Fractions of the circle (left, top, size) per bubble, as iMessage packs a group photo. */
+const LAYOUTS: [number, number, number][][] = [
+  [[0.11, 0.11, 0.78]],
+  [
+    [0.08, 0.1, 0.52],
+    [0.44, 0.42, 0.46],
+  ],
+  [
+    [0.08, 0.12, 0.5],
+    [0.55, 0.22, 0.37],
+    [0.28, 0.58, 0.33],
+  ],
+];
+
+/** [R3] Group photo: other members (you only when alone) packed into a grey circle, with the member count. */
+function GroupAvatar({ people, count }: { people: GroupRow['members']; count: number }) {
+  const shown = people.slice(0, 3);
+  const layout = LAYOUTS[Math.max(0, shown.length - 1)];
+  return (
+    <View style={{ width: CLUSTER, height: CLUSTER, borderRadius: CLUSTER / 2, backgroundColor: '#2A2E2B' }}>
+      {shown.map((p, i) => {
+        const [left, top, size] = layout[i];
+        return (
+          <View key={p.id} style={{ position: 'absolute', left: left * CLUSTER, top: top * CLUSTER }}>
+            <Avatar name={p.name} path={p.avatar_path} seed={p.id} size={Math.round(size * CLUSTER)} />
+          </View>
+        );
+      })}
+      {count > 1 ? (
+        <View
+          style={{
+            position: 'absolute',
+            right: -4,
+            bottom: -2,
+            minWidth: 20,
+            height: 20,
+            borderRadius: 10,
+            paddingHorizontal: 4,
+            backgroundColor: htg.yours,
+            borderWidth: 2,
+            borderColor: '#171A18',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Txt font="mono" size={10} weight={700} color={htg.yoursInk}>
+            {count}
+          </Txt>
+        </View>
+      ) : null}
+    </View>
   );
 }

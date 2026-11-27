@@ -6,6 +6,7 @@ import React, { useState } from 'react';
 import { ActionSheetIOS, ActivityIndicator, Alert, Linking, Pressable, ScrollView, Share, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Crown } from '@/components/brand/Crown';
 import { Avatar } from '@/components/ui/Avatar';
 import { useToast } from '@/components/ui/Toast';
 import { Txt } from '@/components/ui/Txt';
@@ -45,6 +46,14 @@ export default function MemberProfile() {
     },
   });
   const p = card.data;
+  const crowned = useQuery({
+    queryKey: ['profile', userIdParam, 'crowned'],
+    queryFn: async () => {
+      const { data, error } = await getSupabase()!.rpc('crowned_users', { p_ids: [userIdParam] });
+      if (error) throw error;
+      return (data ?? []).includes(userIdParam);
+    },
+  });
   const band = useBandLabel(p?.band_id);
   const activity = useActivity(userIdParam);
   const answers = useProfileAnswers(isBlocked ? null : userIdParam);
@@ -138,6 +147,7 @@ export default function MemberProfile() {
                 <Txt size={22} weight={700} numberOfLines={1} style={{ flexShrink: 1 }}>
                   {p.name || 'Member'}
                 </Txt>
+                {crowned.data ? <Crown size={20} /> : null}
                 {p.is_official ? <Ionicons name="checkmark-circle" size={18} color={htg.verified} /> : null}
               </View>
               {verifiedLine ? (

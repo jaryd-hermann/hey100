@@ -50,6 +50,8 @@ export const palettes: Record<ThemeName, Palette> = {
  * and today's question.
  */
 export const htg = {
+  /** The crown: highest verified MRR in a group. */
+  crown: '#FF4FA3',
   /** Your group and today's question: header, question card, unread, active tab. */
   yours: '#FFFF00',
   yoursInk: '#111111',

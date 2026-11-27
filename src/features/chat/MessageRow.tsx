@@ -3,6 +3,7 @@ import { Image } from 'expo-image';
 import React, { memo } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { Crown } from '@/components/brand/Crown';
 import { Glyph, glyphs } from '@/components/brand/Glyph';
 import { Avatar } from '@/components/ui/Avatar';
 import { Txt } from '@/components/ui/Txt';
@@ -98,6 +99,7 @@ export const MessageRow = memo(function MessageRow({
             >
               {m.author?.name || 'Member'}
             </Txt>
+            {m.author?.crowned ? <Crown size={14} /> : null}
             {m.author?.product_name ? (
               <Txt size={12.5} color={MUTED} numberOfLines={1} style={{ flexShrink: 1 }}>
                 building {m.author.product_name}

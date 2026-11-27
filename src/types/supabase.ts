@@ -2544,6 +2544,10 @@ export type Database = {
       }
       block_user: { Args: { p_user: string }; Returns: undefined }
       change_primary_category: { Args: { p_category: string }; Returns: Json }
+      crowned_users: {
+        Args: { p_group?: string; p_ids: string[] }
+        Returns: string[]
+      }
       delete_dm: { Args: { p_message: string }; Returns: Json }
       delete_message: { Args: { p_message: string }; Returns: Json }
       dev_clear_my_answer_today: { Args: never; Returns: undefined }
@@ -2558,6 +2562,7 @@ export type Database = {
         Args: { p_before?: string; p_group: string; p_limit?: number }
         Returns: Json
       }
+      group_member_order: { Args: { p_group: string }; Returns: string[] }
       group_search: {
         Args: { p_group: string; p_query: string }
         Returns: Json

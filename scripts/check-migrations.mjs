@@ -559,6 +559,17 @@ check('past questions list locked days above without opening them', pqAll.some((
 const byPower = (await as(t1, `select public.past_questions('${pqCats[0].key}', 'power', 0, 50) as q`))[0].q;
 check('past questions sort by answer power', byPower.every((q, i) => i === 0 || Number(byPower[i - 1].power_cents) >= Number(q.power_cents)));
 
+// [Crown] Highest real MRR in a group wears the crown, even when hidden; amounts never leave.
+await db.exec(`insert into revenue_connections (user_id, provider, status, mrr_cents) values ('${t1}', 'stripe', 'verified', 200000), ('${t2}', 'stripe', 'verified', 300000)
+  on conflict (user_id) do update set status = 'verified', mrr_cents = excluded.mrr_cents;
+  update profiles set show_exact_mrr = false where id in ('${t1}', '${t2}')`);
+const crowned = (await as(t1, `select public.crowned_users(array['${t1}', '${t2}']::uuid[]) as c`))[0].c;
+check('crown goes to the highest hidden MRR in the group', crowned.length === 1 && crowned[0] === t2);
+const order = (await as(t1, `select public.group_member_order('${gt1}') as o`))[0].o;
+check('members are ordered by real MRR', order[0] === t2 && order[1] === t1);
+check('a crown only counts in its own group', (await as(t1, `select public.crowned_users(array['${t2}']::uuid[], '${gtUp}') as c`))[0].c.length === 0);
+check('member order stays inside the group', (await as(low, `select public.group_member_order('${gt1}') as o`))[0].o.length === 0);
+
 if (failures) {
   console.error(`\n${failures} check(s) failed`);
   process.exit(1);

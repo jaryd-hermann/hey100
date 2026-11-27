@@ -32,6 +32,7 @@ export const glyphs = {
   heartEyes: require('../../../assets/images/glyphs/heart-eyes.png'),
   chart: require('../../../assets/images/glyphs/chart.png'),
   flame: require('../../../assets/images/glyphs/flame.png'),
+  crown: require('../../../assets/images/glyphs/crown.png'),
   save: require('../../../assets/images/glyphs/save.png'),
   podcast: require('../../../assets/images/glyphs/podcast.png'),
   search: require('../../../assets/images/glyphs/search.png'),

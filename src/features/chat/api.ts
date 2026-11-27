@@ -78,6 +78,8 @@ export type Author = {
   exact_mrr_cents: number | null;
   product_name: string | null;
   is_official: boolean | null;
+  /** Highest verified MRR in this group (ranked on the real MRR, never sent). */
+  crowned?: boolean;
 };
 
 export type Media = {
@@ -286,13 +288,22 @@ async function hydrate(
       ),
     ),
   ];
-  const { data: authors } = authorIds.length
-    ? await db
-        .from('profile_cards')
-        .select('id, name, avatar_path, band_id, exact_mrr_cents, product_name, is_official')
-        .in('id', authorIds)
-    : { data: [] };
-  const byId = new Map((authors ?? []).map((a) => [a.id as string, a as Author]));
+  const [{ data: authors }, { data: crowned }] = authorIds.length
+    ? await Promise.all([
+        db
+          .from('profile_cards')
+          .select('id, name, avatar_path, band_id, exact_mrr_cents, product_name, is_official')
+          .in('id', authorIds),
+        db.rpc('crowned_users', { p_ids: authorIds, p_group: rows[0].group_id }),
+      ])
+    : [{ data: [] }, { data: [] }];
+  const crowns = new Set(crowned ?? []);
+  const byId = new Map(
+    (authors ?? []).map((a) => [
+      a.id as string,
+      { ...(a as Author), crowned: crowns.has(a.id as string) },
+    ]),
+  );
 
   const paths = (mediaRes.data ?? []).map((m) => m.path);
   const signed = paths.length

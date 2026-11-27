@@ -3,7 +3,6 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, TextInput, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useToast } from '@/components/ui/Toast';
 import { Txt } from '@/components/ui/Txt';
@@ -35,7 +34,6 @@ export default function AskScreen() {
   const { id, prefill } = useLocalSearchParams<{ id: string; prefill?: string }>();
   const groupId = String(id);
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const { c } = useTheme();
   const toast = useToast();
   const queryClient = useQueryClient();
@@ -86,7 +84,9 @@ export default function AskScreen() {
         ? {
             ...old,
             items: old.items.map((i) =>
-              i.id === item.id ? { ...i, voted: !i.voted, votes: Number(i.votes) + (i.voted ? -1 : 1) } : i,
+              i.id === item.id
+                ? { ...i, voted: !i.voted, votes: Number(i.votes) + (i.voted ? -1 : 1) }
+                : i,
             ),
           }
         : old,
@@ -119,9 +119,20 @@ export default function AskScreen() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: c.surface }}>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 18, paddingBottom: insets.bottom + 24, gap: 18 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
+    <View style={{ backgroundColor: c.surface }}>
+      <ScrollView
+        style={{ flexGrow: 0 }}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ padding: 18, paddingBottom: 18, gap: 18 }}
+      >
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'flex-start',
+            justifyContent: 'space-between',
+            gap: 12,
+          }}
+        >
           <View style={{ flex: 1, gap: 4 }}>
             <Txt font="mono" size={22} weight={700} tracking={-0.6}>
               Ask the group tomorrow
@@ -138,12 +149,25 @@ export default function AskScreen() {
 
         {!q ? (
           <View style={{ paddingVertical: 40, alignItems: 'center' }}>
-            {queue.isError ? <Txt muted>Couldn&rsquo;t load the queue.</Txt> : <ActivityIndicator color={c.muted} />}
+            {queue.isError ? (
+              <Txt muted>Couldn&rsquo;t load the queue.</Txt>
+            ) : (
+              <ActivityIndicator color={c.muted} />
+            )}
           </View>
         ) : (
           <>
             {asked ? (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: 16, backgroundColor: c.raised }}>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 10,
+                  padding: 14,
+                  borderRadius: 16,
+                  backgroundColor: c.raised,
+                }}
+              >
                 <Ionicons name="checkmark-circle" size={20} color={htg.verified} />
                 <Txt size={14} lh={1.35} style={{ flex: 1 }}>
                   You&rsquo;ve asked today. Vote on the rest, and ask again tomorrow.
@@ -151,7 +175,16 @@ export default function AskScreen() {
               </View>
             ) : q.can_submit ? (
               <View style={{ gap: 8 }}>
-                <View style={{ borderRadius: 16, backgroundColor: c.raised, borderWidth: 1.5, borderColor: text ? htg.yours : c.line, padding: 14, gap: 10 }}>
+                <View
+                  style={{
+                    borderRadius: 16,
+                    backgroundColor: c.raised,
+                    borderWidth: 1.5,
+                    borderColor: text ? htg.yours : c.line,
+                    padding: 14,
+                    gap: 10,
+                  }}
+                >
                   <TextInput
                     value={text}
                     onChangeText={(v) => {
@@ -162,9 +195,21 @@ export default function AskScreen() {
                     placeholderTextColor={c.muted}
                     multiline
                     maxLength={MAX_QUESTION}
-                    style={{ color: c.ink, fontSize: 16, lineHeight: 21, minHeight: 64, maxHeight: 120 }}
+                    style={{
+                      color: c.ink,
+                      fontSize: 16,
+                      lineHeight: 21,
+                      minHeight: 64,
+                      maxHeight: 120,
+                    }}
                   />
-                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                    }}
+                  >
                     <Txt font="mono" size={12} muted>
                       {text.length} / {MAX_QUESTION}
                     </Txt>
@@ -212,25 +257,56 @@ export default function AskScreen() {
                   Nothing yet. Ask the first question for tomorrow.
                 </Txt>
               ) : (
-                q.items.map((item) => <QueueRow key={item.id} item={item} onVote={() => void vote(item)} onLongPress={() => longPress(item)} />)
+                q.items.map((item) => (
+                  <QueueRow
+                    key={item.id}
+                    item={item}
+                    onVote={() => void vote(item)}
+                    onLongPress={() => longPress(item)}
+                  />
+                ))
               )}
             </View>
           </>
         )}
       </ScrollView>
-      <ReportSheet target={reporting ? { type: 'question', id: reporting } : null} onClose={() => setReporting(null)} />
+      <ReportSheet
+        target={reporting ? { type: 'question', id: reporting } : null}
+        onClose={() => setReporting(null)}
+      />
     </View>
   );
 }
 
-function QueueRow({ item, onVote, onLongPress }: { item: QueueItem; onVote: () => void; onLongPress: () => void }) {
+function QueueRow({
+  item,
+  onVote,
+  onLongPress,
+}: {
+  item: QueueItem;
+  onVote: () => void;
+  onLongPress: () => void;
+}) {
   const { c } = useTheme();
-  const byline = item.mine ? 'You' : item.source === 'ai' ? 'Suggested' : item.source === 'admin' ? 'htg.chat' : (item.author_name ?? 'A member');
+  const byline = item.mine
+    ? 'You'
+    : item.source === 'ai'
+      ? 'Suggested'
+      : item.source === 'admin'
+        ? 'htg.chat'
+        : (item.author_name ?? 'A member');
   return (
     <Pressable
       onLongPress={onLongPress}
       delayLongPress={350}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 16, backgroundColor: c.raised }}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        padding: 12,
+        borderRadius: 16,
+        backgroundColor: c.raised,
+      }}
     >
       <Pressable
         onPress={onVote}

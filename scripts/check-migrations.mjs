@@ -549,6 +549,16 @@ check('redeeming DEMOHTG opens access', (await as(newbie, `select public.redeem_
   && (await one(`select inviter_id from invite_redemptions where invitee_id = '${newbie}'`)).inviter_id === jaryd);
 check('placement moves past the invite gate', (await errorOf(as(newbie, `select public.place_me()`))) !== 'invite_required');
 
+// [PQ] Past questions: your groups + groups above, nothing below; locked days still listed.
+const pqCats = (await as(t1, `select public.past_question_categories() as c`))[0].c;
+check('past questions offer categories in scope', pqCats.length > 0 && pqCats.every((c) => c.questions > 0));
+const pqAll = [];
+for (const cat of pqCats) pqAll.push(...(await as(t1, `select public.past_questions('${cat.key}', 'recent', 0, 50) as q`))[0].q);
+check('past questions never reach a group below', !pqAll.some((q) => q.group_id === gtLow));
+check('past questions list locked days above without opening them', pqAll.some((q) => q.group_id === gtUp && q.above > 0));
+const byPower = (await as(t1, `select public.past_questions('${pqCats[0].key}', 'power', 0, 50) as q`))[0].q;
+check('past questions sort by answer power', byPower.every((q, i) => i === 0 || Number(byPower[i - 1].power_cents) >= Number(q.power_cents)));
+
 if (failures) {
   console.error(`\n${failures} check(s) failed`);
   process.exit(1);

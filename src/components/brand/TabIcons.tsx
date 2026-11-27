@@ -24,6 +24,10 @@ export function ChatsIcon(props: TabIconProps) {
   return <TabGlyph {...props} source={require('../../../assets/images/glyphs/message.png')} />;
 }
 
+export function QuestionsIcon(props: TabIconProps) {
+  return <TabGlyph {...props} source={require('../../../assets/images/glyphs/bullet-list.png')} />;
+}
+
 export function TldrIcon(props: TabIconProps) {
   return <TabGlyph {...props} source={require('../../../assets/images/glyphs/sparkles.png')} />;
 }

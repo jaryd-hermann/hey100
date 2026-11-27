@@ -5,7 +5,7 @@ import React, { useEffect, useRef } from 'react';
 import { Animated, PanResponder, Pressable, View } from 'react-native';
 
 import { BootScreen } from '@/components/brand/BootScreen';
-import { ChatsIcon, TldrIcon, type TabIconProps } from '@/components/brand/TabIcons';
+import { ChatsIcon, QuestionsIcon, TldrIcon, type TabIconProps } from '@/components/brand/TabIcons';
 import { Glass } from '@/components/ui/Glass';
 import { nextRoute, useMe } from '@/features/account/useMe';
 import { useAuth } from '@/features/auth/AuthProvider';
@@ -13,6 +13,7 @@ import { layout } from '@/theme/tokens';
 
 const TABS: { name: string; label: string; Icon: React.FC<TabIconProps> }[] = [
   { name: 'chats', label: 'Chats', Icon: ChatsIcon },
+  { name: 'questions', label: 'Past questions', Icon: QuestionsIcon },
   { name: 'tldr', label: 'TLDR', Icon: TldrIcon },
 ];
 
@@ -58,14 +59,20 @@ function TabBar({ state, navigation }: BottomTabBarProps) {
 
   const pan = useRef(
     PanResponder.create({
-      onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 10 && Math.abs(g.dx) > Math.abs(g.dy) * 1.2,
+      onMoveShouldSetPanResponder: (_, g) =>
+        Math.abs(g.dx) > 10 && Math.abs(g.dx) > Math.abs(g.dy) * 1.2,
       onPanResponderMove: (e) => {
         const last = routesRef.current.length - 1;
-        slide.setValue(Math.max(0, Math.min(last, (e.nativeEvent.locationX - PADDING - SLOT / 2) / SLOT)));
+        slide.setValue(
+          Math.max(0, Math.min(last, (e.nativeEvent.locationX - PADDING - SLOT / 2) / SLOT)),
+        );
       },
       onPanResponderRelease: (e) => {
         const last = routesRef.current.length - 1;
-        const next = Math.max(0, Math.min(last, Math.round((e.nativeEvent.locationX - PADDING - SLOT / 2) / SLOT)));
+        const next = Math.max(
+          0,
+          Math.min(last, Math.round((e.nativeEvent.locationX - PADDING - SLOT / 2) / SLOT)),
+        );
         const route = routesRef.current[next];
         if (route) {
           Haptics.selectionAsync().catch(() => {});
@@ -77,11 +84,25 @@ function TabBar({ state, navigation }: BottomTabBarProps) {
   ).current;
 
   return (
-    <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: layout.tabBarBottom, alignItems: 'center' }}>
+    <View
+      pointerEvents="box-none"
+      style={{
+        position: 'absolute',
+        left: 0,
+        right: 0,
+        bottom: layout.tabBarBottom,
+        alignItems: 'center',
+      }}
+    >
       <Glass radius={18} intensity={55}>
         <View
           {...pan.panHandlers}
-          style={{ height: layout.tabBarHeight, flexDirection: 'row', alignItems: 'center', paddingHorizontal: PADDING }}
+          style={{
+            height: layout.tabBarHeight,
+            flexDirection: 'row',
+            alignItems: 'center',
+            paddingHorizontal: PADDING,
+          }}
         >
           <Animated.View
             pointerEvents="none"
@@ -110,7 +131,12 @@ function TabBar({ state, navigation }: BottomTabBarProps) {
                   Haptics.selectionAsync().catch(() => {});
                   if (!focused) navigation.navigate(route.name);
                 }}
-                style={{ width: SLOT, height: '100%', alignItems: 'center', justifyContent: 'center' }}
+                style={{
+                  width: SLOT,
+                  height: '100%',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
               >
                 <tab.Icon size={22} active={focused} />
               </Pressable>

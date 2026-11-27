@@ -4,6 +4,7 @@ import React from 'react';
 import { Modal, Pressable, ScrollView, Share, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Glyph, glyphs } from '@/components/brand/Glyph';
 import { Txt } from '@/components/ui/Txt';
 
 import type { ChatMessage } from './api';
@@ -72,7 +73,7 @@ export function MessageMenu({
   const rows: {
     id: MenuAction;
     label: string;
-    trailing?: string;
+    trailing?: React.ReactNode;
     danger?: boolean;
     show: boolean;
   }[] = [
@@ -81,7 +82,7 @@ export function MessageMenu({
     {
       id: 'bookmark',
       label: bookmarked ? 'Remove bookmark' : 'Bookmark',
-      trailing: '🔖',
+      trailing: <Glyph source={glyphs.save} size={17} color="#FFFFFF" />,
       show: true,
     },
     // Only your own answers leave the app (spec rule 11).
@@ -178,7 +179,7 @@ export function MessageMenu({
                   <Txt size={15} weight={500} color={r.danger ? DANGER : '#E8ECE7'}>
                     {r.label}
                   </Txt>
-                  {r.trailing ? <Txt size={15}>{r.trailing}</Txt> : null}
+                  {r.trailing ?? null}
                 </Pressable>
               ))}
           </View>

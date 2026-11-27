@@ -24,7 +24,9 @@
     "db:check": "node scripts/check-migrations.mjs",
     "seed:dev": "node --experimental-websocket scripts/seed-dev.mjs seed",
     "seed:activity": "node --experimental-websocket scripts/seed-dev.mjs activity",
-    "seed:clean": "node --experimental-websocket scripts/seed-dev.mjs clean"
+    "seed:clean": "node --experimental-websocket scripts/seed-dev.mjs clean",
+    "seed:review": "node --experimental-websocket scripts/seed-dev.mjs seed --review",
+    "seed:review:clean": "node --experimental-websocket scripts/seed-dev.mjs clean --review"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.3",

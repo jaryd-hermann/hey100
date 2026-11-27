@@ -6,10 +6,19 @@
  *   npm run seed:dev [-- --me you@example.com]       clean, then seed around you
  *   npm run seed:activity [-- --me you@example.com]  fresh replies + DMs aimed at you
  *   npm run seed:clean                               remove every dummy and their content
+ *   npm run seed:review                              App Review account + its own cast (plan §11.4)
+ *   npm run seed:review:clean                        remove the review cast (keeps the account)
  *
  * Dummies use @seed.htg.test emails. Groups, past days and TLDR rows the seed
  * creates are recorded in .seed-dev.json so clean can remove them too.
  * Not for production users: run clean before launch (plan §15 cold start).
+ *
+ * --review uses @review.htg.test dummies and .seed-review.json, so seed:clean
+ * never touches the reviewer's groups. The reviewer (REVIEW_EMAIL, default
+ * review@htg.chat; password REVIEW_PASSWORD or printed) is verified at $5–10k
+ * by fixture: no stored key, so the monthly re-check skips it. It starts on no
+ * plan so App Review sees the paywall and buys in the sandbox (--plan pro to
+ * skip that for your own testing).
  */
 
 import { createHash } from 'node:crypto';
@@ -25,15 +34,18 @@ for (const line of readFileSync(new URL('../.env.local', import.meta.url), 'utf8
 const URL_BASE = env.SUPABASE_URL;
 const ANON = env.SUPABASE_ANON_KEY;
 const SR = env.SUPABASE_SERVICE_ROLE_KEY;
-const DOMAIN = 'seed.htg.test';
-const MANIFEST = new URL('../.seed-dev.json', import.meta.url);
+const args = process.argv.slice(2);
+const review = args.includes('--review');
+const DOMAIN = review ? 'review.htg.test' : 'seed.htg.test';
+const MANIFEST = new URL(review ? '../.seed-review.json' : '../.seed-dev.json', import.meta.url);
+const REVIEW_EMAIL = env.REVIEW_EMAIL || 'review@htg.chat';
 
 const admin = createClient(URL_BASE, SR, { auth: { persistSession: false } });
 const passwordFor = (email) => 'seed-' + createHash('sha256').update(SR + email).digest('hex').slice(0, 24);
 
-const args = process.argv.slice(2);
 const command = args[0] ?? 'seed';
-const meEmail = args.includes('--me') ? args[args.indexOf('--me') + 1] : 'jaryd3@built.studio';
+const meEmail = review ? REVIEW_EMAIL : args.includes('--me') ? args[args.indexOf('--me') + 1] : 'jaryd3@built.studio';
+const reviewPlan = args.includes('--plan') ? args[args.indexOf('--plan') + 1] : 'none';
 
 const must = ({ data, error }, what) => {
   if (error) throw new Error(`${what}: ${error.message}`);
@@ -158,6 +170,11 @@ async function clean() {
   const users = await seedUsers();
   const ids = users.map((u) => u.id);
   const manifest = existsSync(MANIFEST) ? JSON.parse(readFileSync(MANIFEST, 'utf8')) : { groups: [], days: [], tldr: [] };
+  const theirGroups = [];
+  for (let i = 0; i < ids.length; i += 50) {
+    const rows = must(await admin.from('memberships').select('group_id').in('user_id', ids.slice(i, i + 50)), 'their groups');
+    theirGroups.push(...rows.map((m) => m.group_id));
+  }
 
   if (manifest.tldr.length) must(await admin.from('tldr_items').delete().in('id', manifest.tldr), 'delete tldr');
   // Messages keep a null author when a profile is deleted, so remove them first.
@@ -166,7 +183,12 @@ async function clean() {
   }
   if (manifest.days.length) must(await admin.from('daily_questions').delete().in('id', manifest.days), 'delete past days');
   // Past days from a run that died before writing the manifest.
-  must(await admin.from('daily_questions').delete().eq('source', 'admin').in('text', PAST.map(([text]) => text)), 'delete stray past days');
+  if (theirGroups.length) {
+    must(
+      await admin.from('daily_questions').delete().eq('source', 'admin').in('text', PAST.map(([text]) => text)).in('group_id', [...new Set(theirGroups)]),
+      'delete stray past days',
+    );
+  }
 
   for (const id of ids) {
     const { data: files } = await admin.storage.from('avatars').list(id);
@@ -176,7 +198,7 @@ async function clean() {
 
   let groups = 0;
   const everyGroup = must(await admin.from('groups').select('id'), 'groups').map((g) => g.id);
-  for (const g of new Set([...manifest.groups, ...everyGroup])) {
+  for (const g of new Set(review ? manifest.groups : [...manifest.groups, ...everyGroup])) {
     const { count } = await admin.from('memberships').select('user_id', { count: 'exact', head: true }).eq('group_id', g);
     // A group nobody (left or current) ever belonged to was made by the seed.
     if (!count) {
@@ -189,11 +211,60 @@ async function clean() {
 }
 
 /* ---------------------------------------------------------------- */
+/* App Review account (plan §11.4)                                  */
+/* ---------------------------------------------------------------- */
+
+async function ensureReviewer() {
+  const password = env.REVIEW_PASSWORD || passwordFor(REVIEW_EMAIL);
+  let user = await findUser(REVIEW_EMAIL).catch(() => null);
+  if (!user) {
+    user = must(
+      await admin.auth.admin.createUser({ email: REVIEW_EMAIL, password, email_confirm: true, user_metadata: { full_name: 'Alex Rivera', review_fixture: true } }),
+      'create reviewer',
+    ).user;
+  } else {
+    must(await admin.auth.admin.updateUserById(user.id, { password, user_metadata: { ...user.user_metadata, review_fixture: true } }), 'reviewer password');
+  }
+  const now = new Date().toISOString();
+  must(
+    await admin
+      .from('profiles')
+      .update({
+        name: 'Alex Rivera',
+        bio: 'Solo founder. Building a booking tool for yoga studios.',
+        avatar_path: (await uploadAvatar(user.id, 33)) ?? undefined,
+        plan: reviewPlan,
+        terms_accepted_at: now,
+        ai_consent_at: now,
+        access_granted_at: now,
+      })
+      .eq('id', user.id),
+    'reviewer profile',
+  );
+  must(
+    await admin
+      .from('products')
+      .upsert({ user_id: user.id, name: 'Studiobook', one_liner: 'Class booking for small yoga studios', url: 'https://studiobook.example', category: 'saas' }, { onConflict: 'user_id' }),
+    'reviewer product',
+  );
+  // No p_secret: nothing to re-check monthly, and the fixture can't drift.
+  await rpc(admin, 'admin_record_revenue', { p_user: user.id, p_provider: 'stripe', p_mrr_cents: 720000, p_subscriptions: 96, p_sales_30d_cents: 760000 }, 'reviewer revenue');
+  must(await admin.from('revenue_secrets').delete().eq('user_id', user.id), 'reviewer key');
+
+  const client = createClient(URL_BASE, ANON, { auth: { persistSession: false } });
+  must(await client.auth.signInWithPassword({ email: REVIEW_EMAIL, password }), 'reviewer sign in');
+  await rpc(client, 'place_me', {}, 'reviewer place');
+  must(await admin.from('profiles').update({ onboarding_step: 'placed' }).eq('id', user.id), 'reviewer onboarding');
+  return { email: REVIEW_EMAIL, password: env.REVIEW_PASSWORD ? '(REVIEW_PASSWORD)' : password };
+}
+
+/* ---------------------------------------------------------------- */
 /* Seed                                                             */
 /* ---------------------------------------------------------------- */
 
 async function seed() {
   await clean();
+  const reviewer = review ? await ensureReviewer() : null;
 
   const me = await findUser(meEmail);
   const meProfile = must(await admin.from('profiles').select('timezone').eq('id', me.id).single(), 'your profile');
@@ -249,6 +320,7 @@ async function seed() {
           plan: c.plan ?? 'member',
           terms_accepted_at: new Date().toISOString(),
           ai_consent_at: new Date().toISOString(),
+          access_granted_at: new Date().toISOString(),
         })
         .eq('id', user.id),
       `profile ${c.slug}`,
@@ -358,6 +430,7 @@ async function seed() {
   console.log(`Seeded ${Object.keys(people).length} dummy founders (${mates.length} in your group), ${manifest.groups.length} new groups, ${manifest.days.length} past days.`);
   console.log('Your group: 5 answers today (answer to unlock), threads, reactions, a question queue, 3 locked past days.');
   console.log('DMs: Tom (private, accepted) and Sara (request). Run `npm run seed:activity` for fresh replies.');
+  if (reviewer) console.log(`\nApp Review sign-in: ${reviewer.email} / ${reviewer.password} (plan: ${reviewPlan})`);
 }
 
 /* ---------------------------------------------------------------- */

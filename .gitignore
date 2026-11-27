@@ -29,3 +29,4 @@ expo-env.d.ts
 # TypeScript incremental build cache
 *.tsbuildinfo
 .seed-dev.json
+.seed-review.json

@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, View } from 'react-native';
 
 import { glyphs } from '@/components/brand/Glyph';
@@ -14,6 +14,7 @@ import { useThreads, type ThreadRow } from '@/features/dms/api';
 import { LadderSection } from '@/features/peek/LadderSection';
 import { useEavesdrops, type EavesdropRow } from '@/features/peek/useEavesdrops';
 import { useLadder } from '@/features/peek/useLadder';
+import { useBandChange } from '@/features/revenue/bandChange';
 import { listStamp } from '@/lib/time';
 import { htg } from '@/theme/tokens';
 
@@ -27,6 +28,7 @@ export default function Chats() {
   const eavesdrops = useEavesdrops();
   const router = useRouter();
   const [filter, setFilter] = useState<Filter>('all');
+  const bandChange = useBandChange();
 
   useFocusEffect(
     useCallback(() => {
@@ -34,8 +36,13 @@ export default function Chats() {
       void threads.refetch();
       void ladder.refetch();
       void eavesdrops.refetch();
-    }, [groups.refetch, threads.refetch, ladder.refetch, eavesdrops.refetch]), // eslint-disable-line react-hooks/exhaustive-deps
+      void bandChange.refetch();
+    }, [groups.refetch, threads.refetch, ladder.refetch, eavesdrops.refetch, bandChange.refetch]), // eslint-disable-line react-hooks/exhaustive-deps
   );
+
+  useEffect(() => {
+    if (bandChange.data) router.push('/band-change');
+  }, [bandChange.data, router]);
 
   if (groups.isLoading || threads.isLoading) {
     return (
@@ -103,6 +110,7 @@ export default function Chats() {
         />
       </View>
 
+      <RevenueBanner />
       {filter === 'all'
         ? official.map((t) => <ThreadItem key={t.id} thread={t} onPress={() => openThread(t)} />)
         : null}
@@ -452,6 +460,40 @@ function EavesdropItem({ row: e, onPress }: { row: EavesdropRow; onPress: () => 
             : 'No question yet today'
       }
     />
+  );
+}
+
+/** Disconnected revenue: a countdown through the grace window, then groups are paused (plan §6.5). */
+function RevenueBanner() {
+  const router = useRouter();
+  const revenue = useMe().data?.revenue;
+  if (revenue?.status !== 'disconnected') return null;
+  const days = revenue.grace_until
+    ? Math.ceil((new Date(revenue.grace_until).getTime() - Date.now()) / 86_400_000)
+    : 0;
+  const paused = days <= 0;
+  return (
+    <Pressable
+      onPress={() => router.push({ pathname: '/onboarding/revenue', params: { reconnect: '1' } })}
+      style={{
+        padding: 14,
+        borderRadius: 18,
+        marginBottom: 10,
+        backgroundColor: paused ? '#FF3B30' : '#FFD60A',
+        gap: 3,
+      }}
+    >
+      <Txt size={15} weight={700} color="#111111">
+        {paused
+          ? 'Your groups are paused'
+          : `Reconnect your revenue within ${days} ${days === 1 ? 'day' : 'days'}`}
+      </Txt>
+      <Txt size={13.5} color="rgba(17,17,17,0.75)">
+        {paused
+          ? 'Reconnect to read and answer again. Reconnect ›'
+          : "Your revenue isn't connected, so your groups pause after that. Reconnect ›"}
+      </Txt>
+    </Pressable>
   );
 }
 

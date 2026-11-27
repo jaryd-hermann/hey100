@@ -16,6 +16,11 @@ verify_jwt = false
 enabled = true
 verify_jwt = true
 
+# Called by the web cron with the service-role key; checked in the function.
+[functions.revenue-recheck]
+enabled = true
+verify_jwt = false
+
 # Service-role or x-push-secret only. User JWTs must not drain the outbox.
 [functions.send-push]
 enabled = true

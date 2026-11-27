@@ -687,6 +687,47 @@ await as(jaryd, `select public.admin_run_splits()`);
 check('a split group is not proposed again', Number((await one(`select count(*) as n from group_split_proposals where source_group_id = '${gs}'`)).n) === 1);
 await db.exec(`update app.settings set value = '30' where key = 'split_min_members'; update app.settings set value = '8' where key = 'category_min_members'`);
 
+// §6.5 Monthly re-check: up moves now, down needs two checks, a dead key starts grace.
+const rr = (await one(`insert into auth.users (email, raw_user_meta_data) values ('rr@recheck.dev', '{"full_name":"Rae"}') returning id`)).id;
+await db.exec(`insert into products (user_id, name, category) values ('${rr}', 'Rae app', 'saas');
+  insert into revenue_connections (user_id, provider, status, band_id, mrr_cents, verified_at, last_checked_at)
+    values ('${rr}', 'stripe', 'verified', 'b1_5k', 300000, now() - interval '40 days', now() - interval '40 days');
+  insert into revenue_secrets (user_id, provider, payload) values ('${rr}', 'stripe', '{"key":"rk_test_rr"}');
+  insert into memberships (user_id, group_id, is_primary) values ('${rr}', app.pick_group('b1_5k', 'saas', 'UTC'), true)`);
+const rrGroup = async () => (await one(`select g.id, g.band_id from memberships m join groups g on g.id = m.group_id where m.user_id = '${rr}' and m.is_primary`));
+const lowGroup = (await rrGroup()).id;
+const dueRechecks = async () => (await asService(`select coalesce(jsonb_agg(d), '[]') as rows from public.admin_due_rechecks(500) d`)).rows;
+check('connections a month old are due a re-check, with their key', (await dueRechecks()).some((r) => r.user_id === rr && r.secret.key === 'rk_test_rr'));
+check('members cannot run re-checks', (await errorOf(as(rr, `select public.admin_recheck_revenue('${rr}', 900000)`)))?.includes('permission denied'));
+const bandUp = (await asService(`select public.admin_recheck_revenue('${rr}', 900000, 12) as r`)).r;
+check('moving up a band moves the primary group now', bandUp.result === 'up' && (await rrGroup()).band_id === 'b5_10k'
+  && (await one(`select left_reason from memberships where user_id = '${rr}' and group_id = '${lowGroup}'`)).left_reason === 'band_move');
+const change = (await as(rr, `select public.my_band_change() as c`))[0].c;
+check('the app gets the move to celebrate', change.direction === 'up' && change.to_label === '$5–10k' && change.group_id === (await rrGroup()).id);
+check('moving up sends a band_up push', Number((await one(`select count(*) as n from app.push_outbox where user_id = '${rr}' and event = 'band_up'`)).n) === 1);
+await as(rr, `select public.ack_band_change()`);
+check('seeing it clears it', (await as(rr, `select public.my_band_change() as c`))[0].c === null);
+check('a re-checked connection is not due again', !(await dueRechecks()).some((r) => r.user_id === rr));
+const below = (await asService(`select public.admin_recheck_revenue('${rr}', 300000) as r`)).r;
+check('one check below keeps the band and starts the count', below.result === 'below' && (await rrGroup()).band_id === 'b5_10k'
+  && (await one(`select below_band_since = current_date as ok from revenue_connections where user_id = '${rr}'`)).ok);
+await db.exec(`update revenue_connections set below_band_since = current_date - 30 where user_id = '${rr}'`);
+const down = (await asService(`select public.admin_recheck_revenue('${rr}', 300000) as r`)).r;
+check('a second check below moves down', down.result === 'down' && (await rrGroup()).band_id === 'b1_5k'
+  && (await one(`select band_id, below_band_since from revenue_connections where user_id = '${rr}'`)).below_band_since === null);
+check('the old band group stays readable as history', (await one(`select app.was_moved_from('${rr}', g.id) as ok from groups g where g.band_id = 'b5_10k' and g.id in (select group_id from memberships where user_id = '${rr}')`)).ok);
+const back = (await asService(`select public.admin_recheck_revenue('${rr}', 320000) as r`)).r;
+check('back in band clears the below count', back.result === 'same' && (await one(`select below_band_since from revenue_connections where user_id = '${rr}'`)).below_band_since === null);
+const dead = (await asService(`select public.admin_recheck_revenue('${rr}', p_error => 'invalid_key') as r`)).r;
+check('a key that stops working starts the grace window', dead.result === 'grace'
+  && (await one(`select status = 'disconnected' and grace_until > now() + interval '6 days' as ok from revenue_connections where user_id = '${rr}'`)).ok
+  && (await one(`select app.user_band('${rr}') as b`)).b === 'b1_5k');
+await db.exec(`update revenue_connections set grace_until = now() - interval '1 minute' where user_id = '${rr}'`);
+check('after the grace window posting is paused', (await one(`select app.can_post('${rr}', '${lowGroup}') as ok`)).ok === false);
+const reverified = (await asService(`select public.admin_record_revenue('${rr}', 'stripe', 1500000, 20, null, null, null, '{"key":"rk_test_rr2"}') as r`)).r;
+check('reconnecting at a higher band moves the group too', reverified.band_id === 'b10_25k' && (await rrGroup()).band_id === 'b10_25k'
+  && (await as(rr, `select public.my_band_change() as c`))[0].c.direction === 'up');
+
 if (failures) {
   console.error(`\n${failures} check(s) failed`);
   process.exit(1);

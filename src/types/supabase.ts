@@ -1919,6 +1919,7 @@ export type Database = {
       }
       revenue_connections: {
         Row: {
+          band_change: Json | null
           band_id: string | null
           below_band_since: string | null
           commits_90d: number | null
@@ -1938,6 +1939,7 @@ export type Database = {
           verified_at: string | null
         }
         Insert: {
+          band_change?: Json | null
           band_id?: string | null
           below_band_since?: string | null
           commits_90d?: number | null
@@ -1957,6 +1959,7 @@ export type Database = {
           verified_at?: string | null
         }
         Update: {
+          band_change?: Json | null
           band_id?: string | null
           below_band_since?: string | null
           commits_90d?: number | null
@@ -2428,6 +2431,7 @@ export type Database = {
     Functions: {
       accept_dm: { Args: { p_thread: string }; Returns: undefined }
       accept_terms: { Args: never; Returns: undefined }
+      ack_band_change: { Args: never; Returns: undefined }
       admin_add_ai_candidates: {
         Args: { p_group: string; p_items: Json; p_run: string }
         Returns: number
@@ -2446,6 +2450,16 @@ export type Database = {
       admin_block_signals: { Args: { p_limit?: number }; Returns: Json }
       admin_claim_push_batch: { Args: { p_limit?: number }; Returns: Json }
       admin_dismiss_split: { Args: { p_proposal: string }; Returns: undefined }
+      admin_due_rechecks: {
+        Args: { p_limit?: number }
+        Returns: {
+          github_login: string
+          provider: string
+          rc_project_id: string
+          secret: Json
+          user_id: string
+        }[]
+      }
       admin_edit_question: {
         Args: { p_day: string; p_text: string }
         Returns: undefined
@@ -2472,6 +2486,17 @@ export type Database = {
       admin_overview: { Args: never; Returns: Json }
       admin_profile_for_push: { Args: { p_user_id: string }; Returns: Json }
       admin_question_board: { Args: never; Returns: Json }
+      admin_recheck_revenue: {
+        Args: {
+          p_commits_90d?: number
+          p_error?: string
+          p_mrr_cents?: number
+          p_sales_30d_cents?: number
+          p_subscriptions?: number
+          p_user: string
+        }
+        Returns: Json
+      }
       admin_record_revenue: {
         Args: {
           p_commits_90d?: number
@@ -2591,6 +2616,7 @@ export type Database = {
       joinable_groups: { Args: never; Returns: Json }
       leave_group: { Args: { p_group: string }; Returns: undefined }
       me: { Args: never; Returns: Json }
+      my_band_change: { Args: never; Returns: Json }
       my_bookmarks: { Args: never; Returns: Json }
       my_eavesdrops: { Args: never; Returns: Json }
       my_entitlements: { Args: never; Returns: Json }

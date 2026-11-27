@@ -88,6 +88,7 @@ export default function GroupScreen() {
 
   const [answerDay, setAnswerDay] = useState<AnswerTarget | null>(null);
   const [quote, setQuote] = useState<ChatMessage | null>(null);
+  const [flash, setFlash] = useState<string | null>(null);
 
   const actions = useMessageActions({
     groupId,
@@ -187,6 +188,23 @@ export default function GroupScreen() {
   // Info and Ask are native form sheets; blur the room behind them until we're focused again.
   const [sheetOpen, setSheetOpen] = useState(false);
   useFocusEffect(useCallback(() => setSheetOpen(false), []));
+  const openThread = (messageId: string) =>
+    router.push({ pathname: '/group/[id]/thread/[messageId]', params: { id: groupId, messageId } });
+
+  // Quotes jump to the original in the room; a thread reply's answer opens the thread if it's further back.
+  const jumpToQuote = (m: ChatMessage) => {
+    const target = m.quoted?.id;
+    if (!target) return;
+    const index = items.findIndex((i) => i.kind === 'message' && i.message.id === target);
+    if (index < 0) {
+      if (m.kind === 'thread_reply' && m.parent_id) openThread(m.parent_id);
+      return;
+    }
+    list.current?.scrollToIndex({ index, viewPosition: 0.5, animated: true });
+    setFlash(target);
+    setTimeout(() => setFlash((f) => (f === target ? null : f)), 1600);
+  };
+
   const openInfo = useCallback(() => {
     setSheetOpen(true);
     router.push({ pathname: '/group/[id]/info', params: { id: groupId } });
@@ -453,12 +471,10 @@ export default function GroupScreen() {
                     onPressAuthor={(uid) =>
                       router.push({ pathname: '/u/[id]', params: { id: uid } })
                     }
-                    onPressReplies={(m) =>
-                      router.push({
-                        pathname: '/group/[id]/thread/[messageId]',
-                        params: { id: groupId, messageId: m.id },
-                      })
-                    }
+                    highlighted={flash === item.message.id}
+                    onPressReplies={(m) => openThread(m.id)}
+                    onPressThread={(m) => m.parent_id && openThread(m.parent_id)}
+                    onPressQuote={jumpToQuote}
                   />
                 );
             }

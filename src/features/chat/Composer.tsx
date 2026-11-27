@@ -63,7 +63,7 @@ export function Composer({ mode, context, onSend, onIdea, panel, footer }: Compo
   const insets = useSafeAreaInsets();
   const [text, setText] = useState('');
   const [files, setFiles] = useState<Attachment[]>([]);
-  const [alsoInGroup, setAlsoInGroup] = useState(false);
+  const [alsoInGroup, setAlsoInGroup] = useState(true);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const answering = mode === 'answer';
@@ -89,7 +89,7 @@ export function Composer({ mode, context, onSend, onIdea, panel, footer }: Compo
       await onSend(text.trim(), files, { alsoInGroup });
       setText('');
       setFiles([]);
-      setAlsoInGroup(false);
+      setAlsoInGroup(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not send.');
     } finally {

@@ -77,8 +77,13 @@ export function MessageMenu({
     danger?: boolean;
     show: boolean;
   }[] = [
-    { id: 'thread', label: 'Reply in thread', show: !inThread && message.kind !== 'thread_reply' },
-    { id: 'quote', label: 'Quote in chat', show: !inThread },
+    // Answers are discussed in threads, chat is answered with quotes (D35).
+    {
+      id: 'thread',
+      label: 'Reply in thread',
+      show: !inThread && (message.kind === 'answer' || message.kind === 'thread_reply'),
+    },
+    { id: 'quote', label: 'Quote in chat', show: !inThread && message.kind === 'chat' },
     {
       id: 'bookmark',
       label: bookmarked ? 'Remove bookmark' : 'Bookmark',

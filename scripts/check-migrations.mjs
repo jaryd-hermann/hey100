@@ -241,7 +241,16 @@ check('reporters see their own reports', (await as(cara, `select id from reports
 
 await as(ben, `select public.block_user('${cara}')`);
 check('blocking files a block signal', Number((await one(`select count(*) as n from reports where target_type = 'block' and reporter_id = '${ben}'`)).n) === 1);
-await as(cara, `select public.post_message('${gc}', 'still here?', '[]', '${(await one(`select id from messages where author_id = '${ben}' and kind = 'chat' and group_id = '${gc}'`)).id}')`);
+const benAnswer2 = benAnswer;
+await db.exec(`update messages set deleted_at = null where id = '${benAnswer}'`);
+await as(cara, `select public.post_message('${gc}', 'still here?', '[]', '${benAnswer2}')`);
+// D35: answers get threads, chat gets quotes; thread replies show in the group by default.
+const benChat = (await one(`select id from messages where author_id = '${ben}' and kind = 'chat' and group_id = '${gc}' limit 1`)).id;
+check('threads only hang off answers', (await errorOf(as(cara, `select public.post_message('${gc}', 'reply', '[]', '${benChat}')`))) === 'bad_parent');
+check('quotes only point at chat messages', (await errorOf(as(cara, `select public.post_message('${gc}', 'quote', '[]', null, false, '${benAnswer2}')`))) === 'bad_quote');
+const tr = (await as(cara, `select public.post_message('${gc}', 'Agree', '[]', '${benAnswer2}') as id`))[0].id;
+check('thread replies show in the group chat by default', (await one(`select also_in_group from messages where id = '${tr}'`)).also_in_group === true);
+
 check('blocked people do not push you', Number((await one(`select count(*) as n from app.push_outbox where user_id = '${ben}' and event = 'reply'`)).n) === 1);
 await as(ben, `select public.unblock_user('${cara}')`);
 check('unblock removes the block', Number((await one(`select count(*) as n from user_blocks where blocker_id = '${ben}'`)).n) === 0);

@@ -72,7 +72,7 @@ export function useMessageActions({
           case 'thread':
             router.push({
               pathname: '/group/[id]/thread/[messageId]',
-              params: { id: groupId, messageId: message.id },
+              params: { id: groupId, messageId: message.parent_id ?? message.id },
             });
             return;
           case 'quote':

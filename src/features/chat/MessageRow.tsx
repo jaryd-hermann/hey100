@@ -27,6 +27,10 @@ export type MessageRowProps = {
   onPress?: (message: ChatMessage) => void;
   onPressAuthor?: (authorId: string) => void;
   onPressReplies?: (message: ChatMessage) => void;
+  /** Tap the quote to jump to the quoted message. */
+  onPressQuote?: (message: ChatMessage) => void;
+  /** Tap "replied in thread" to open the thread. */
+  onPressThread?: (message: ChatMessage) => void;
   onReact?: (message: ChatMessage, emoji: string) => void;
 };
 
@@ -40,6 +44,8 @@ export const MessageRow = memo(function MessageRow({
   onPress,
   onPressAuthor,
   onPressReplies,
+  onPressQuote,
+  onPressThread,
   onReact,
 }: MessageRowProps) {
   const band = useBandLabel(m.author?.band_id);
@@ -152,7 +158,11 @@ export const MessageRow = memo(function MessageRow({
             ) : (
               <>
                 {m.quoted ? (
-                  <View
+                  <Pressable
+                    disabled={!onPressQuote}
+                    onPress={() => onPressQuote?.(m)}
+                    accessibilityRole="button"
+                    accessibilityHint="Shows the original message"
                     style={{
                       borderLeftWidth: 3,
                       borderLeftColor: htg.verified,
@@ -166,7 +176,7 @@ export const MessageRow = memo(function MessageRow({
                     <Txt size={13} color={mine ? '#555' : '#C9CEC8'} numberOfLines={2}>
                       {m.quoted.deleted_at ? 'Message removed' : m.quoted.body}
                     </Txt>
-                  </View>
+                  </Pressable>
                 ) : null}
                 {m.media.length ? <MediaGrid media={m.media} /> : null}
                 {m.body ? (
@@ -181,15 +191,31 @@ export const MessageRow = memo(function MessageRow({
         </View>
 
         {m.answered_late || m.edited_at || (m.kind === 'thread_reply' && m.also_in_group) ? (
-          <Txt font="mono" size={10.5} color={MUTED}>
-            {[
-              m.kind === 'thread_reply' && m.also_in_group ? 'replied in thread' : null,
-              m.answered_late ? 'answered late' : null,
-              m.edited_at && !removed ? 'edited' : null,
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-          </Txt>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            {m.kind === 'thread_reply' && m.also_in_group ? (
+              <Txt
+                font="mono"
+                size={10.5}
+                weight={onPressThread ? 700 : 400}
+                color={onPressThread ? htg.yours : MUTED}
+                onPress={onPressThread ? () => onPressThread(m) : undefined}
+                suppressHighlighting
+                accessibilityRole={onPressThread ? 'link' : undefined}
+              >
+                {onPressThread ? 'replied in thread \u203a' : 'replied in thread'}
+              </Txt>
+            ) : null}
+            {m.answered_late || (m.edited_at && !removed) ? (
+              <Txt font="mono" size={10.5} color={MUTED}>
+                {[
+                  m.answered_late ? 'answered late' : null,
+                  m.edited_at && !removed ? 'edited' : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </Txt>
+            ) : null}
+          </View>
         ) : null}
 
         {reactions.length || (showReplies && m.reply_count > 0) ? (

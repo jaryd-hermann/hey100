@@ -250,12 +250,14 @@ async function hydrate(
   db: Db,
   rows: Row[],
   replyRows: { parent_id: string | null }[],
+  /** In the room, a thread reply quotes the answer it replies to. */
+  parentQuotes = false,
 ): Promise<ChatMessage[]> {
   if (!rows.length) return [];
   const ids = rows.map((r) => r.id);
-  const quotedIds = [
-    ...new Set(rows.map((r) => r.quoted_message_id).filter((v): v is string => !!v)),
-  ];
+  const quoteOf = (r: Row) =>
+    r.quoted_message_id ?? (parentQuotes && r.kind === 'thread_reply' ? r.parent_id : null);
+  const quotedIds = [...new Set(rows.map(quoteOf).filter((v): v is string => !!v))];
 
   const [quotedRes, mediaRes, reactionRes] = await Promise.all([
     quotedIds.length
@@ -332,7 +334,8 @@ async function hydrate(
   const quoted = new Map((quotedRes.data ?? []).map((q) => [q.id, q]));
 
   return rows.map((r) => {
-    const q = r.quoted_message_id ? quoted.get(r.quoted_message_id) : undefined;
+    const quotedId = quoteOf(r);
+    const q = quotedId ? quoted.get(quotedId) : undefined;
     return {
       ...r,
       author: r.author_id ? (byId.get(r.author_id) ?? null) : null,
@@ -378,7 +381,7 @@ export function useDayMessages(groupId: string, dayIds: string[]) {
           .is('deleted_at', null),
       ]);
       if (main.error) throw main.error;
-      return hydrate(db, (main.data ?? []) as Row[], replies.data ?? []);
+      return hydrate(db, (main.data ?? []) as Row[], replies.data ?? [], true);
     },
   });
 }

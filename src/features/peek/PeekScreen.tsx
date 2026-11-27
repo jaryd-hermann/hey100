@@ -246,6 +246,13 @@ export function PeekScreen({ state: s }: { state: GroupState }) {
                       params: { id: s.group_id, messageId: m.id },
                     })
                   }
+                  onPressThread={(m) =>
+                    m.parent_id &&
+                    router.push({
+                      pathname: '/group/[id]/thread/[messageId]',
+                      params: { id: s.group_id, messageId: m.parent_id },
+                    })
+                  }
                 />
               )
             }

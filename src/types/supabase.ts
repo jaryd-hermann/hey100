@@ -2626,6 +2626,7 @@ export type Database = {
       my_placement: { Args: never; Returns: Json }
       my_threads: { Args: never; Returns: Json }
       open_dm: { Args: { p_user: string }; Returns: string }
+      open_jaryd_dm: { Args: never; Returns: string }
       past_question_categories: { Args: never; Returns: Json }
       past_questions: {
         Args: {

@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
@@ -6,16 +7,28 @@ import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Txt } from '@/components/ui/Txt';
-import { useRefreshMe, type Me } from '@/features/account/useMe';
+import { useMe, useRefreshMe, type Me } from '@/features/account/useMe';
 import { usePlacement } from '@/features/onboarding/usePlacement';
 import { openLegal } from '@/lib/legal';
-import { getPlanPrices, purchasePlan, restorePurchases, syncPlan, type PaidPlan } from '@/lib/purchases';
+import {
+  getPlanPrices,
+  purchasePlan,
+  restorePurchases,
+  syncPlan,
+  type PaidPlan,
+} from '@/lib/purchases';
 import { getSupabase } from '@/lib/supabase';
 import { htg } from '@/theme/tokens';
 
 const CHECK = require('../assets/images/octagon-check.png');
 
-const PLANS: { id: PaidPlan; name: string; tagline: string; price: string; benefits: (band: string) => string[] }[] = [
+const PLANS: {
+  id: PaidPlan;
+  name: string;
+  tagline: string;
+  price: string;
+  benefits: (band: string) => string[];
+}[] = [
   {
     id: 'member',
     name: 'Member',
@@ -33,7 +46,12 @@ const PLANS: { id: PaidPlan; name: string; tagline: string; price: string; benef
     name: 'Pro',
     tagline: 'Peek 2 groups above',
     price: '$17.99',
-    benefits: () => ['Everything in Member', 'Peek 2 groups above you', '3 peeks a week', 'Unlimited TLDR asks'],
+    benefits: () => [
+      'Everything in Member',
+      'Peek 2 groups above you',
+      '3 peeks a week',
+      'Unlimited TLDR asks',
+    ],
   },
   {
     id: 'ultimate',
@@ -51,7 +69,8 @@ const PLANS: { id: PaidPlan; name: string; tagline: string; price: string; benef
 
 /** `profiles.plan` is set by sync-plan or, failing that, the webhook. Wait briefly for either. */
 async function waitForPlan(target?: PaidPlan): Promise<boolean> {
-  const done = (plan: string | null | undefined) => (target ? plan === target : !!plan && plan !== 'none');
+  const done = (plan: string | null | undefined) =>
+    target ? plan === target : !!plan && plan !== 'none';
   const synced = await syncPlan();
   if (done(synced)) return true;
   const db = getSupabase();
@@ -72,7 +91,17 @@ export default function Paywall() {
   const params = useLocalSearchParams<{ plan?: string; upgrade?: string }>();
   const upgrade = params.upgrade === '1';
   const placement = usePlacement({ place: false });
-  const [selected, setSelected] = useState<PaidPlan>(params.plan === 'ultimate' || params.plan === 'member' ? params.plan : 'pro');
+  const me = useMe();
+  const jaryd = useQuery({
+    queryKey: ['jaryd-dm'],
+    enabled: !upgrade,
+    queryFn: async () => (await getSupabase()!.rpc('open_jaryd_dm')).data ?? null,
+  });
+  const expiresAt = me.data?.profile.plan_expires_at;
+  const lapsed = !upgrade && !!expiresAt && new Date(expiresAt).getTime() < Date.now();
+  const [selected, setSelected] = useState<PaidPlan>(
+    params.plan === 'ultimate' || params.plan === 'member' ? params.plan : 'pro',
+  );
   const [prices, setPrices] = useState<Partial<Record<PaidPlan, string>>>({});
   const [pending, setPending] = useState<'buy' | 'restore' | null>(null);
 
@@ -87,7 +116,10 @@ export default function Paywall() {
       else router.replace('/(tabs)/chats');
       return;
     }
-    Alert.alert('Almost there', 'Your purchase went through. Access can take a minute to unlock; tap Restore if it does not.');
+    Alert.alert(
+      'Almost there',
+      'Your purchase went through. Access can take a minute to unlock; tap Restore if it does not.',
+    );
   };
 
   const buy = async () => {
@@ -102,7 +134,8 @@ export default function Paywall() {
     setPending('restore');
     const result = await restorePurchases();
     if ('message' in result) Alert.alert('Restore failed', result.message);
-    else if (!result.plan) Alert.alert('Nothing to restore', 'No active htg.chat subscription on this Apple ID.');
+    else if (!result.plan)
+      Alert.alert('Nothing to restore', 'No active htg.chat subscription on this Apple ID.');
     else await unlock();
     setPending(null);
   };
@@ -119,7 +152,48 @@ export default function Paywall() {
             <Ionicons name="close" size={26} color="#FFFFFF" />
           </Pressable>
         </View>
-      ) : null}
+      ) : (
+        // Without a plan, the Jaryd DM and Settings (delete account, legal) stay reachable (plan §11).
+        <View
+          style={{
+            flexDirection: 'row',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            paddingHorizontal: 20,
+          }}
+        >
+          {jaryd.data ? (
+            <Pressable
+              onPress={() => router.push({ pathname: '/dm/[id]', params: { id: jaryd.data! } })}
+              hitSlop={8}
+              accessibilityRole="button"
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 6,
+                paddingVertical: 6,
+                paddingHorizontal: 12,
+                borderRadius: 16,
+                backgroundColor: htg.idle,
+              }}
+            >
+              <Ionicons name="chatbubble-ellipses-outline" size={16} color="#FFFFFF" />
+              <Txt size={13.5} weight={600} color="#FFFFFF">
+                Message Jaryd
+              </Txt>
+            </Pressable>
+          ) : (
+            <View />
+          )}
+          <Pressable
+            onPress={() => router.push('/settings')}
+            hitSlop={10}
+            accessibilityLabel="Settings"
+          >
+            <Ionicons name="settings-outline" size={24} color="#FFFFFF" />
+          </Pressable>
+        </View>
+      )}
 
       <ScrollView contentContainerStyle={{ padding: 20, paddingTop: upgrade ? 8 : 20, gap: 18 }}>
         <Txt font="mono" size={28} weight={500} color="#FFFFFF" tracking={-1.2} lh={1.15}>
@@ -130,7 +204,7 @@ export default function Paywall() {
         </Txt>
 
         <Txt size={22} weight={600} color="#C9CEC8" lh={1.25} style={{ marginTop: -4 }}>
-          Join the group chat
+          {lapsed ? 'Your subscription ended. Pick a plan to get back in.' : 'Join the group chat'}
         </Txt>
 
         <View style={{ gap: 10 }}>
@@ -166,7 +240,12 @@ export default function Paywall() {
                     {item.tagline}
                   </Txt>
                 </View>
-                <Txt font="mono" size={16} weight={700} color={active ? htg.verifiedInk : '#FFFFFF'}>
+                <Txt
+                  font="mono"
+                  size={16}
+                  weight={700}
+                  color={active ? htg.verifiedInk : '#FFFFFF'}
+                >
                   {prices[item.id] ?? item.price}
                   <Txt size={13} color={active ? htg.verifiedInk : 'rgba(255,255,255,0.6)'}>
                     /mo
@@ -208,19 +287,32 @@ export default function Paywall() {
           </Txt>
         </Pressable>
         <Txt size={11.5} lh={1.4} color="rgba(255,255,255,0.55)" center>
-          {plan.name} is {prices[plan.id] ?? plan.price} a month, renewing automatically until you cancel in your App Store settings.
+          {plan.name} is {prices[plan.id] ?? plan.price} a month, renewing automatically until you
+          cancel in your App Store settings.
         </Txt>
         <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 18 }}>
           <FooterLink label="Terms" onPress={() => openLegal('terms')} />
           <FooterLink label="Privacy" onPress={() => openLegal('privacy')} />
-          <FooterLink label={pending === 'restore' ? 'Restoring…' : 'Restore'} onPress={() => void restore()} disabled={pending !== null} />
+          <FooterLink
+            label={pending === 'restore' ? 'Restoring…' : 'Restore'}
+            onPress={() => void restore()}
+            disabled={pending !== null}
+          />
         </View>
       </View>
     </View>
   );
 }
 
-function FooterLink({ label, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) {
+function FooterLink({
+  label,
+  onPress,
+  disabled,
+}: {
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+}) {
   return (
     <Txt
       size={13}

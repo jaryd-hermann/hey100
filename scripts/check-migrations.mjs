@@ -728,6 +728,16 @@ const reverified = (await asService(`select public.admin_record_revenue('${rr}',
 check('reconnecting at a higher band moves the group too', reverified.band_id === 'b10_25k' && (await rrGroup()).band_id === 'b10_25k'
   && (await as(rr, `select public.my_band_change() as c`))[0].c.direction === 'up');
 
+// Plan none keeps only the Jaryd DM.
+await db.exec(`update profiles set plan = 'none' where id = '${ben}'`);
+check('a lapsed founder cannot send in a member DM', (await errorOf(as(ben, `select public.send_dm('${dm}', 'Still here?')`))) === 'plan_required');
+check('a lapsed founder cannot open a member DM', (await errorOf(as(ben, `select public.open_dm('${cara}')`))) === 'cannot_dm');
+const benOfficial = (await one(`select id from dm_threads where is_official and '${ben}' in (user_a, user_b)`)).id;
+check('a lapsed founder can still message Jaryd', !(await errorOf(as(ben, `select public.send_dm('${benOfficial}', 'My card expired, help?')`))));
+check('open_jaryd_dm returns the existing Jaryd thread', (await as(ben, `select public.open_jaryd_dm() as t`))[0].t === benOfficial);
+check('paying members can still write to a lapsed founder', !(await errorOf(as(cara, `select public.send_dm('${dm}', 'Hope you are back soon')`))));
+await db.exec(`update profiles set plan = 'member' where id = '${ben}'`);
+
 if (failures) {
   console.error(`\n${failures} check(s) failed`);
   process.exit(1);

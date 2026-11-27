@@ -49,10 +49,14 @@ async function pickImages(room: number): Promise<Attachment[]> {
   const out: Attachment[] = [];
   for (const asset of result.assets.slice(0, room)) {
     const wide = (asset.width ?? 0) >= (asset.height ?? 0);
-    const resized = await ImageManipulator.manipulateAsync(asset.uri, [{ resize: wide ? { width: 1600 } : { height: 1600 } }], {
-      compress: 0.8,
-      format: ImageManipulator.SaveFormat.JPEG,
-    });
+    const resized = await ImageManipulator.manipulateAsync(
+      asset.uri,
+      [{ resize: wide ? { width: 1600 } : { height: 1600 } }],
+      {
+        compress: 0.8,
+        format: ImageManipulator.SaveFormat.JPEG,
+      },
+    );
     out.push({ uri: resized.uri, width: resized.width, height: resized.height });
   }
   return out;
@@ -66,6 +70,7 @@ export function Composer({ mode, context, onSend, onIdea, panel, footer }: Compo
   const [alsoInGroup, setAlsoInGroup] = useState(true);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
   const answering = mode === 'answer';
   const dictation = useDictation(text, setText);
   const ready = (text.trim().length > 0 || files.length > 0) && !sending && !dictation.listening;
@@ -85,13 +90,17 @@ export function Composer({ mode, context, onSend, onIdea, panel, footer }: Compo
     }
     setSending(true);
     setError(null);
+    setFailed(false);
     try {
       await onSend(text.trim(), files, { alsoInGroup });
       setText('');
       setFiles([]);
       setAlsoInGroup(true);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not send.');
+      const message = e instanceof Error ? e.message : '';
+      const offline = !message || /network|fetch|timed? ?out|offline|abort/i.test(message);
+      setError(offline ? 'Not sent. Check your connection.' : message);
+      setFailed(true);
     } finally {
       setSending(false);
     }
@@ -113,7 +122,14 @@ export function Composer({ mode, context, onSend, onIdea, panel, footer }: Compo
     >
       {panel ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 4 }}>
-          <Txt font="mono" size={11} weight={700} color={htg.yours} tracking={1} style={{ flex: 1 }}>
+          <Txt
+            font="mono"
+            size={11}
+            weight={700}
+            color={htg.yours}
+            tracking={1}
+            style={{ flex: 1 }}
+          >
             YOUR ANSWER
           </Txt>
           <Pressable onPress={panel.onClose} hitSlop={10} accessibilityLabel="Close">
@@ -122,8 +138,18 @@ export function Composer({ mode, context, onSend, onIdea, panel, footer }: Compo
         </View>
       ) : null}
       {context ? (
-        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingHorizontal: 4 }}>
-          <View style={{ flex: 1, borderLeftWidth: 3, borderLeftColor: htg.verified, paddingLeft: 8, gap: 2 }}>
+        <View
+          style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingHorizontal: 4 }}
+        >
+          <View
+            style={{
+              flex: 1,
+              borderLeftWidth: 3,
+              borderLeftColor: htg.verified,
+              paddingLeft: 8,
+              gap: 2,
+            }}
+          >
             <Txt font="mono" size={10.5} weight={700} color={htg.yours} tracking={1}>
               {context.label}
             </Txt>
@@ -143,12 +169,19 @@ export function Composer({ mode, context, onSend, onIdea, panel, footer }: Compo
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4 }}>
           <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: '#FF3B30' }} />
           <Txt font="mono" size={11} weight={700} color="#FFFFFF" tracking={1} style={{ flex: 1 }}>
-            TRANSCRIBING · {Math.floor(dictation.seconds / 60)}:{String(dictation.seconds % 60).padStart(2, '0')}
+            TRANSCRIBING · {Math.floor(dictation.seconds / 60)}:
+            {String(dictation.seconds % 60).padStart(2, '0')}
           </Txt>
           <Pressable
             onPress={dictation.stop}
             accessibilityRole="button"
-            style={{ paddingHorizontal: 12, height: 28, borderRadius: 14, backgroundColor: '#FFFFFF', justifyContent: 'center' }}
+            style={{
+              paddingHorizontal: 12,
+              height: 28,
+              borderRadius: 14,
+              backgroundColor: '#FFFFFF',
+              justifyContent: 'center',
+            }}
           >
             <Txt size={13} weight={700} color="#111">
               Stop
@@ -161,11 +194,24 @@ export function Composer({ mode, context, onSend, onIdea, panel, footer }: Compo
         <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 4 }}>
           {files.map((file, i) => (
             <View key={file.uri}>
-              <Image source={{ uri: file.uri }} style={{ width: 58, height: 58, borderRadius: 10 }} />
+              <Image
+                source={{ uri: file.uri }}
+                style={{ width: 58, height: 58, borderRadius: 10 }}
+              />
               <Pressable
                 onPress={() => setFiles((prev) => prev.filter((_, j) => j !== i))}
                 accessibilityLabel="Remove image"
-                style={{ position: 'absolute', top: -6, right: -6, width: 20, height: 20, borderRadius: 10, backgroundColor: '#000', alignItems: 'center', justifyContent: 'center' }}
+                style={{
+                  position: 'absolute',
+                  top: -6,
+                  right: -6,
+                  width: 20,
+                  height: 20,
+                  borderRadius: 10,
+                  backgroundColor: '#000',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
               >
                 <Ionicons name="close" size={12} color="#fff" />
               </Pressable>
@@ -179,7 +225,14 @@ export function Composer({ mode, context, onSend, onIdea, panel, footer }: Compo
           <Pressable
             onPress={onIdea}
             accessibilityLabel="Ask the group tomorrow"
-            style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: htg.yours, alignItems: 'center', justifyContent: 'center' }}
+            style={{
+              width: 38,
+              height: 38,
+              borderRadius: 19,
+              backgroundColor: htg.yours,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
           >
             <Ionicons name="bulb" size={18} color={htg.yoursInk} />
           </Pressable>
@@ -187,7 +240,14 @@ export function Composer({ mode, context, onSend, onIdea, panel, footer }: Compo
         <Pressable
           onPress={() => void attach()}
           accessibilityLabel="Add photos"
-          style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: '#232825', alignItems: 'center', justifyContent: 'center' }}
+          style={{
+            width: 38,
+            height: 38,
+            borderRadius: 19,
+            backgroundColor: '#232825',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
         >
           <Ionicons name="add" size={22} color="#FFFFFF" />
         </Pressable>
@@ -198,7 +258,11 @@ export function Composer({ mode, context, onSend, onIdea, panel, footer }: Compo
             borderRadius: 19,
             backgroundColor: '#171A18',
             borderWidth: answering ? 1.5 : 1,
-            borderColor: dictation.listening ? '#FF3B30' : answering ? htg.yours : 'rgba(232,236,231,0.11)',
+            borderColor: dictation.listening
+              ? '#FF3B30'
+              : answering
+                ? htg.yours
+                : 'rgba(232,236,231,0.11)',
             paddingLeft: 14,
             paddingRight: dictation.available ? 4 : 14,
             flexDirection: 'row',
@@ -217,7 +281,13 @@ export function Composer({ mode, context, onSend, onIdea, panel, footer }: Compo
             multiline
             autoFocus={!!panel}
             maxLength={4000}
-            style={{ flex: 1, color: '#FFFFFF', fontSize: 15.5, paddingVertical: 9, maxHeight: answering ? 180 : 120 }}
+            style={{
+              flex: 1,
+              color: '#FFFFFF',
+              fontSize: 15.5,
+              paddingVertical: 9,
+              maxHeight: answering ? 180 : 120,
+            }}
           />
           {dictation.available && !dictation.listening ? (
             <Pressable
@@ -241,7 +311,11 @@ export function Composer({ mode, context, onSend, onIdea, panel, footer }: Compo
           {sending ? (
             <ActivityIndicator color="#FFFFFF" />
           ) : (
-            <Glyph source={ready ? glyphs.sendSolid : glyphs.send} size={36} color={ready ? '#FFFFFF' : '#5E655F'} />
+            <Glyph
+              source={ready ? glyphs.sendSolid : glyphs.send}
+              size={36}
+              color={ready ? '#FFFFFF' : '#5E655F'}
+            />
           )}
         </Pressable>
       </View>
@@ -253,7 +327,11 @@ export function Composer({ mode, context, onSend, onIdea, panel, footer }: Compo
           accessibilityState={{ checked: alsoInGroup }}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4 }}
         >
-          <Ionicons name={alsoInGroup ? 'checkbox' : 'square-outline'} size={18} color={alsoInGroup ? htg.yours : '#8E968F'} />
+          <Ionicons
+            name={alsoInGroup ? 'checkbox' : 'square-outline'}
+            size={18}
+            color={alsoInGroup ? htg.yours : '#8E968F'}
+          />
           <Txt size={13} color="#C9CEC8">
             Also send to group
           </Txt>
@@ -261,7 +339,12 @@ export function Composer({ mode, context, onSend, onIdea, panel, footer }: Compo
       ) : null}
 
       {footer ? (
-        <Pressable onPress={footer.onPress} hitSlop={6} accessibilityRole="button" style={{ alignSelf: 'center', paddingVertical: 2 }}>
+        <Pressable
+          onPress={footer.onPress}
+          hitSlop={6}
+          accessibilityRole="button"
+          style={{ alignSelf: 'center', paddingVertical: 2 }}
+        >
           <Txt size={13} weight={600} color={htg.yours}>
             {footer.label}
           </Txt>
@@ -269,9 +352,23 @@ export function Composer({ mode, context, onSend, onIdea, panel, footer }: Compo
       ) : null}
 
       {error || dictation.error ? (
-        <Txt size={13} color="#FF6B61" style={{ paddingHorizontal: 4 }}>
-          {error ?? dictation.error}
-        </Txt>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 4 }}>
+          <Txt size={13} color="#FF6B61" style={{ flex: 1 }}>
+            {error ?? dictation.error}
+          </Txt>
+          {failed && error ? (
+            <Txt
+              size={13}
+              weight={700}
+              color={htg.yours}
+              accessibilityRole="button"
+              onPress={() => void send()}
+              suppressHighlighting
+            >
+              Retry
+            </Txt>
+          ) : null}
+        </View>
       ) : null}
     </View>
   );

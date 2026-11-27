@@ -123,7 +123,7 @@ export function Composer({ mode, context, onSend, onIdea, panel, footer }: Compo
       ) : null}
       {context ? (
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingHorizontal: 4 }}>
-          <View style={{ flex: 1, borderLeftWidth: 3, borderLeftColor: htg.yours, paddingLeft: 8, gap: 2 }}>
+          <View style={{ flex: 1, borderLeftWidth: 3, borderLeftColor: htg.verified, paddingLeft: 8, gap: 2 }}>
             <Txt font="mono" size={10.5} weight={700} color={htg.yours} tracking={1}>
               {context.label}
             </Txt>
@@ -227,7 +227,7 @@ export function Composer({ mode, context, onSend, onIdea, panel, footer }: Compo
               hitSlop={6}
               style={{ width: 32, height: 36, alignItems: 'center', justifyContent: 'center' }}
             >
-              <Ionicons name="mic" size={19} color="#FFFFFF" />
+              <Glyph source={glyphs.podcast} size={20} color="#FFFFFF" />
             </Pressable>
           ) : null}
         </View>

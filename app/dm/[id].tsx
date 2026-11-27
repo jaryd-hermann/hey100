@@ -341,7 +341,7 @@ function Bubble({
               </View>
             ) : null}
             {m.quote_snapshot ? (
-              <View style={{ borderLeftWidth: 3, borderLeftColor: htg.yours, paddingLeft: 8, gap: 2 }}>
+              <View style={{ borderLeftWidth: 3, borderLeftColor: htg.verified, paddingLeft: 8, gap: 2 }}>
                 <Txt font="mono" size={10} weight={700} color={mine ? '#555' : '#C9CEC8'}>
                   {m.quote_snapshot.author_name ?? 'Member'} · {m.quote_snapshot.group_label}
                 </Txt>

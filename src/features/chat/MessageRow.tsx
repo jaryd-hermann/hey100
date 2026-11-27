@@ -3,13 +3,14 @@ import { Image } from 'expo-image';
 import React, { memo } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { Glyph, glyphs } from '@/components/brand/Glyph';
 import { Avatar } from '@/components/ui/Avatar';
 import { Txt } from '@/components/ui/Txt';
 import { useBandLabel } from '@/features/onboarding/useReference';
 import { formatMrr } from '@/features/revenue/api';
 import { htg } from '@/theme/tokens';
 
-import type { ChatMessage } from './api';
+import { useMyBookmarks, type ChatMessage } from './api';
 
 const MUTED = '#8E968F';
 
@@ -41,6 +42,7 @@ export const MessageRow = memo(function MessageRow({
   onReact,
 }: MessageRowProps) {
   const band = useBandLabel(m.author?.band_id);
+  const bookmarked = !!useMyBookmarks().data?.has(m.id);
   const removed = !!m.deleted_at;
   const reactions = Object.entries(m.reactions);
 
@@ -109,56 +111,72 @@ export const MessageRow = memo(function MessageRow({
           </Pressable>
         ) : null}
 
-        <Pressable
-          onLongPress={() => !removed && onLongPress?.(m)}
-          onPress={onPress && !removed ? () => onPress(m) : undefined}
-          delayLongPress={280}
+        <View
           style={{
-            maxWidth: mine ? '82%' : '100%',
-            backgroundColor: removed
-              ? 'transparent'
-              : mine
-                ? htg.mineBubble
-                : highlighted
-                  ? '#2E332F'
-                  : htg.otherBubble,
-            borderRadius: 18,
-            borderTopLeftRadius: mine ? 18 : 6,
-            borderBottomRightRadius: mine ? 6 : 18,
-            paddingHorizontal: removed ? 0 : 14,
-            paddingVertical: removed ? 0 : 10,
-            gap: 8,
-            borderWidth: highlighted ? 1.5 : 0,
-            borderColor: htg.yours,
+            alignSelf: 'stretch',
+            flexDirection: mine ? 'row-reverse' : 'row',
+            alignItems: 'center',
+            gap: 6,
           }}
         >
-          {removed ? (
-            <Txt size={14} color={MUTED} style={{ fontStyle: 'italic' }}>
-              {m.kind === 'answer' ? 'Answer removed by author' : 'Message removed'}
-            </Txt>
-          ) : (
-            <>
-              {m.quoted ? (
-                <View
-                  style={{ borderLeftWidth: 3, borderLeftColor: htg.yours, paddingLeft: 8, gap: 2 }}
-                >
-                  <Txt size={12} weight={700} color={mine ? '#555' : '#C9CEC8'}>
-                    {m.quoted.author_name ?? 'Member'}
+          <Pressable
+            onLongPress={() => !removed && onLongPress?.(m)}
+            onPress={onPress && !removed ? () => onPress(m) : undefined}
+            delayLongPress={280}
+            style={{
+              maxWidth: mine ? '82%' : bookmarked ? '90%' : '100%',
+              flexShrink: 1,
+              backgroundColor: removed
+                ? 'transparent'
+                : mine
+                  ? htg.mineBubble
+                  : highlighted
+                    ? '#2E332F'
+                    : htg.otherBubble,
+              borderRadius: 18,
+              borderTopLeftRadius: mine ? 18 : 6,
+              borderBottomRightRadius: mine ? 6 : 18,
+              paddingHorizontal: removed ? 0 : 14,
+              paddingVertical: removed ? 0 : 10,
+              gap: 8,
+              borderWidth: highlighted ? 1.5 : 0,
+              borderColor: htg.yours,
+            }}
+          >
+            {removed ? (
+              <Txt size={14} color={MUTED} style={{ fontStyle: 'italic' }}>
+                {m.kind === 'answer' ? 'Answer removed by author' : 'Message removed'}
+              </Txt>
+            ) : (
+              <>
+                {m.quoted ? (
+                  <View
+                    style={{
+                      borderLeftWidth: 3,
+                      borderLeftColor: htg.verified,
+                      paddingLeft: 8,
+                      gap: 2,
+                    }}
+                  >
+                    <Txt size={12} weight={700} color={mine ? '#555' : '#C9CEC8'}>
+                      {m.quoted.author_name ?? 'Member'}
+                    </Txt>
+                    <Txt size={13} color={mine ? '#555' : '#C9CEC8'} numberOfLines={2}>
+                      {m.quoted.deleted_at ? 'Message removed' : m.quoted.body}
+                    </Txt>
+                  </View>
+                ) : null}
+                {m.media.length ? <MediaGrid media={m.media} /> : null}
+                {m.body ? (
+                  <Txt size={15.5} lh={1.4} color={mine ? htg.mineInk : '#FFFFFF'} selectable>
+                    {m.body}
                   </Txt>
-                  <Txt size={13} color={mine ? '#555' : '#C9CEC8'} numberOfLines={2}>
-                    {m.quoted.deleted_at ? 'Message removed' : m.quoted.body}
-                  </Txt>
-                </View>
-              ) : null}
-              {m.media.length ? <MediaGrid media={m.media} /> : null}
-              {m.body ? (
-                <Txt size={15.5} lh={1.4} color={mine ? htg.mineInk : '#FFFFFF'} selectable>
-                  {m.body}
-                </Txt>
-              ) : null}
-            </>
-          )}
-        </Pressable>
+                ) : null}
+              </>
+            )}
+          </Pressable>
+          {bookmarked && !removed ? <Glyph source={glyphs.save} size={14} color={MUTED} /> : null}
+        </View>
 
         {m.answered_late || m.edited_at || (m.kind === 'thread_reply' && m.also_in_group) ? (
           <Txt font="mono" size={10.5} color={MUTED}>

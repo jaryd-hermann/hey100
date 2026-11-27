@@ -525,7 +525,7 @@ Each phase ends with typecheck green, the phase's checks in §15 passing, and a 
 - [x] Commit outstanding Hey100 work on `main` (3f6689a); all htg work happens on branch `v2-htg-chat`.
 - [x] Create App Store products + RevenueCat entitlements/offering (§10) — Jaryd.
 - [ ] Env: `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `CRON_SECRET`, `SUPABASE_SERVICE_ROLE_KEY` on Vercel; RevenueCat keys; OneSignal unchanged.
-- [ ] Enable `vector` and confirm `pg_cron`, `pg_net` on the Supabase project.
+- [ ] Enable `vector` and confirm `pg_cron`, `pg_net` on the Supabase project. (2026-11-27: `vector` is on, since the embedding tables migrated. `pg_cron` is no longer needed: question agent, report alerts, TLDR, splits and revenue re-check all run on Vercel Cron. Still confirm `pg_net` and that `app.push_config.function_url` / `drain_secret` are set, or pushes queue but never send.)
 
 ### Phase 1 — Teardown, schema, shell (2–3 days)
 - [x] Delete per §13; move reusable chat + connect code.

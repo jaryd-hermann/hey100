@@ -2438,6 +2438,7 @@ export type Database = {
       }
       admin_agent_context: { Args: { p_group: string }; Returns: Json }
       admin_agent_groups: { Args: never; Returns: string[] }
+      admin_apply_split: { Args: { p_proposal: string }; Returns: Json }
       admin_ban_user: {
         Args: { p_note?: string; p_report?: string; p_user: string }
         Returns: undefined
@@ -2506,6 +2507,7 @@ export type Database = {
         Args: { p_note?: string; p_user: string }
         Returns: undefined
       }
+      admin_run_splits: { Args: never; Returns: number }
       admin_save_oauth_state: {
         Args: { p_provider: string; p_state: string; p_user: string }
         Returns: undefined

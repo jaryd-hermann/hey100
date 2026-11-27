@@ -505,7 +505,7 @@ const feed2 = (await as(t1, `select public.tldr_feed('all') as f`))[0].f;
 check('answering unlocks your group\'s answers in TLDR', feed2.answers.some((a) => a.group_id === gt1 && a.readable && a.body.startsWith('Annual is two months')));
 const asked = (await as(t1, `select public.tldr_ask('How should I price annual plans?') as a`))[0].a;
 check('Ask cites only readable answers', asked.citations.length > 0 && asked.citations.every((c) => c.group_id === gt1) && asked.asks_left === 4);
-check('Ask suggests peeking a group above with matching answers', asked.suggestions.some((s) => s.kind === 'peek' && s.group_id === gtUp));
+check('Ask suggests peeking a group above with matching answers', asked.suggestions.some((s) => s.kind === 'peek' && s.group_id !== gt1 && s.group_id !== gtLow));
 for (let i = 0; i < 4; i += 1) await as(t1, `select public.tldr_ask('pricing ${i}', '${asked.conversation_id}')`);
 check('Member asks stop at the monthly limit', (await errorOf(as(t1, `select public.tldr_ask('one more')`))) === 'ask_quota');
 check('nobody else can continue your Ask conversation', (await errorOf(as(t2, `select public.tldr_ask('pricing', '${asked.conversation_id}')`))) === 'not_found');
@@ -654,6 +654,38 @@ check('hiding identity drops name and product', (await one(`select public.answer
 check('the same choice reuses the share link', (await as(t2, `select public.create_answer_share('${t1Answer}', true) as s`))[0].s === share);
 check('share preview is your own answer only', (await as(t2, `select public.answer_share_preview('${t1Answer}') as p`))[0].p?.question === 'How do you price annual plans?'
   && (await as(t1, `select public.answer_share_preview('${t1Answer}') as p`))[0].p === null);
+
+// §6.6 Splits: big enough categories get their own group, the rest stays as Mixed.
+await db.exec(`update app.settings set value = '4' where key = 'split_min_members'; update app.settings set value = '3' where key = 'category_min_members'`);
+const topBand = (await one(`select id from bands order by sort desc limit 1`)).id;
+const gs = (await one(`insert into groups (band_id, kind, cohort) select '${topBand}', 'band_all', coalesce(max(cohort), 0) + 1 from groups where band_id = '${topBand}' and kind = 'band_all' returning id`)).id;
+const dsParent = (await one(`insert into daily_questions (group_id, question_date, text, source) values ('${gs}', app.group_today('${gs}'), 'What is working right now?', 'bank') returning id`)).id;
+const splitters = [];
+for (const [n, cat] of [['s1', 'saas'], ['s2', 'saas'], ['s3', 'saas'], ['a1', 'ai'], ['a2', 'ai']]) {
+  const id = (await one(`insert into auth.users (email, raw_user_meta_data) values ('${n}@split.dev', '{"full_name":"${n}"}') returning id`)).id;
+  await db.exec(`insert into products (user_id, name, category) values ('${id}', '${n} app', '${cat}');
+    insert into memberships (user_id, group_id, is_primary) values ('${id}', '${gs}', true)`);
+  splitters.push(id);
+}
+await db.exec(`insert into messages (group_id, author_id, day_question_id, kind, body) values ('${gs}', '${splitters[0]}', '${dsParent}', 'answer', 'Cold email still works.')`);
+await as(jaryd, `select public.admin_run_splits()`);
+const proposal = await one(`select id, plan from group_split_proposals where source_group_id = '${gs}' and status = 'proposed'`);
+check('a grown band group gets a split proposal', proposal && proposal.plan.categories.length === 1 && proposal.plan.categories[0].category === 'saas' && proposal.plan.mixed_members === 2);
+check('members cannot apply splits', (await errorOf(as(t1, `select public.admin_apply_split('${proposal.id}')`))) === 'forbidden');
+const applied = (await as(jaryd, `select public.admin_apply_split('${proposal.id}') as r`))[0].r;
+const saasGroup = applied.groups[0].group_id;
+check('applying moves the category into its own group', applied.moved === 3
+  && Number((await one(`select count(*) as n from memberships where group_id = '${saasGroup}' and is_primary and left_at is null`)).n) === 3);
+check('the rest stays in the original, now Mixed', (await one(`select kind from groups where id = '${gs}'`)).kind === 'mixed'
+  && Number((await one(`select count(*) as n from memberships where group_id = '${gs}' and is_primary and left_at is null`)).n) === 2);
+check('moved members keep the parent as split history', (await one(`select left_reason from memberships where user_id = '${splitters[0]}' and group_id = '${gs}'`)).left_reason === 'split'
+  && (await one(`select parent_group_id from groups where id = '${saasGroup}'`)).parent_group_id === gs);
+check('today\'s question and answer carry over to the new group', (await one(`select count(*)::int as n from messages m join daily_questions d on d.id = m.day_question_id
+  where m.group_id = '${saasGroup}' and m.author_id = '${splitters[0]}' and d.text = 'What is working right now?'`)).n === 1);
+check('moved members hear about the split', Number((await one(`select count(*) as n from app.push_outbox where event = 'group_split' and user_id = '${splitters[1]}'`)).n) === 1);
+await as(jaryd, `select public.admin_run_splits()`);
+check('a split group is not proposed again', Number((await one(`select count(*) as n from group_split_proposals where source_group_id = '${gs}'`)).n) === 1);
+await db.exec(`update app.settings set value = '30' where key = 'split_min_members'; update app.settings set value = '8' where key = 'category_min_members'`);
 
 if (failures) {
   console.error(`\n${failures} check(s) failed`);

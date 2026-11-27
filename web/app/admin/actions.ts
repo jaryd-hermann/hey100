@@ -39,48 +39,85 @@ export async function signOut() {
 
 export async function resolveReport(form: FormData) {
   await run(form, () =>
-    adminRpc('admin_resolve_report', { p_report: text(form, 'report'), p_action: text(form, 'action'), p_note: text(form, 'note') }),
+    adminRpc('admin_resolve_report', {
+      p_report: text(form, 'report'),
+      p_action: text(form, 'action'),
+      p_note: text(form, 'note'),
+    }),
   );
 }
 
 export async function setHidden(form: FormData) {
   await run(form, () =>
-    adminRpc('admin_set_hidden', { p_type: text(form, 'type'), p_id: text(form, 'id'), p_hidden: text(form, 'hidden') === 'true', p_note: text(form, 'note') }),
+    adminRpc('admin_set_hidden', {
+      p_type: text(form, 'type'),
+      p_id: text(form, 'id'),
+      p_hidden: text(form, 'hidden') === 'true',
+      p_note: text(form, 'note'),
+    }),
   );
 }
 
 export async function banUser(form: FormData) {
-  await run(form, () => adminRpc('admin_ban_user', { p_user: text(form, 'user'), p_note: text(form, 'note') }));
+  await run(form, () =>
+    adminRpc('admin_ban_user', { p_user: text(form, 'user'), p_note: text(form, 'note') }),
+  );
 }
 
 export async function unbanUser(form: FormData) {
-  await run(form, () => adminRpc('admin_unban_user', { p_user: text(form, 'user'), p_note: text(form, 'note') }));
+  await run(form, () =>
+    adminRpc('admin_unban_user', { p_user: text(form, 'user'), p_note: text(form, 'note') }),
+  );
 }
 
 export async function removeFromGroup(form: FormData) {
   await run(form, () =>
-    adminRpc('admin_remove_from_group', { p_user: text(form, 'user'), p_group: text(form, 'group'), p_note: text(form, 'note') }),
+    adminRpc('admin_remove_from_group', {
+      p_user: text(form, 'user'),
+      p_group: text(form, 'group'),
+      p_note: text(form, 'note'),
+    }),
   );
 }
 
 export async function reverifyRevenue(form: FormData) {
-  await run(form, () => adminRpc('admin_reverify_revenue', { p_user: text(form, 'user'), p_note: text(form, 'note') }));
+  await run(form, () =>
+    adminRpc('admin_reverify_revenue', { p_user: text(form, 'user'), p_note: text(form, 'note') }),
+  );
 }
 
 export async function updateCandidate(form: FormData) {
   await run(form, () =>
-    adminRpc('admin_update_candidate', { p_candidate: text(form, 'candidate'), p_action: text(form, 'action'), p_text: text(form, 'text') }),
+    adminRpc('admin_update_candidate', {
+      p_candidate: text(form, 'candidate'),
+      p_action: text(form, 'action'),
+      p_text: text(form, 'text'),
+    }),
   );
 }
 
 export async function addCandidate(form: FormData) {
   await run(form, () =>
-    adminRpc('admin_add_candidate', { p_group: text(form, 'group'), p_text: text(form, 'text'), p_pin: form.get('pin') === 'on' }),
+    adminRpc('admin_add_candidate', {
+      p_group: text(form, 'group'),
+      p_text: text(form, 'text'),
+      p_pin: form.get('pin') === 'on',
+    }),
   );
 }
 
 export async function editQuestion(form: FormData) {
-  await run(form, () => adminRpc('admin_edit_question', { p_day: text(form, 'day'), p_text: text(form, 'text') }));
+  await run(form, () =>
+    adminRpc('admin_edit_question', { p_day: text(form, 'day'), p_text: text(form, 'text') }),
+  );
+}
+
+export async function applySplit(form: FormData) {
+  await run(form, () => adminRpc('admin_apply_split', { p_proposal: text(form, 'proposal') }));
+}
+
+export async function runSplits(form: FormData) {
+  await run(form, () => adminRpc('admin_run_splits', {}));
 }
 
 export async function dismissSplit(form: FormData) {

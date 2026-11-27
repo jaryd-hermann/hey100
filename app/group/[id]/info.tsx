@@ -1,4 +1,4 @@
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
@@ -8,6 +8,7 @@ import { Glyph, glyphs } from '@/components/brand/Glyph';
 import { useToast } from '@/components/ui/Toast';
 import { Txt } from '@/components/ui/Txt';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { getSupabase } from '@/lib/supabase';
 import { groupKey, setEavesdrop, setMuted, useGroupDays, useGroupState } from '@/features/chat/api';
 import { EAVESDROPS_KEY } from '@/features/peek/useEavesdrops';
 import { MemberRow, useMembers } from '@/features/chat/members';
@@ -56,6 +57,18 @@ export default function GroupInfo() {
       queryClient.invalidateQueries({ queryKey: MY_GROUPS_KEY }),
       queryClient.invalidateQueries({ queryKey: ['group', 'mine'] }),
     ]);
+
+  const parent = useQuery({
+    queryKey: ['group-parent', groupId],
+    queryFn: async () => {
+      const { data } = await getSupabase()!
+        .from('groups')
+        .select('parent_group_id')
+        .eq('id', groupId)
+        .maybeSingle();
+      return data?.parent_group_id ?? null;
+    },
+  });
 
   const stopEavesdrop = () =>
     void setEavesdrop(groupId, false)
@@ -273,6 +286,19 @@ export default function GroupInfo() {
                 </View>
               ))}
             </View>
+            {parent.data && s?.is_member ? (
+              <Txt
+                size={13}
+                weight={600}
+                color={htg.yours}
+                onPress={() =>
+                  leaveTo({ pathname: '/group/[id]/questions', params: { id: parent.data! } })
+                }
+                suppressHighlighting
+              >
+                Earlier, before the split ›
+              </Txt>
+            ) : null}
           </>
         ) : null}
 

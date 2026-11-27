@@ -1,6 +1,6 @@
 import { adminRpc } from '@/lib/supabaseServer';
 
-import { dismissSplit } from '../actions';
+import { applySplit, dismissSplit, runSplits } from '../actions';
 import { ago, Back, bandLabel, Flash } from '../ui';
 
 type Groups = {
@@ -18,11 +18,21 @@ type Groups = {
     today: string | null;
     category_mix: Record<string, number>;
   }[];
-  proposals: { id: string; band_id: string; source_label: string; plan: unknown; created_at: string }[];
+  proposals: {
+    id: string;
+    band_id: string;
+    source_label: string;
+    plan: unknown;
+    created_at: string;
+  }[];
   settings: Record<string, unknown>;
 };
 
-export default async function GroupsPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+export default async function GroupsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
   const sp = await searchParams;
   const data = await adminRpc<Groups>('admin_groups');
 
@@ -35,6 +45,11 @@ export default async function GroupsPage({ searchParams }: { searchParams: Promi
           .map(([k, v]) => `${k}=${JSON.stringify(v)}`)
           .join(' · ')}
       </p>
+
+      <form action={runSplits}>
+        <Back to="/admin/groups" />
+        <button className="adm-btn adm-small">Check for splits now</button>
+      </form>
 
       {data.proposals.length > 0 ? (
         <>
@@ -50,11 +65,18 @@ export default async function GroupsPage({ searchParams }: { searchParams: Promi
               <pre className="adm-mono adm-small" style={{ whiteSpace: 'pre-wrap' }}>
                 {JSON.stringify(p.plan, null, 2)}
               </pre>
-              <form action={dismissSplit}>
-                <Back to="/admin/groups" />
-                <input type="hidden" name="proposal" value={p.id} />
-                <button className="adm-btn adm-small">Dismiss</button>
-              </form>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <form action={applySplit}>
+                  <Back to="/admin/groups" />
+                  <input type="hidden" name="proposal" value={p.id} />
+                  <button className="adm-btn adm-small">Apply split</button>
+                </form>
+                <form action={dismissSplit}>
+                  <Back to="/admin/groups" />
+                  <input type="hidden" name="proposal" value={p.id} />
+                  <button className="adm-btn adm-small">Dismiss</button>
+                </form>
+              </div>
             </div>
           ))}
         </>

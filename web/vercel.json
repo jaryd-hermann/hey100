@@ -5,7 +5,8 @@
     { "path": "/api/cron/question-agent", "schedule": "0 * * * *" },
     { "path": "/api/cron/report-alerts", "schedule": "5 * * * *" },
     { "path": "/api/cron/tldr-nightly", "schedule": "0 1 * * *" },
-    { "path": "/api/cron/tldr-week", "schedule": "30 */3 * * *" }
+    { "path": "/api/cron/tldr-week", "schedule": "30 */3 * * *" },
+    { "path": "/api/cron/group-splits", "schedule": "0 9 * * *" }
   ],
   "rewrites": [{ "source": "/w/:code", "destination": "/landing.html" }],
   "headers": [

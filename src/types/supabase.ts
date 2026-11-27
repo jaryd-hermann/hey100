@@ -2574,6 +2574,8 @@ export type Database = {
       leave_group: { Args: { p_group: string }; Returns: undefined }
       me: { Args: never; Returns: Json }
       my_bookmarks: { Args: never; Returns: Json }
+      my_eavesdrops: { Args: never; Returns: Json }
+      my_entitlements: { Args: never; Returns: Json }
       my_groups: { Args: never; Returns: Json }
       my_ladder: { Args: never; Returns: Json }
       my_placement: { Args: never; Returns: Json }
@@ -2658,6 +2660,10 @@ export type Database = {
       toggle_bookmark: { Args: { p_message: string }; Returns: boolean }
       touch_presence: { Args: { p_timezone?: string }; Returns: undefined }
       unblock_user: { Args: { p_user: string }; Returns: undefined }
+      update_eavesdrop: {
+        Args: { p_alerts?: boolean; p_group: string; p_in_tldr?: boolean }
+        Returns: Json
+      }
       vote_question: { Args: { p_candidate: string }; Returns: Json }
       withdraw_question: { Args: { p_candidate: string }; Returns: undefined }
     }

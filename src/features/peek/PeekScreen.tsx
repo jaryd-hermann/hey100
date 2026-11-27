@@ -31,6 +31,7 @@ import { formatXp } from '@/features/revenue/api';
 import { htg } from '@/theme/tokens';
 
 import { EavesdropSheet } from './EavesdropSheet';
+import { EAVESDROPS_KEY, updateEavesdrop, useEavesdrops } from './useEavesdrops';
 import { LADDER_KEY } from './useLadder';
 
 type Item =
@@ -65,11 +66,22 @@ export function PeekScreen({ state: s }: { state: GroupState }) {
   const [busy, setBusy] = useState(false);
   const [eavesdropOpen, setEavesdropOpen] = useState(false);
   const eavesdropping = peek.state === 'eavesdropping';
+  const eavesdrops = useEavesdrops();
+  const mine = eavesdrops.data?.find((e) => e.group_id === s.group_id);
+  const toggle = async (patch: { alerts?: boolean; inTldr?: boolean }) => {
+    try {
+      await updateEavesdrop(s.group_id, patch);
+      await queryClient.invalidateQueries({ queryKey: EAVESDROPS_KEY });
+    } catch {
+      toast('Couldn\u2019t update that. Try again.');
+    }
+  };
 
   const refresh = () =>
     Promise.all([
       queryClient.invalidateQueries({ queryKey: groupKey(s.group_id) }),
       queryClient.invalidateQueries({ queryKey: LADDER_KEY }),
+      queryClient.invalidateQueries({ queryKey: EAVESDROPS_KEY }),
     ]);
 
   const onPeek = async () => {
@@ -197,6 +209,25 @@ export function PeekScreen({ state: s }: { state: GroupState }) {
             </Txt>
           </View>
         ) : null}
+        {eavesdropping && mine ? (
+          <View style={{ gap: 8 }}>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <PinkSwitch
+                label="Alert me when they answer"
+                on={mine.alerts}
+                onPress={() => void toggle({ alerts: !mine.alerts })}
+              />
+              <PinkSwitch
+                label="Add to my Summary"
+                on={mine.in_tldr}
+                onPress={() => void toggle({ inTldr: !mine.in_tldr })}
+              />
+            </View>
+            <Txt font="mono" size={10.5} color="#8E968F" tracking={0.6}>
+              FULL HISTORY · SINCE {sinceLabel(mine.since)}
+            </Txt>
+          </View>
+        ) : null}
       </View>
 
       <View
@@ -286,7 +317,11 @@ export function PeekScreen({ state: s }: { state: GroupState }) {
           <Glyph source={glyphs.eye} size={14} color="#A9B0A9" />
           <Txt size={13} weight={500} color="#A9B0A9" style={{ flex: 1 }} numberOfLines={1}>
             Read-only
-            {s.today ? ` · ${s.today.peeks} ${s.today.peeks === 1 ? 'peek' : 'peeks'}` : ''}
+            {eavesdropping
+              ? ' · Ultimate'
+              : s.today
+                ? ` · ${s.today.peeks} ${s.today.peeks === 1 ? 'peek' : 'peeks'}`
+                : ''}
           </Txt>
           <Pressable
             onPress={() => setEavesdropOpen(true)}
@@ -317,6 +352,41 @@ export function PeekScreen({ state: s }: { state: GroupState }) {
       />
       {actions.sheets}
     </View>
+  );
+}
+
+function sinceLabel(iso: string): string {
+  return new Date(iso)
+    .toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+    .toUpperCase();
+}
+
+/** [R11] Pink toggle pill: alerts and "Add to my Summary". */
+function PinkSwitch({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="switch"
+      accessibilityState={{ checked: on }}
+      style={({ pressed }) => ({
+        flex: 1,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 7,
+        minHeight: 38,
+        paddingHorizontal: 11,
+        borderRadius: 14,
+        borderWidth: 1.5,
+        borderColor: htg.eavesdrop,
+        backgroundColor: on ? htg.eavesdrop : 'transparent',
+        opacity: pressed ? 0.85 : 1,
+      })}
+    >
+      <Ionicons name={on ? 'checkmark-circle' : 'ellipse-outline'} size={16} color="#FFFFFF" />
+      <Txt size={12.5} weight={700} color="#FFFFFF" style={{ flex: 1 }} numberOfLines={2}>
+        {label}
+      </Txt>
+    </Pressable>
   );
 }
 

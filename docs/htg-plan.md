@@ -560,10 +560,10 @@ Each phase ends with typecheck green, the phase's checks in §15 passing, and a 
 - **Done when:** a group rolls over at its midnight with a voted member question; with no votes an AI candidate wins; admin can veto before rollover.
 
 ### Phase 5 — Peek, ladder, eavesdrop (2–3 days)
-- [ ] `my_ladder()` ✓, `my_entitlements()`, `start_peek()` ✓, `set_eavesdrop()` ✓.
+- [x] `my_ladder()` ✓, `my_entitlements()` ✓, `start_peek()` ✓, `set_eavesdrop()` ✓, `update_eavesdrop()` / `my_eavesdrops()` ✓.
 - [x] Chats ladder section + Other categories + "See all".
-- [ ] Group screen peek-locked `[P1]` ✓ / peeking `[P2]` ✓ (with Eavesdrop button) / eavesdropping `[R11]` modes (EAVESDROPPING chip ✓); eavesdrop sheet `[P3]` ✓; in-chat ladder carousel in `[R5]` ✓; 👁 peeks chip ✓ (all-time, D30).
-- [ ] Eavesdrop alerts push; paywall preselect Ultimate from "Get unlimited peeks" ✓.
+- [x] Group screen peek-locked `[P1]` ✓ / peeking `[P2]` ✓ (with Eavesdrop button) / eavesdropping `[R11]` modes ✓ (EAVESDROPPING chip, alert + Summary switches, Read-only · Ultimate); eavesdrop sheet `[P3]` ✓; in-chat ladder carousel in `[R5]` ✓; 👁 peeks chip ✓ (all-time, D30).
+- [x] Eavesdrop alerts push ✓; paywall preselect Ultimate from "Get unlimited peeks" ✓.
 - **Done when:** plan matrix test (§15.2) passes for none/member/pro/ultimate × answered/not × bands above 1/2/3.
 
 ### Phase 6 — TLDR (4–5 days)
@@ -664,3 +664,4 @@ Add one line per landed task: date · phase · what landed · follow-ups.
 - 2026-11-27 · Phase 5 + D34 · Eavesdrop + XP. Migration `htg_set_eavesdrop` (pushed): `set_eavesdrop(group, on, alerts)` (Ultimate only, upward only, stop always allowed); 4 db:check checks. App: [P2] bottom bar has a pink Eavesdrop on them button (outlined "Eavesdropping ✓" once on), header chip turns pink EAVESDROPPING, [P3] pink sheet (Start / Stop, or Get Ultimate → paywall). XP copy everywhere with /m; History tab title, green XP, gradient on readable rows. Follow-ups: eavesdropped groups in Chats with a pink badge, alerts, `in_tldr` wiring.
 - 2026-11-27 · Polish · Ladder header reads `htg.ladder`; [P3] sheet slides over a faded dark gradient (as the design's 62% scrim) with a black top edge and round checks; the question page card is always yellow, older days too.
 - 2026-11-27 · Polish + D35 · Thread/quote rules. Migration `htg_thread_quote_rules` (pushed): `post_message` refuses threads off non-answers and quotes of non-chat, and defaults thread replies into the group; 3 db:check checks. App: menu rules per kind, Also send to group on by default, thread replies in the room quote their answer (tap → jump + flash), "replied in thread ›" opens the thread (room and peek).
+- 2026-11-27 · Phase 5 · Eavesdrop mode. Migration `htg_eavesdrop_mode` (pushed): `my_entitlements()`, `update_eavesdrop(group, alerts, in_tldr)`, `my_eavesdrops()` (Chats rows), `app.tldr_days` only counts eavesdrops with `in_tldr`, trigger `messages_eavesdrop_push` queues an `eavesdrop` push (collapsed per day, first 5 answers, respects block + plan + alerts); 5 db:check checks. App: pink EAVESDROPPING rows in Chats (today's question + answer count, or 'Ultimate ended'); [R11] switches Alert me when they answer / Add to my Summary and FULL HISTORY · SINCE; bottom bar Read-only · Ultimate; group info Stop eavesdropping. Follow-ups: plan matrix test (§15.2) on device.

@@ -12,6 +12,7 @@ import { useMe } from '@/features/account/useMe';
 import { useMyGroups, type GroupRow } from '@/features/chat/useMyGroups';
 import { useThreads, type ThreadRow } from '@/features/dms/api';
 import { LadderSection } from '@/features/peek/LadderSection';
+import { useEavesdrops, type EavesdropRow } from '@/features/peek/useEavesdrops';
 import { useLadder } from '@/features/peek/useLadder';
 import { listStamp } from '@/lib/time';
 import { htg } from '@/theme/tokens';
@@ -23,6 +24,7 @@ export default function Chats() {
   const groups = useMyGroups();
   const threads = useThreads();
   const ladder = useLadder();
+  const eavesdrops = useEavesdrops();
   const router = useRouter();
   const [filter, setFilter] = useState<Filter>('all');
 
@@ -31,7 +33,8 @@ export default function Chats() {
       void groups.refetch();
       void threads.refetch();
       void ladder.refetch();
-    }, [groups.refetch, threads.refetch, ladder.refetch]), // eslint-disable-line react-hooks/exhaustive-deps
+      void eavesdrops.refetch();
+    }, [groups.refetch, threads.refetch, ladder.refetch, eavesdrops.refetch]), // eslint-disable-line react-hooks/exhaustive-deps
   );
 
   if (groups.isLoading || threads.isLoading) {
@@ -86,13 +89,34 @@ export default function Chats() {
       <View style={{ flexDirection: 'row', gap: 6, marginBottom: 10 }}>
         <FilterChip label="All" on={filter === 'all'} onPress={() => setFilter('all')} />
         <FilterChip label="Groups" on={filter === 'groups'} onPress={() => setFilter('groups')} />
-        <FilterChip label="Private" count={unreadPrivate || privates.length} on={filter === 'private'} onPress={() => setFilter('private')} />
-        <FilterChip label="Requests" count={requests.length} on={filter === 'requests'} onPress={() => setFilter('requests')} />
+        <FilterChip
+          label="Private"
+          count={unreadPrivate || privates.length}
+          on={filter === 'private'}
+          onPress={() => setFilter('private')}
+        />
+        <FilterChip
+          label="Requests"
+          count={requests.length}
+          on={filter === 'requests'}
+          onPress={() => setFilter('requests')}
+        />
       </View>
 
-      {filter === 'all' ? official.map((t) => <ThreadItem key={t.id} thread={t} onPress={() => openThread(t)} />) : null}
+      {filter === 'all'
+        ? official.map((t) => <ThreadItem key={t.id} thread={t} onPress={() => openThread(t)} />)
+        : null}
       {showGroups && !groups.data?.length ? (
-        <Pressable onPress={() => router.push('/me')} style={{ padding: 16, borderRadius: 20, borderWidth: 1, borderColor: 'rgba(232,236,231,0.11)', gap: 4 }}>
+        <Pressable
+          onPress={() => router.push('/me')}
+          style={{
+            padding: 16,
+            borderRadius: 20,
+            borderWidth: 1,
+            borderColor: 'rgba(232,236,231,0.11)',
+            gap: 4,
+          }}
+        >
           <Txt size={15} weight={700}>
             You&rsquo;re not in a group right now
           </Txt>
@@ -103,10 +127,27 @@ export default function Chats() {
       ) : null}
       {showGroups
         ? (groups.data ?? []).map((g) => (
-            <GroupItem key={g.group_id} group={g} onPress={() => router.push({ pathname: '/group/[id]', params: { id: g.group_id } })} />
+            <GroupItem
+              key={g.group_id}
+              group={g}
+              onPress={() => router.push({ pathname: '/group/[id]', params: { id: g.group_id } })}
+            />
           ))
         : null}
-      {showPrivate ? (filter === 'private' ? [...official, ...privates] : privates).map((t) => <ThreadItem key={t.id} thread={t} onPress={() => openThread(t)} />) : null}
+      {showGroups
+        ? (eavesdrops.data ?? []).map((e) => (
+            <EavesdropItem
+              key={e.group_id}
+              row={e}
+              onPress={() => router.push({ pathname: '/group/[id]', params: { id: e.group_id } })}
+            />
+          ))
+        : null}
+      {showPrivate
+        ? (filter === 'private' ? [...official, ...privates] : privates).map((t) => (
+            <ThreadItem key={t.id} thread={t} onPress={() => openThread(t)} />
+          ))
+        : null}
       {filter === 'private' && !privates.length ? (
         <EmptyState
           icon={glyphs.messageSolid}
@@ -114,18 +155,22 @@ export default function Chats() {
           body="One-to-one DMs with founders in your groups. Open someone's profile from a group chat and tap Message to start one."
         />
       ) : null}
-      {filter === 'requests'
-        ? requests.length
-          ? requests.map((t) => <ThreadItem key={t.id} thread={t} onPress={() => openThread(t)} />)
-          : (
-              <EmptyState
-                icon={glyphs.questionSolid}
-                title="Message requests"
-                body="When a founder you don't share a group with messages you, it waits here until you accept. Nothing yet."
-              />
-            )
-        : null}
-      {showGroups && ladder.data ? <View style={{ marginTop: 12 }}><LadderSection ladder={ladder.data} /></View> : null}
+      {filter === 'requests' ? (
+        requests.length ? (
+          requests.map((t) => <ThreadItem key={t.id} thread={t} onPress={() => openThread(t)} />)
+        ) : (
+          <EmptyState
+            icon={glyphs.questionSolid}
+            title="Message requests"
+            body="When a founder you don't share a group with messages you, it waits here until you accept. Nothing yet."
+          />
+        )
+      ) : null}
+      {showGroups && ladder.data ? (
+        <View style={{ marginTop: 12 }}>
+          <LadderSection ladder={ladder.data} />
+        </View>
+      ) : null}
       {filter === 'all' && requests.length ? (
         <Pressable onPress={() => setFilter('requests')} style={{ paddingVertical: 10 }}>
           <Txt size={14} weight={600} muted center>
@@ -137,7 +182,17 @@ export default function Chats() {
   );
 }
 
-function FilterChip({ label, count, on, onPress }: { label: string; count?: number; on: boolean; onPress: () => void }) {
+function FilterChip({
+  label,
+  count,
+  on,
+  onPress,
+}: {
+  label: string;
+  count?: number;
+  on: boolean;
+  onPress: () => void;
+}) {
   return (
     <Pressable
       onPress={onPress}
@@ -213,7 +268,9 @@ function ChatRow({
       >
         <View style={{ flex: 1, gap: 3 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 }}>{title}</View>
+            <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              {title}
+            </View>
             {stamp ? (
               <Txt size={12} color={stampColor}>
                 {stamp}
@@ -234,7 +291,17 @@ function ChatRow({
 
 function Badge({ count, color, ink }: { count: number; color: string; ink: string }) {
   return (
-    <View style={{ minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, backgroundColor: color, alignItems: 'center', justifyContent: 'center' }}>
+    <View
+      style={{
+        minWidth: 22,
+        height: 22,
+        borderRadius: 11,
+        paddingHorizontal: 6,
+        backgroundColor: color,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
       <Txt font="mono" size={11} weight={700} color={ink}>
         {count > 99 ? '99+' : count}
       </Txt>
@@ -258,7 +325,15 @@ function ThreadItem({ thread: t, onPress }: { thread: ThreadRow; onPress: () => 
         <View>
           <Avatar name={t.other.name} path={t.other.avatar_path} seed={t.other.id} size={52} />
           {t.is_official ? (
-            <View style={{ position: 'absolute', right: -2, bottom: -2, backgroundColor: '#0E100F', borderRadius: 10 }}>
+            <View
+              style={{
+                position: 'absolute',
+                right: -2,
+                bottom: -2,
+                backgroundColor: '#0E100F',
+                borderRadius: 10,
+              }}
+            >
               <Ionicons name="checkmark-circle" size={18} color={htg.verified} />
             </View>
           ) : null}
@@ -283,7 +358,11 @@ function ThreadItem({ thread: t, onPress }: { thread: ThreadRow; onPress: () => 
       stampColor={unread ? '#FFFFFF' : MUTED}
       preview={preview}
       trailing={
-        unread ? <Badge count={t.unread} color="#E8ECE7" ink="#111111" /> : t.muted ? <Ionicons name="notifications-off" size={15} color={MUTED} /> : null
+        unread ? (
+          <Badge count={t.unread} color="#E8ECE7" ink="#111111" />
+        ) : t.muted ? (
+          <Ionicons name="notifications-off" size={15} color={MUTED} />
+        ) : null
       }
     />
   );
@@ -291,7 +370,7 @@ function ThreadItem({ thread: t, onPress }: { thread: ThreadRow; onPress: () => 
 
 function GroupItem({ group: g, onPress }: { group: GroupRow; onPress: () => void }) {
   const preview = !g.answered_today
-    ? g.today?.text ?? 'Today\u2019s question is on its way.'
+    ? (g.today?.text ?? 'Today\u2019s question is on its way.')
     : g.last
       ? `${g.last.author_name ? `${g.last.author_name}: ` : ''}${g.last.body}`
       : 'No messages yet';
@@ -308,7 +387,15 @@ function GroupItem({ group: g, onPress }: { group: GroupRow; onPress: () => void
             {g.label}
           </Txt>
           {!g.answered_today && g.can_post ? (
-            <View style={{ backgroundColor: htg.yours, paddingHorizontal: 6, height: 18, borderRadius: 9, justifyContent: 'center' }}>
+            <View
+              style={{
+                backgroundColor: htg.yours,
+                paddingHorizontal: 6,
+                height: 18,
+                borderRadius: 9,
+                justifyContent: 'center',
+              }}
+            >
               <Txt font="mono" size={9.5} weight={700} color={htg.yoursInk}>
                 ANSWER
               </Txt>
@@ -324,14 +411,70 @@ function GroupItem({ group: g, onPress }: { group: GroupRow; onPress: () => void
   );
 }
 
+/** [R3] An eavesdropped group above you: pink tag, today's question or the latest activity. */
+function EavesdropItem({ row: e, onPress }: { row: EavesdropRow; onPress: () => void }) {
+  return (
+    <ChatRow
+      onPress={onPress}
+      avatar={
+        <GroupAvatar
+          people={e.faces.map((f) => ({ ...f, name: f.name ?? '' }))}
+          count={e.member_count}
+        />
+      }
+      title={
+        <>
+          <Txt size={16} weight={700} numberOfLines={1} style={{ flexShrink: 1 }}>
+            {e.label}
+          </Txt>
+          <View
+            style={{
+              backgroundColor: htg.eavesdrop,
+              paddingHorizontal: 6,
+              height: 18,
+              borderRadius: 9,
+              justifyContent: 'center',
+            }}
+          >
+            <Txt font="mono" size={9.5} weight={700} color="#FFFFFF">
+              EAVESDROPPING
+            </Txt>
+          </View>
+        </>
+      }
+      stamp={listStamp(e.last_at ?? undefined)}
+      stampColor={htg.eavesdrop}
+      preview={
+        !e.active
+          ? 'Ultimate ended · tap to stop or renew'
+          : e.today
+            ? `${e.today.answers} ${e.today.answers === 1 ? 'answer' : 'answers'} · ${e.today.text}`
+            : 'No question yet today'
+      }
+    />
+  );
+}
+
 /** [ME] entry: your avatar in the Chats header. Settings, Log out and Delete account live behind it. */
 function MeButton() {
   const router = useRouter();
   const me = useMe();
   const p = me.data?.profile;
   return (
-    <Pressable onPress={() => router.push('/me')} hitSlop={8} accessibilityRole="button" accessibilityLabel="Your profile and settings">
-      <Avatar name={p?.name ?? ''} path={p?.avatar_path ?? null} seed={p?.id} size={36} ring="rgba(255,255,255,0.85)" ringWidth={1.5} />
+    <Pressable
+      onPress={() => router.push('/me')}
+      hitSlop={8}
+      accessibilityRole="button"
+      accessibilityLabel="Your profile and settings"
+    >
+      <Avatar
+        name={p?.name ?? ''}
+        path={p?.avatar_path ?? null}
+        seed={p?.id}
+        size={36}
+        ring="rgba(255,255,255,0.85)"
+        ringWidth={1.5}
+      />
     </Pressable>
   );
 }
@@ -357,12 +500,27 @@ function GroupAvatar({ people, count }: { people: GroupRow['members']; count: nu
   const shown = people.slice(0, 3);
   const layout = LAYOUTS[Math.max(0, shown.length - 1)];
   return (
-    <View style={{ width: CLUSTER, height: CLUSTER, borderRadius: CLUSTER / 2, backgroundColor: '#2A2E2B' }}>
+    <View
+      style={{
+        width: CLUSTER,
+        height: CLUSTER,
+        borderRadius: CLUSTER / 2,
+        backgroundColor: '#2A2E2B',
+      }}
+    >
       {shown.map((p, i) => {
         const [left, top, size] = layout[i];
         return (
-          <View key={p.id} style={{ position: 'absolute', left: left * CLUSTER, top: top * CLUSTER }}>
-            <Avatar name={p.name} path={p.avatar_path} seed={p.id} size={Math.round(size * CLUSTER)} />
+          <View
+            key={p.id}
+            style={{ position: 'absolute', left: left * CLUSTER, top: top * CLUSTER }}
+          >
+            <Avatar
+              name={p.name}
+              path={p.avatar_path}
+              seed={p.id}
+              size={Math.round(size * CLUSTER)}
+            />
           </View>
         );
       })}

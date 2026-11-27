@@ -9,7 +9,8 @@ import { useToast } from '@/components/ui/Toast';
 import { Txt } from '@/components/ui/Txt';
 import { useMe } from '@/features/account/useMe';
 import { useAuth } from '@/features/auth/AuthProvider';
-import { groupKey, setMuted, useGroupDays, useGroupState } from '@/features/chat/api';
+import { groupKey, setEavesdrop, setMuted, useGroupDays, useGroupState } from '@/features/chat/api';
+import { EAVESDROPS_KEY } from '@/features/peek/useEavesdrops';
 import { MemberRow, useMembers } from '@/features/chat/members';
 import { QuestionRow } from '@/features/chat/QuestionRow';
 import {
@@ -57,6 +58,17 @@ export default function GroupInfo() {
       queryClient.invalidateQueries({ queryKey: MY_GROUPS_KEY }),
       queryClient.invalidateQueries({ queryKey: ['group', 'mine'] }),
     ]);
+
+  const stopEavesdrop = () =>
+    void setEavesdrop(groupId, false)
+      .then(() =>
+        Promise.all([
+          queryClient.invalidateQueries({ queryKey: groupKey(groupId) }),
+          queryClient.invalidateQueries({ queryKey: EAVESDROPS_KEY }),
+        ]),
+      )
+      .then(() => toast('Stopped eavesdropping'))
+      .catch(() => toast('Couldn\u2019t stop eavesdropping. Try again.'));
 
   const leave = () =>
     confirmLeave(
@@ -284,6 +296,9 @@ export default function GroupInfo() {
           ) : (
             <>
               {left?.can_rejoin ? <Action label="Rejoin group" onPress={rejoin} /> : null}
+              {s?.peek?.state === 'eavesdropping' ? (
+                <Action label="Stop eavesdropping" danger onPress={stopEavesdrop} />
+              ) : null}
               <Action label="Report group" danger onPress={() => setReporting(true)} />
             </>
           )}

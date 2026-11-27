@@ -7,6 +7,7 @@ import { Alert } from 'react-native';
 import { useToast } from '@/components/ui/Toast';
 import { dmError, openDm } from '@/features/dms/api';
 import { ReportSheet } from '@/features/safety/ReportSheet';
+import { ShareAnswerSheet } from '@/features/share/ShareAnswerSheet';
 
 import {
   BLOCKS_KEY,
@@ -45,6 +46,7 @@ export function useMessageActions({
   const bookmarks = useMyBookmarks();
   const [menuFor, setMenuFor] = useState<ChatMessage | null>(null);
   const [reportTarget, setReportTarget] = useState<{ type: ReportTarget; id: string } | null>(null);
+  const [sharing, setSharing] = useState<string | null>(null);
 
   const refresh = useCallback(
     () => queryClient.invalidateQueries({ queryKey: groupKey(groupId) }),
@@ -69,6 +71,9 @@ export function useMessageActions({
     async (message: ChatMessage, action: MenuAction) => {
       try {
         switch (action) {
+          case 'share':
+            setSharing(message.id);
+            return;
           case 'thread':
             router.push({
               pathname: '/group/[id]/thread/[messageId]',
@@ -185,6 +190,7 @@ export function useMessageActions({
         onAction={(m, a) => void onAction(m, a)}
       />
       <ReportSheet target={reportTarget} onClose={() => setReportTarget(null)} />
+      <ShareAnswerSheet messageId={sharing} onClose={() => setSharing(null)} />
     </>
   );
 

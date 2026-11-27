@@ -629,6 +629,32 @@ await db.exec(`update profiles set plan = 'member' where id = '${t1}'`);
 check('the streamed Ask keeps the Member quota', (await errorOf(as(t1, `select public.tldr_ask_prepare('one more please')`))) === 'ask_quota');
 await db.exec(`update profiles set plan = '${t1Plan}' where id = '${t1}'`);
 
+// [C5] Credits land when the invitee is placed and has a plan, once.
+const jarydCredits = async () => Number((await one(`select app.peek_credits('${jaryd}') as n`)).n);
+const before = await jarydCredits();
+await db.exec(`insert into memberships (user_id, group_id, is_primary) values ('${newbie}', '${gt1}', true) on conflict do nothing`);
+check('no credits before the invitee has a plan', (await jarydCredits()) === before);
+await db.exec(`update profiles set plan = 'member' where id = '${newbie}'`);
+check('a joined invitee earns the inviter 3 peeks', (await jarydCredits()) === before + 3);
+await db.exec(`update profiles set plan = 'pro' where id = '${newbie}'`);
+check('invite credits are granted once', (await jarydCredits()) === before + 3);
+check('the inviter gets a push when their invite joins', Number((await one(`select count(*) as n from app.push_outbox where user_id = '${jaryd}' and event = 'invite_joined'`)).n) === 1);
+const invites = (await as(jaryd, `select public.my_invites() as i`))[0].i;
+check('my_invites lists the joined founder and credits earned', invites.people.some((x) => x.id === newbie && x.joined_at) && invites.credits_earned >= 3);
+
+// [C4] Share pages: your own answer only; public card shows a band, never MRR.
+const share = (await as(t2, `select public.create_answer_share('${t1Answer}', true) as s`))[0].s;
+check('nobody shares someone else\'s answer', (await errorOf(as(t1, `select public.create_answer_share('${t1Answer}')`))) === 'not_yours');
+await db.exec('set role anon');
+const card = (await db.query(`select public.answer_share('${share}') as c`)).rows[0].c;
+await db.exec('reset role');
+check('share pages are public with the band, not MRR', card.body.startsWith('Annual is two months') && card.band_label && !JSON.stringify(card).includes('mrr'));
+const anonShare = (await as(t2, `select public.create_answer_share('${t1Answer}', false) as s`))[0].s;
+check('hiding identity drops name and product', (await one(`select public.answer_share('${anonShare}') as c`)).c.name === null);
+check('the same choice reuses the share link', (await as(t2, `select public.create_answer_share('${t1Answer}', true) as s`))[0].s === share);
+check('share preview is your own answer only', (await as(t2, `select public.answer_share_preview('${t1Answer}') as p`))[0].p?.question === 'How do you price annual plans?'
+  && (await as(t1, `select public.answer_share_preview('${t1Answer}') as p`))[0].p === null);
+
 if (failures) {
   console.error(`\n${failures} check(s) failed`);
   process.exit(1);

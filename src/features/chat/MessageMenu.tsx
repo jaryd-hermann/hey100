@@ -1,7 +1,7 @@
 import { BlurView } from 'expo-blur';
 import * as Clipboard from 'expo-clipboard';
 import React from 'react';
-import { Modal, Pressable, ScrollView, Share, View } from 'react-native';
+import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Glyph, glyphs } from '@/components/brand/Glyph';
@@ -63,10 +63,6 @@ export function MessageMenu({
       void Clipboard.setStringAsync(message.body);
       return;
     }
-    if (action === 'share') {
-      void Share.share({ message: `${message.body}\n\nfrom my group on htg.chat` });
-      return;
-    }
     onAction(message, action);
   };
 
@@ -91,7 +87,11 @@ export function MessageMenu({
       show: true,
     },
     // Only your own answers leave the app (spec rule 11).
-    { id: 'share', label: 'Share', show: mine && !!message.body },
+    {
+      id: 'share',
+      label: 'Share as card',
+      show: mine && message.kind === 'answer' && !!message.body,
+    },
     { id: 'dm', label: `Message ${name} privately`, show: !mine && !!message.author_id },
     { id: 'copy', label: 'Copy', show: !!message.body },
     { id: 'edit', label: 'Edit', show: editable },

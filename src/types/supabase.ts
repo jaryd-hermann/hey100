@@ -2552,8 +2552,14 @@ export type Database = {
         Args: { p_limit?: number; p_query?: string }
         Returns: Json
       }
+      answer_share: { Args: { p_id: string }; Returns: Json }
+      answer_share_preview: { Args: { p_message: string }; Returns: Json }
       block_user: { Args: { p_user: string }; Returns: undefined }
       change_primary_category: { Args: { p_category: string }; Returns: Json }
+      create_answer_share: {
+        Args: { p_message: string; p_show_identity?: boolean }
+        Returns: string
+      }
       crowned_users: {
         Args: { p_group?: string; p_ids: string[] }
         Returns: string[]
@@ -2587,6 +2593,7 @@ export type Database = {
       my_eavesdrops: { Args: never; Returns: Json }
       my_entitlements: { Args: never; Returns: Json }
       my_groups: { Args: never; Returns: Json }
+      my_invites: { Args: never; Returns: Json }
       my_ladder: { Args: never; Returns: Json }
       my_placement: { Args: never; Returns: Json }
       my_threads: { Args: never; Returns: Json }

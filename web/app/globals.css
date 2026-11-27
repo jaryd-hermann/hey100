@@ -246,3 +246,10 @@ h1 {
 }
 
 .prompt { display: block; }
+
+/* [C4] share page */
+.share-card { background: #FFFF00; color: #111; border-radius: 28px; padding: 28px; margin: 0 0 24px; }
+.share-asked { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12px; font-weight: 700; letter-spacing: 1.5px; margin: 0 0 10px; }
+.share-question { color: #111; font-size: 24px; line-height: 1.2; margin: 0 0 16px; }
+.share-quote { background: #fff; border-radius: 18px; padding: 16px 18px; margin: 0 0 14px; font-size: 17px; line-height: 1.45; }
+.share-author { font-weight: 600; margin: 0; }

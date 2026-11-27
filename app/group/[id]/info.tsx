@@ -1,13 +1,12 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
-import { Pressable, ScrollView, Share, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Glyph, glyphs } from '@/components/brand/Glyph';
 import { useToast } from '@/components/ui/Toast';
 import { Txt } from '@/components/ui/Txt';
-import { useMe } from '@/features/account/useMe';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { groupKey, setEavesdrop, setMuted, useGroupDays, useGroupState } from '@/features/chat/api';
 import { EAVESDROPS_KEY } from '@/features/peek/useEavesdrops';
@@ -36,7 +35,6 @@ export default function GroupInfo() {
   const toast = useToast();
   const queryClient = useQueryClient();
   const { userId } = useAuth();
-  const me = useMe();
   const state = useGroupState(groupId);
   const members = useMembers(groupId);
   const days = useGroupDays(groupId);
@@ -100,14 +98,7 @@ export default function GroupInfo() {
     }
   };
 
-  const invite = async () => {
-    const code = me.data?.invite_code;
-    await Share.share({
-      message: code
-        ? `Join me on htg.chat, where verified founders answer one question a day. My invite code: ${code} https://htg.chat/i/${code}`
-        : 'Join me on htg.chat, where verified founders answer one question a day. https://htg.chat',
-    });
-  };
+  const invite = () => router.push('/invite');
 
   return (
     <View style={{ flex: 1, backgroundColor: '#171A18' }}>
@@ -288,7 +279,7 @@ export default function GroupInfo() {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {s?.is_member ? (
             <>
-              <Action label="Invite" onPress={() => void invite()} />
+              <Action label="Invite" onPress={invite} />
               <Action label={s.muted ? 'Unmute' : 'Mute'} onPress={() => void toggleMute()} />
               <Action label="Leave group" danger onPress={leave} />
               <Action label="Report group" danger onPress={() => setReporting(true)} />

@@ -52,15 +52,18 @@ export function SignInSheet({
   onClose,
   onSignedIn,
   notice,
+  initialCode,
 }: {
   visible: boolean;
   onClose: () => void;
   onSignedIn: (outcome: Extract<SignInOutcome, { status: 'signed-in' }>) => void;
   /** Shown on the code step, e.g. after a sign-up without a code was turned away. */
   notice?: string | null;
+  /** From an invite link. */
+  initialCode?: string;
 }) {
   const [step, setStep] = useState<Step>('code');
-  const [code, setCode] = useState('');
+  const [code, setCode] = useState(initialCode ?? '');
   const [codeError, setCodeError] = useState<string | null>(null);
   const [inviter, setInviter] = useState<{ inviter: Inviter; credits: number } | null>(null);
   const [mode, setMode] = useState<Mode>('choose');

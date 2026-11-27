@@ -42,8 +42,8 @@ export default function Welcome() {
   const router = useRouter();
   const queryClient = useQueryClient();
   // `?invite=required` when the root gate turned away an account without access.
-  const params = useLocalSearchParams<{ invite?: string }>();
-  const [signingIn, setSigningIn] = useState(params.invite === 'required');
+  const params = useLocalSearchParams<{ invite?: string; code?: string }>();
+  const [signingIn, setSigningIn] = useState(params.invite === 'required' || !!params.code);
   const [noCode, setNoCode] = useState(false);
   const [notice, setNotice] = useState<string | null>(
     params.invite === 'required' ? NEEDS_CODE : null,
@@ -243,6 +243,7 @@ export default function Welcome() {
       <SignInSheet
         visible={signingIn}
         notice={notice}
+        initialCode={params.code}
         onClose={() => setSigningIn(false)}
         onSignedIn={async ({ userId, fullName }) => {
           // Apple shares the name only on the first authorization.

@@ -32,4 +32,7 @@ export const glyphs = {
   heartEyes: require('../../../assets/images/glyphs/heart-eyes.png'),
   chart: require('../../../assets/images/glyphs/chart.png'),
   flame: require('../../../assets/images/glyphs/flame.png'),
+  search: require('../../../assets/images/glyphs/search.png'),
+  send: require('../../../assets/images/glyphs/arrow-circle-right.png'),
+  sendSolid: require('../../../assets/images/glyphs/arrow-circle-right-solid.png'),
 } as const;

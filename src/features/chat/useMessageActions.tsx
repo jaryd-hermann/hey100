@@ -81,9 +81,6 @@ export function useMessageActions({
             }
             return;
           }
-          case 'profile':
-            if (message.author_id) router.push({ pathname: '/u/[id]', params: { id: message.author_id } });
-            return;
           case 'bookmark': {
             const on = await toggleBookmark(message.id);
             await queryClient.invalidateQueries({ queryKey: ['bookmarks'] });
@@ -178,7 +175,6 @@ export function useMessageActions({
     },
     onReact: (message: ChatMessage, emoji: string) => void onReact(message, emoji),
     reportGroup: () => setReportTarget({ type: 'group', id: groupId }),
-    selectedId: menuFor?.id ?? null,
     sheets,
   };
 }

@@ -6,6 +6,7 @@ import React, { useState } from 'react';
 import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Glyph, glyphs } from '@/components/brand/Glyph';
 import { Txt } from '@/components/ui/Txt';
 import { blockedPhrase } from '@/lib/contentFilter';
 import { htg } from '@/theme/tokens';
@@ -26,6 +27,8 @@ export type ComposerProps = {
   onIdea?: () => void;
   /** Focused "YOUR ANSWER" sheet (answering a past day): yellow top edge, autofocus, close. */
   panel?: { onClose: () => void } | null;
+  /** Small link under the input row, e.g. "Vote on questions" [R7]. */
+  footer?: { label: string; onPress: () => void } | null;
 };
 
 const PLACEHOLDER: Record<ComposerMode, string> = {
@@ -56,7 +59,7 @@ async function pickImages(room: number): Promise<Attachment[]> {
 }
 
 /** [G1]/[G2] answer field and the [R5]/[G6] chat composer. */
-export function Composer({ mode, context, onSend, onIdea, panel }: ComposerProps) {
+export function Composer({ mode, context, onSend, onIdea, panel, footer }: ComposerProps) {
   const insets = useSafeAreaInsets();
   const [text, setText] = useState('');
   const [files, setFiles] = useState<Attachment[]>([]);
@@ -233,16 +236,13 @@ export function Composer({ mode, context, onSend, onIdea, panel }: ComposerProps
           disabled={!ready}
           accessibilityRole="button"
           accessibilityLabel={answering ? 'Post answer' : 'Send'}
-          style={{
-            width: 38,
-            height: 38,
-            borderRadius: 19,
-            backgroundColor: ready ? '#FFFFFF' : '#3C3C3B',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
+          style={{ width: 38, height: 38, alignItems: 'center', justifyContent: 'center' }}
         >
-          {sending ? <ActivityIndicator color="#111" /> : <Ionicons name="arrow-up" size={20} color={ready ? '#111' : '#8E968F'} />}
+          {sending ? (
+            <ActivityIndicator color="#FFFFFF" />
+          ) : (
+            <Glyph source={ready ? glyphs.sendSolid : glyphs.send} size={36} color={ready ? '#FFFFFF' : '#5E655F'} />
+          )}
         </Pressable>
       </View>
 
@@ -256,6 +256,14 @@ export function Composer({ mode, context, onSend, onIdea, panel }: ComposerProps
           <Ionicons name={alsoInGroup ? 'checkbox' : 'square-outline'} size={18} color={alsoInGroup ? htg.yours : '#8E968F'} />
           <Txt size={13} color="#C9CEC8">
             Also send to group
+          </Txt>
+        </Pressable>
+      ) : null}
+
+      {footer ? (
+        <Pressable onPress={footer.onPress} hitSlop={6} accessibilityRole="button" style={{ alignSelf: 'center', paddingVertical: 2 }}>
+          <Txt size={13} weight={600} color={htg.yours}>
+            {footer.label}
           </Txt>
         </Pressable>
       ) : null}

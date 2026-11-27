@@ -1,0 +1,114 @@
+import { useRouter } from 'expo-router';
+import React from 'react';
+import { Pressable, ScrollView, View } from 'react-native';
+
+import { Glyph, glyphs } from '@/components/brand/Glyph';
+import { Txt } from '@/components/ui/Txt';
+import { htg } from '@/theme/tokens';
+
+import type { Ladder, LadderRow } from './useLadder';
+
+const MAX_CARDS = 6;
+
+/** Groups above you that answered today, your category first. */
+export function answeredAbove(ladder: Ladder | undefined): LadderRow[] {
+  if (!ladder) return [];
+  return [...ladder.own, ...ladder.others]
+    .filter((r) => r.group_id && r.answers_today > 0)
+    .slice(0, MAX_CARDS);
+}
+
+/** [R5] "Answered today above you": swipeable peek cards in the group chat once you've answered. */
+export function AboveYouCarousel({ rows }: { rows: LadderRow[] }) {
+  const router = useRouter();
+  return (
+    <View
+      style={{
+        gap: 8,
+        paddingVertical: 12,
+        marginVertical: 8,
+        backgroundColor: '#131614',
+        borderTopWidth: 1,
+        borderBottomWidth: 1,
+        borderColor: 'rgba(232,236,231,0.08)',
+      }}
+    >
+      <View
+        style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 14 }}
+      >
+        <Txt font="mono" size={10.5} weight={600} color={htg.verified} tracking={1}>
+          ANSWERED TODAY ABOVE YOU
+        </Txt>
+        <Txt
+          size={12}
+          weight={600}
+          color="#8E968F"
+          onPress={() => router.dismissTo('/(tabs)/chats')}
+          suppressHighlighting
+        >
+          Ladder ›
+        </Txt>
+      </View>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={{ gap: 8, paddingHorizontal: 14 }}
+      >
+        {rows.map((row) => (
+          <Pressable
+            key={row.group_id}
+            onPress={() =>
+              row.group_id && router.push({ pathname: '/group/[id]', params: { id: row.group_id } })
+            }
+            accessibilityRole="button"
+            accessibilityLabel={`Peek ${row.label}`}
+            style={({ pressed }) => ({
+              width: 200,
+              padding: 12,
+              gap: 7,
+              borderRadius: 16,
+              backgroundColor: '#000000',
+              borderWidth: 1,
+              borderColor: 'rgba(232,236,231,0.18)',
+              opacity: pressed ? 0.75 : 1,
+            })}
+          >
+            <Txt font="mono" size={13} weight={700} color="#FFFFFF" numberOfLines={1}>
+              {row.label}
+            </Txt>
+            <Txt size={13} lh={1.35} color="#E8ECE7" numberOfLines={3} style={{ flex: 1 }}>
+              {row.question ?? 'Today\u2019s question is on its way'}
+            </Txt>
+            <View
+              style={{
+                flexDirection: 'row',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+              }}
+            >
+              <Txt size={11} color="#8E968F">
+                {row.answers_today} {row.answers_today === 1 ? 'answer' : 'answers'}
+              </Txt>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 5,
+                  height: 26,
+                  paddingHorizontal: 10,
+                  borderRadius: 13,
+                  backgroundColor: '#FFFFFF',
+                }}
+              >
+                <Glyph source={glyphs.eye} size={14} color="#111111" />
+                <Txt size={11.5} weight={700} color="#111111">
+                  {row.state === 'peeked_today' ? 'Open' : 'Peek'}
+                </Txt>
+              </View>
+            </View>
+          </Pressable>
+        ))}
+      </ScrollView>
+    </View>
+  );
+}

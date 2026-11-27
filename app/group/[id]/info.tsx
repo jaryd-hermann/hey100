@@ -1,21 +1,26 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { Pressable, ScrollView, Share, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Glyph, glyphs } from '@/components/brand/Glyph';
 import { useToast } from '@/components/ui/Toast';
 import { Txt } from '@/components/ui/Txt';
 import { useMe } from '@/features/account/useMe';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { groupKey, setMuted, useGroupState } from '@/features/chat/api';
 import { MemberRow, useMembers } from '@/features/chat/members';
-import { leaveGroup, MY_GROUPS_KEY, profileError, rejoinGroup, useMyGroupList } from '@/features/profile/api';
+import {
+  leaveGroup,
+  MY_GROUPS_KEY,
+  profileError,
+  rejoinGroup,
+  useMyGroupList,
+} from '@/features/profile/api';
 import { confirmLeave } from '@/features/profile/confirmLeave';
 import { formatMrr } from '@/features/revenue/api';
 import { ReportSheet } from '@/features/safety/ReportSheet';
-import { useTheme } from '@/theme/ThemeProvider';
 import { htg } from '@/theme/tokens';
 
 const PREVIEW = 6;
@@ -26,7 +31,6 @@ export default function GroupInfo() {
   const groupId = String(id);
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { c } = useTheme();
   const toast = useToast();
   const queryClient = useQueryClient();
   const { userId } = useAuth();
@@ -47,14 +51,16 @@ export default function GroupInfo() {
     ]);
 
   const leave = () =>
-    confirmLeave(s?.label ?? 'this group', () =>
-      void leaveGroup(groupId)
-        .then(refreshMembership)
-        .then(() => {
-          toast(`Left ${s?.label ?? 'the group'}`);
-          router.dismissTo('/(tabs)/chats');
-        })
-        .catch((e: Error) => toast(profileError(e.message))),
+    confirmLeave(
+      s?.label ?? 'this group',
+      () =>
+        void leaveGroup(groupId)
+          .then(refreshMembership)
+          .then(() => {
+            toast(`Left ${s?.label ?? 'the group'}`);
+            router.dismissTo('/(tabs)/chats');
+          })
+          .catch((e: Error) => toast(profileError(e.message))),
     );
 
   const rejoin = () =>
@@ -84,92 +90,171 @@ export default function GroupInfo() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: c.surface }}>
-      <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: insets.bottom + 24, gap: 18 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <View style={{ flex: 1, gap: 4 }}>
-            <Txt font="mono" size={22} weight={700} tracking={-0.6}>
-              {s?.label ?? ''}
+    <View style={{ flex: 1, backgroundColor: '#171A18' }}>
+      <ScrollView
+        contentContainerStyle={{
+          paddingHorizontal: 16,
+          paddingTop: 22,
+          paddingBottom: insets.bottom + 24,
+          gap: 12,
+        }}
+      >
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 10,
+          }}
+        >
+          <Txt
+            font="mono"
+            size={22}
+            weight={500}
+            tracking={-0.9}
+            numberOfLines={1}
+            style={{ flexShrink: 1 }}
+          >
+            {s?.label ?? ''}
+          </Txt>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+            <Glyph source={glyphs.eye} size={14} color="#C9CEC8" />
+            <Txt size={12} weight={600} color="#C9CEC8">
+              {s?.peeks_today ?? 0} peeks today
             </Txt>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-              <Ionicons name="eye" size={13} color={c.muted} />
-              <Txt size={13} muted>
-                {s?.peeks_today ?? 0} peeks today
-              </Txt>
-            </View>
           </View>
-          <Pressable onPress={() => router.back()} hitSlop={10} accessibilityLabel="Close">
-            <Ionicons name="close" size={24} color={c.ink} />
-          </Pressable>
         </View>
 
-        <View style={{ backgroundColor: '#000', borderRadius: 20, padding: 18, gap: 12 }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Txt font="mono" size={11} weight={600} color="#8E968F" tracking={1}>
+        <View
+          style={{
+            backgroundColor: '#0E100F',
+            borderRadius: 20,
+            borderWidth: 1,
+            borderColor: 'rgba(232,236,231,0.12)',
+            padding: 16,
+            gap: 10,
+          }}
+        >
+          <View
+            style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}
+          >
+            <Txt font="mono" size={10.5} weight={600} color="#8E968F" tracking={1}>
               COMBINED GROUP MRR
             </Txt>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-              <Ionicons name="checkmark-circle" size={14} color={htg.verified} />
-              <Txt font="mono" size={11} weight={700} color={htg.verified}>
-                VERIFIED
+            <View
+              style={{
+                paddingHorizontal: 8,
+                paddingVertical: 3,
+                borderRadius: 8,
+                backgroundColor: '#00FF00',
+              }}
+            >
+              <Txt font="mono" size={9.5} weight={700} color="#0020A1">
+                ✓ VERIFIED
               </Txt>
             </View>
           </View>
-          <Txt font="mono" size={34} weight={700} color="#FFFFFF" tracking={-1.4}>
+          <Txt font="mono" size={32} weight={600} color={htg.yours} tracking={-1.6}>
             {formatMrr(s?.combined_mrr_cents ?? 0)}
           </Txt>
-          <View style={{ flexDirection: 'row', gap: 24 }}>
-            <Stat label="FOUNDERS" value={String(s?.member_count ?? 0)} />
-            <Stat label="AVG MRR" value={formatMrr((s?.combined_mrr_cents ?? 0) / Math.max(s?.member_count ?? 1, 1))} />
-            <Stat label="ANSWERS TODAY" value={String(s?.answers_today ?? 0)} />
+          <View style={{ flexDirection: 'row', gap: 6 }}>
+            <Stat label="founders" value={String(s?.member_count ?? 0)} />
+            <Stat
+              label="avg MRR"
+              value={formatMrr((s?.combined_mrr_cents ?? 0) / Math.max(s?.member_count ?? 1, 1))}
+            />
+            <Stat label="answered today" value={String(s?.answers_today ?? 0)} />
           </View>
         </View>
 
-        {s?.is_member ? (
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Action icon="person-add-outline" label="Invite" onPress={() => void invite()} />
-            <Action icon={s.muted ? 'notifications-outline' : 'notifications-off-outline'} label={s.muted ? 'Unmute' : 'Mute'} onPress={() => void toggleMute()} />
-            <Action icon="exit-outline" label="Leave" danger onPress={leave} />
-            <Action icon="flag-outline" label="Report" danger onPress={() => setReporting(true)} />
+        {list.length ? (
+          <View
+            style={{
+              borderRadius: 16,
+              backgroundColor: '#0E100F',
+              paddingHorizontal: 12,
+              paddingVertical: 2,
+            }}
+          >
+            {list.slice(0, PREVIEW).map((m, i) => (
+              <View
+                key={m.id}
+                style={{
+                  borderTopWidth: i === 0 ? 0 : 1,
+                  borderTopColor: 'rgba(232,236,231,0.07)',
+                }}
+              >
+                <MemberRow
+                  member={m}
+                  onPress={() => router.push({ pathname: '/u/[id]', params: { id: m.id } })}
+                />
+              </View>
+            ))}
           </View>
-        ) : (
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            {left?.can_rejoin ? <Action icon="enter-outline" label="Rejoin group" onPress={rejoin} /> : null}
-            <Action icon="flag-outline" label="Report group" danger onPress={() => setReporting(true)} />
-          </View>
-        )}
+        ) : null}
+        {list.length > PREVIEW ? (
+          <Pressable
+            onPress={() =>
+              router.push({ pathname: '/group/[id]/members', params: { id: groupId } })
+            }
+            hitSlop={8}
+            style={{ alignSelf: 'center' }}
+          >
+            <Txt size={13.5} weight={600} color={htg.yours}>
+              All {list.length} members ›
+            </Txt>
+          </Pressable>
+        ) : null}
 
-        <View style={{ gap: 4 }}>
-          <Txt font="mono" size={11} weight={600} muted tracking={1}>
-            MEMBERS
-          </Txt>
-          {list.slice(0, PREVIEW).map((m) => (
-            <MemberRow key={m.id} member={m} onPress={() => router.push({ pathname: '/u/[id]', params: { id: m.id } })} />
-          ))}
-          {list.length > PREVIEW ? (
-            <Pressable onPress={() => router.push({ pathname: '/group/[id]/members', params: { id: groupId } })} style={{ paddingVertical: 12 }}>
-              <Txt size={14.5} weight={600} accent>
-                All {list.length} members ›
-              </Txt>
-            </Pressable>
-          ) : null}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {s?.is_member ? (
+            <>
+              <Action label="Invite" onPress={() => void invite()} />
+              <Action label={s.muted ? 'Unmute' : 'Mute'} onPress={() => void toggleMute()} />
+              <Action label="Leave group" danger onPress={leave} />
+              <Action label="Report group" danger onPress={() => setReporting(true)} />
+            </>
+          ) : (
+            <>
+              {left?.can_rejoin ? <Action label="Rejoin group" onPress={rejoin} /> : null}
+              <Action label="Report group" danger onPress={() => setReporting(true)} />
+            </>
+          )}
         </View>
       </ScrollView>
-      <ReportSheet target={reporting ? { type: 'group', id: groupId } : null} onClose={() => setReporting(false)} />
+      <ReportSheet
+        target={reporting ? { type: 'group', id: groupId } : null}
+        onClose={() => setReporting(false)}
+      />
     </View>
   );
 }
 
-function Action({ icon, label, danger, onPress }: { icon: keyof typeof Ionicons.glyphMap; label: string; danger?: boolean; onPress: () => void }) {
-  const { c } = useTheme();
+function Action({
+  label,
+  danger,
+  onPress,
+}: {
+  label: string;
+  danger?: boolean;
+  onPress: () => void;
+}) {
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      style={{ flex: 1, alignItems: 'center', gap: 6, paddingVertical: 14, borderRadius: 16, backgroundColor: c.raised }}
+      style={({ pressed }) => ({
+        flexBasis: '48%',
+        flexGrow: 1,
+        height: 46,
+        borderRadius: 14,
+        backgroundColor: '#232825',
+        alignItems: 'center',
+        justifyContent: 'center',
+        opacity: pressed ? 0.75 : 1,
+      })}
     >
-      <Ionicons name={icon} size={20} color={danger ? c.danger : c.ink} />
-      <Txt size={12.5} weight={600} color={danger ? c.danger : c.ink}>
+      <Txt size={14} weight={600} color={danger ? '#FF6B61' : '#E8ECE7'}>
         {label}
       </Txt>
     </Pressable>
@@ -178,12 +263,12 @@ function Action({ icon, label, danger, onPress }: { icon: keyof typeof Ionicons.
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <View style={{ gap: 3 }}>
-      <Txt font="mono" size={10} weight={600} color="#8E968F" tracking={0.8}>
-        {label}
-      </Txt>
-      <Txt font="mono" size={16} weight={700} color="#FFFFFF">
+    <View style={{ flex: 1, padding: 9, borderRadius: 12, backgroundColor: '#171A18', gap: 2 }}>
+      <Txt font="mono" size={15} weight={600} color="#FFFFFF">
         {value}
+      </Txt>
+      <Txt size={10.5} color="#8E968F" numberOfLines={1}>
+        {label}
       </Txt>
     </View>
   );

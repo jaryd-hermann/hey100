@@ -223,13 +223,13 @@ export default function Tldr() {
 
   return (
     <View style={{ flex: 1, backgroundColor: '#0E100F', paddingTop: insets.top }}>
-      <View style={{ paddingHorizontal: 16, paddingTop: 8, gap: 11 }}>
+      <View style={{ paddingHorizontal: 16, paddingTop: 6, gap: 11 }}>
         <View
           style={{
             flexDirection: 'row',
             justifyContent: 'space-between',
             alignItems: 'center',
-            minHeight: 40,
+            minHeight: 36,
           }}
         >
           {searching ? (
@@ -246,7 +246,7 @@ export default function Tldr() {
                 marginRight: 10,
               }}
             >
-              <Ionicons name="search" size={16} color={MUTED} />
+              <Glyph source={glyphs.search} size={16} color={MUTED} />
               <TextInput
                 autoFocus
                 value={query}
@@ -258,7 +258,7 @@ export default function Tldr() {
               />
             </View>
           ) : (
-            <Txt font="mono" size={30} weight={500} tracking={-1.5}>
+            <Txt font="logo" size={22} style={{ lineHeight: 22 }} accessibilityRole="header">
               TLDR
             </Txt>
           )}
@@ -277,7 +277,7 @@ export default function Tldr() {
               justifyContent: 'center',
             }}
           >
-            <Ionicons name={searching ? 'close' : 'search'} size={17} color="#E8ECE7" />
+            {searching ? <Ionicons name="close" size={17} color="#E8ECE7" /> : <Glyph source={glyphs.search} size={17} color="#E8ECE7" />}
           </Pressable>
         </View>
         {!searching ? (
@@ -415,18 +415,7 @@ function AskBar({ onPress }: { onPress: () => void }) {
           <Txt size={14.5} color={MUTED} style={{ flex: 1 }}>
             Ask anything…
           </Txt>
-          <View
-            style={{
-              width: 40,
-              height: 40,
-              borderRadius: 20,
-              backgroundColor: htg.yours,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <Ionicons name="arrow-up" size={20} color="#111" />
-          </View>
+          <Glyph source={glyphs.sendSolid} size={40} color={htg.yours} />
         </Pressable>
       </View>
     </>

@@ -6,6 +6,7 @@ import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, TextInp
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/ui/Avatar';
+import { Glyph, glyphs } from '@/components/brand/Glyph';
 import { Txt } from '@/components/ui/Txt';
 import { useMe } from '@/features/account/useMe';
 import { askError, askTldr, authorMrr, TLDR_KEY, useTldrUsage, type AskResult, type Citation } from '@/features/tldr/api';
@@ -146,9 +147,9 @@ export default function AskTldr() {
             onPress={() => void ask(text)}
             disabled={!text.trim() || busy}
             accessibilityLabel="Ask"
-            style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: text.trim() && !busy ? '#FFFFFF' : '#3C3C3B' }}
+            style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}
           >
-            <Ionicons name="arrow-up" size={20} color="#111" />
+            <Glyph source={text.trim() && !busy ? glyphs.sendSolid : glyphs.send} size={36} color={text.trim() && !busy ? '#FFFFFF' : '#5E655F'} />
           </Pressable>
         </View>
       </View>

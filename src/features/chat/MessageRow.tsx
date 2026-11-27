@@ -111,14 +111,14 @@ export const MessageRow = memo(function MessageRow({
           delayLongPress={280}
           style={{
             maxWidth: mine ? '82%' : '100%',
-            backgroundColor: removed ? 'transparent' : mine ? htg.mineBubble : htg.otherBubble,
+            backgroundColor: removed ? 'transparent' : mine ? htg.mineBubble : highlighted ? '#2E332F' : htg.otherBubble,
             borderRadius: 18,
             borderTopLeftRadius: mine ? 18 : 6,
             borderBottomRightRadius: mine ? 6 : 18,
             paddingHorizontal: removed ? 0 : 14,
             paddingVertical: removed ? 0 : 10,
             gap: 8,
-            borderWidth: highlighted ? 2 : 0,
+            borderWidth: highlighted ? 1.5 : 0,
             borderColor: htg.yours,
           }}
         >

@@ -1,20 +1,32 @@
-import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import React from 'react';
-import { Pressable, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Share, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Sheet } from '@/components/ui/Sheet';
 import { Txt } from '@/components/ui/Txt';
-import { useTheme } from '@/theme/ThemeProvider';
 
 import type { ChatMessage } from './api';
+import { MessageRow } from './MessageRow';
 import { ReactionBar } from './ReactionBar';
 
 const EDIT_MINUTES = 15;
+const DANGER = '#FF6B61';
+/** Avatar (28) + gap (8) + row padding (14): where a bubble starts. */
+const BUBBLE_INSET = 50;
 
-export type MenuAction = 'thread' | 'quote' | 'bookmark' | 'copy' | 'edit' | 'delete' | 'report' | 'block' | 'profile' | 'dm';
+export type MenuAction =
+  | 'thread'
+  | 'quote'
+  | 'bookmark'
+  | 'copy'
+  | 'share'
+  | 'edit'
+  | 'delete'
+  | 'report'
+  | 'block'
+  | 'dm';
 
-/** [G5] Long-press: reaction bar plus actions. */
+/** [G5] Long-press: the message lifted over a dimmed room, reactions above it and actions below. */
 export function MessageMenu({
   message,
   mine,
@@ -34,10 +46,11 @@ export function MessageMenu({
   onReact: (message: ChatMessage, emoji: string) => void;
   onAction: (message: ChatMessage, action: MenuAction) => void;
 }) {
-  const { c } = useTheme();
-  if (!message) return <Sheet visible={false} onClose={onClose}>{null}</Sheet>;
+  const insets = useSafeAreaInsets();
+  if (!message) return null;
 
-  const editable = mine && Date.now() - new Date(message.created_at).getTime() < EDIT_MINUTES * 60_000;
+  const editable =
+    mine && Date.now() - new Date(message.created_at).getTime() < EDIT_MINUTES * 60_000;
   const name = message.author?.name || 'them';
   const act = (action: MenuAction) => {
     onClose();
@@ -45,61 +58,120 @@ export function MessageMenu({
       void Clipboard.setStringAsync(message.body);
       return;
     }
+    if (action === 'share') {
+      void Share.share({ message: `${message.body}\n\nfrom my group on htg.chat` });
+      return;
+    }
     onAction(message, action);
   };
 
-  const rows: { id: MenuAction; label: string; icon: keyof typeof Ionicons.glyphMap; danger?: boolean; show: boolean }[] = [
-    { id: 'thread', label: 'Reply in thread', icon: 'chatbubbles-outline', show: !inThread && message.kind !== 'thread_reply' },
-    { id: 'quote', label: 'Quote in chat', icon: 'return-up-back-outline', show: !inThread },
-    { id: 'bookmark', label: bookmarked ? 'Remove bookmark' : 'Bookmark', icon: bookmarked ? 'bookmark' : 'bookmark-outline', show: true },
-    { id: 'dm', label: `Message ${name} privately`, icon: 'paper-plane-outline', show: !mine && !!message.author_id },
-    { id: 'copy', label: 'Copy', icon: 'copy-outline', show: !!message.body },
-    { id: 'profile', label: `View ${name}\u2019s profile`, icon: 'person-outline', show: !mine && !!message.author_id },
-    { id: 'edit', label: 'Edit', icon: 'create-outline', show: editable },
-    { id: 'delete', label: 'Delete', icon: 'trash-outline', danger: true, show: mine },
-    { id: 'report', label: 'Report', icon: 'flag-outline', danger: true, show: !mine },
-    { id: 'block', label: `Block ${name}`, icon: 'hand-left-outline', danger: true, show: !mine && !!message.author_id },
+  const rows: {
+    id: MenuAction;
+    label: string;
+    trailing?: string;
+    danger?: boolean;
+    show: boolean;
+  }[] = [
+    { id: 'thread', label: 'Reply in thread', show: !inThread && message.kind !== 'thread_reply' },
+    { id: 'quote', label: 'Quote in chat', show: !inThread },
+    {
+      id: 'bookmark',
+      label: bookmarked ? 'Remove bookmark' : 'Bookmark',
+      trailing: '🔖',
+      show: true,
+    },
+    // Only your own answers leave the app (spec rule 11).
+    { id: 'share', label: 'Share', show: mine && !!message.body },
+    { id: 'dm', label: `Message ${name} privately`, show: !mine && !!message.author_id },
+    { id: 'copy', label: 'Copy', show: !!message.body },
+    { id: 'edit', label: 'Edit', show: editable },
+    { id: 'delete', label: 'Delete', danger: true, show: mine },
+    { id: 'report', label: 'Report', danger: true, show: !mine },
+    { id: 'block', label: `Block ${name}`, danger: true, show: !mine && !!message.author_id },
   ];
+  const side = mine
+    ? { alignSelf: 'flex-end' as const, marginRight: 14 }
+    : { alignSelf: 'flex-start' as const, marginLeft: BUBBLE_INSET };
 
   return (
-    <Sheet visible onClose={onClose}>
-      <View style={{ gap: 14 }}>
-        {canReact ? (
-          <ReactionBar
-            active={(emoji) => (message.reactions[emoji] ?? []).length > 0}
-            onPick={(emoji) => {
-              onClose();
-              onReact(message, emoji);
-            }}
-          />
-        ) : null}
-
-        <View style={{ borderRadius: 16, backgroundColor: c.raised, overflow: 'hidden' }}>
-          {rows
-            .filter((r) => r.show)
-            .map((r, i) => (
-              <Pressable
-                key={r.id}
-                onPress={() => act(r.id)}
-                accessibilityRole="button"
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: 12,
-                  paddingHorizontal: 16,
-                  height: 50,
-                  borderTopWidth: i === 0 ? 0 : 1,
-                  borderTopColor: c.line,
+    <Modal visible transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+      <Pressable
+        onPress={onClose}
+        accessibilityLabel="Close menu"
+        style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.62)' }}
+      >
+        <ScrollView
+          contentContainerStyle={{
+            flexGrow: 1,
+            justifyContent: 'center',
+            paddingTop: insets.top + 12,
+            paddingBottom: insets.bottom + 12,
+            gap: 10,
+          }}
+          showsVerticalScrollIndicator={false}
+        >
+          {canReact ? (
+            <View style={[side, { maxWidth: '86%' }]}>
+              <ReactionBar
+                active={(emoji) => (message.reactions[emoji] ?? []).length > 0}
+                onPick={(emoji) => {
+                  onClose();
+                  onReact(message, emoji);
                 }}
-              >
-                <Ionicons name={r.icon} size={19} color={r.danger ? c.danger : c.ink} />
-                <Txt size={15.5} color={r.danger ? c.danger : c.ink}>
-                  {r.label}
-                </Txt>
-              </Pressable>
-            ))}
-        </View>
-      </View>
-    </Sheet>
+              />
+            </View>
+          ) : null}
+
+          <View pointerEvents="none">
+            <MessageRow
+              message={{ ...message, reactions: {}, reply_count: 0 }}
+              mine={mine}
+              myId={null}
+              highlighted
+              showReplies={false}
+            />
+          </View>
+
+          <View
+            style={[
+              side,
+              {
+                width: 240,
+                borderRadius: 16,
+                backgroundColor: '#232825',
+                borderWidth: 1,
+                borderColor: 'rgba(255,255,255,0.12)',
+                overflow: 'hidden',
+              },
+            ]}
+          >
+            {rows
+              .filter((r) => r.show)
+              .map((r, i) => (
+                <Pressable
+                  key={r.id}
+                  onPress={() => act(r.id)}
+                  accessibilityRole="button"
+                  style={({ pressed }) => ({
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    paddingHorizontal: 16,
+                    paddingVertical: 12,
+                    borderTopWidth: i === 0 ? 0 : 1,
+                    borderTopColor: 'rgba(255,255,255,0.08)',
+                    backgroundColor: pressed ? 'rgba(255,255,255,0.06)' : 'transparent',
+                  })}
+                >
+                  <Txt size={15} weight={500} color={r.danger ? DANGER : '#E8ECE7'}>
+                    {r.label}
+                  </Txt>
+                  {r.trailing ? <Txt size={15}>{r.trailing}</Txt> : null}
+                </Pressable>
+              ))}
+          </View>
+        </ScrollView>
+      </Pressable>
+    </Modal>
   );
 }

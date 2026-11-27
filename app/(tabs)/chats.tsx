@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, View } from 'react-native';
 
 import { glyphs } from '@/components/brand/Glyph';
 import { Screen } from '@/components/layout/Screen';
@@ -160,7 +160,7 @@ function FilterChip({ label, count, on, onPress }: { label: string; count?: numb
 }
 
 const MUTED = '#8E968F';
-const DIVIDER = 'rgba(232,236,231,0.09)';
+const DIVIDER = 'rgba(232,236,231,0.12)';
 
 /** WhatsApp-style row: avatar, then name + stamp over preview + badge, with a hairline under the text. */
 function ChatRow({
@@ -207,7 +207,7 @@ function ChatRow({
           alignItems: 'center',
           gap: 10,
           paddingVertical: 12,
-          borderBottomWidth: card ? 0 : StyleSheet.hairlineWidth,
+          borderBottomWidth: card ? 0 : 1,
           borderBottomColor: DIVIDER,
         }}
       >

@@ -81,7 +81,6 @@ export default function ThreadScreen() {
               mine={m.author_id === userId}
               myId={userId}
               showReplies={false}
-              highlighted={actions.selectedId === m.id}
               onLongPress={actions.openMenu}
               onReact={actions.onReact}
               onPressAuthor={(uid) => router.push({ pathname: '/u/[id]', params: { id: uid } })}

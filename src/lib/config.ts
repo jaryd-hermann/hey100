@@ -22,6 +22,8 @@ export const config = {
   posthogHost: read('EXPO_PUBLIC_POSTHOG_HOST') ?? 'https://us.i.posthog.com',
   onesignalAppId: read('EXPO_PUBLIC_ONESIGNAL_APP_ID'),
   revenueCatAppleKey: read('EXPO_PUBLIC_REVENUECAT_APPLE_KEY'),
+  /** htg.chat web app (Ask streaming). Unset → Ask uses the SQL-only answer. */
+  webUrl: read('EXPO_PUBLIC_WEB_URL')?.replace(/\/$/, ''),
 };
 
 export const isSupabaseConfigured = Boolean(config.supabaseUrl && config.supabaseAnonKey);

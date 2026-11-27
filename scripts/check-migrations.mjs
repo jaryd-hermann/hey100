@@ -601,6 +601,34 @@ await as(t1, `select public.set_eavesdrop('${gtUp}', false)`);
 check('eavesdropping stops', !(await one(`select count(*)::int as n from eavesdrops where user_id = '${t1}'`)).n);
 await db.exec(`update profiles set plan = '${t1Plan}' where id = '${t1}'`);
 
+// §8.2 pipeline (service role) + §8.4 Ask: prepare only sees readable answers, finish drops anything else.
+const untagged = (await asService(`select public.admin_tldr_untagged(200) as r`)).r;
+check('the tagger sees new answers', untagged.some((m) => m.body.startsWith('Annual is two months')));
+const t1Answer = untagged.find((m) => m.body.startsWith('Annual is two months')).id;
+const upAnswer = (await one(`select id from messages where author_id = '${up2}' and kind = 'answer'`)).id;
+await asService(`select public.admin_tldr_save_tags('[{"message_id":"${t1Answer}","themes":[{"theme":"pricing","subtopic":"annual plans","confidence":0.9},{"theme":"nope"}]}]')`);
+check('tags keep known themes only', Number((await one(`select count(*) as n from message_themes where message_id = '${t1Answer}'`)).n) === 1);
+check('tagged messages are not offered again', !(await asService(`select public.admin_tldr_untagged(200) as r`)).r.some((m) => m.id === t1Answer));
+const vec = `[${Array.from({ length: 1536 }, (_, i) => (i === 0 ? 1 : 0)).join(',')}]`;
+await asService(`select public.admin_tldr_save_embeddings('test', '[{"message_id":"${t1Answer}","embedding":${vec}}]')`);
+check('embeddings are stored', !(await asService(`select public.admin_tldr_unembedded(500) as r`)).r.some((m) => m.id === t1Answer));
+check('pipeline RPCs are closed to members', (await errorOf(as(t1, `select public.admin_tldr_untagged(10)`))) !== null);
+await asService(`select public.admin_tldr_save_insights('[{"kind":"group_insight","group_id":"${gt1}","theme":"pricing","text":"Annual plans with two months free are the default here.","message_ids":["${t1Answer}","${upAnswer}"]}]')`);
+check('insight citations stay inside their group', (await one(`select source_message_ids::text as s from tldr_items where kind = 'group_insight' and group_id = '${gt1}'`)).s === `{${t1Answer}}`);
+check('hot themes compute', Array.isArray((await asService(`select public.admin_tldr_hot() as r`)).r));
+await db.exec(`update profiles set plan = 'pro' where id = '${t1}'`);
+const lowAnswer = (await one(`select id from messages where group_id = '${gtLow}' and kind = 'answer'`)).id;
+await asService(`select public.admin_tldr_save_embeddings('test', '[{"message_id":"${lowAnswer}","embedding":${vec}}]')`);
+const prep = (await as(t1, `select public.tldr_ask_prepare('annual pricing secret', null, '${vec}') as p`))[0].p;
+check('Ask retrieves readable answers semantically', prep.sources[0]?.message_id === t1Answer);
+check('Ask never retrieves a group below, even by embedding', !prep.sources.some((x) => x.message_id === lowAnswer));
+const fin = (await as(t1, `select public.tldr_ask_finish('annual pricing', 'Two months free [1].', array['${t1Answer}', '${lowAnswer}']::uuid[]) as f`))[0].f;
+check('Ask drops citations the asker cannot open', fin.citations.length === 1 && fin.citations[0].message_id === t1Answer);
+check('nobody else can finish into your conversation', (await errorOf(as(t2, `select public.tldr_ask_finish('x y z', 'a', '{}', '${fin.conversation_id}')`))) === 'not_found');
+await db.exec(`update profiles set plan = 'member' where id = '${t1}'`);
+check('the streamed Ask keeps the Member quota', (await errorOf(as(t1, `select public.tldr_ask_prepare('one more please')`))) === 'ask_quota');
+await db.exec(`update profiles set plan = '${t1Plan}' where id = '${t1}'`);
+
 if (failures) {
   console.error(`\n${failures} check(s) failed`);
   process.exit(1);

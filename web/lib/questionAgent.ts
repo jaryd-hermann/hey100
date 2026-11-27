@@ -1,7 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 
-import { askClaude, MODEL } from './ai';
+import { askClaude, embed, MODEL } from './ai';
 import { supabaseUrl } from './env';
 
 /** Plan §6.4. Inputs come from admin_agent_context: aggregates only, no names. */
@@ -17,7 +17,16 @@ export type AgentContext = {
   active_answerers_7d: number;
   category_mix: Record<string, number>;
   products: string[];
-  recent_questions: { date: string; text: string; theme: string | null; source: string; answer_rate: number; replies: number; reactions: number; avg_answer_length: number }[];
+  recent_questions: {
+    date: string;
+    text: string;
+    theme: string | null;
+    source: string;
+    answer_rate: number;
+    replies: number;
+    reactions: number;
+    avg_answer_length: number;
+  }[];
   recent_themes: Record<string, number>;
   last_3_themes: string[];
   neighbour_hits: { text: string; theme: string | null; band: string; answer_rate: number }[];
@@ -25,7 +34,17 @@ export type AgentContext = {
   bank: { text: string; theme: string }[];
 };
 
-const THEMES = ['pricing', 'hiring', 'channels', 'retention', 'fundraising', 'tooling', 'product', 'ops', 'burnout'] as const;
+const THEMES = [
+  'pricing',
+  'hiring',
+  'channels',
+  'retention',
+  'fundraising',
+  'tooling',
+  'product',
+  'ops',
+  'burnout',
+] as const;
 
 const Output = z.object({
   candidates: z
@@ -48,7 +67,9 @@ const LEXICAL_LIMIT = 0.6;
 export function serviceClient(): SupabaseClient {
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!supabaseUrl() || !key) throw new Error('supabase_service_unconfigured');
-  return createClient(supabaseUrl(), key, { auth: { persistSession: false, autoRefreshToken: false } });
+  return createClient(supabaseUrl(), key, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
 }
 
 const SYSTEM = `You write tomorrow's daily question for a private group chat of verified indie founders at the same revenue band. Everyone answers the same question, and answering unlocks the room, so the question decides whether the day is good.
@@ -84,7 +105,9 @@ function prompt(ctx: AgentContext, n: number, avoid: string[]): string {
     coldStart
       ? `This group has little history. Start from this curated bank, pick and adapt the best fits for the band, and rank them: ${JSON.stringify(ctx.bank)}`
       : `Curated bank you may adapt: ${JSON.stringify(ctx.bank.slice(0, 12))}`,
-    avoid.length ? `Already rejected as too similar, do not resemble these: ${JSON.stringify(avoid)}` : '',
+    avoid.length
+      ? `Already rejected as too similar, do not resemble these: ${JSON.stringify(avoid)}`
+      : '',
   ]
     .filter(Boolean)
     .join('\n\n');
@@ -95,19 +118,6 @@ function parse(reply: string): Candidate[] {
   const end = reply.lastIndexOf('}');
   if (start < 0 || end <= start) throw new Error('agent_no_json');
   return Output.parse(JSON.parse(reply.slice(start, end + 1))).candidates;
-}
-
-async function embed(texts: string[]): Promise<number[][] | null> {
-  const key = process.env.OPENAI_API_KEY;
-  if (!key || !texts.length) return null;
-  const res = await fetch('https://api.openai.com/v1/embeddings', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
-    body: JSON.stringify({ model: 'text-embedding-3-small', input: texts }),
-  });
-  if (!res.ok) return null;
-  const json = (await res.json()) as { data: { embedding: number[] }[] };
-  return json.data.map((d) => d.embedding);
 }
 
 function cosine(a: number[], b: number[]): number {
@@ -122,7 +132,14 @@ function cosine(a: number[], b: number[]): number {
   return dot / (Math.sqrt(na) * Math.sqrt(nb) || 1);
 }
 
-const words = (s: string) => new Set(s.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter((w) => w.length > 2));
+const words = (s: string) =>
+  new Set(
+    s
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .split(/\s+/)
+      .filter((w) => w.length > 2),
+  );
 
 function jaccard(a: string, b: string): number {
   const wa = words(a);
@@ -134,7 +151,10 @@ function jaccard(a: string, b: string): number {
 }
 
 /** Drops candidates too close to recent questions, open candidates or each other. */
-async function dedupe(candidates: Candidate[], existing: string[]): Promise<{ kept: Candidate[]; dropped: string[] }> {
+async function dedupe(
+  candidates: Candidate[],
+  existing: string[],
+): Promise<{ kept: Candidate[]; dropped: string[] }> {
   const vectors = await embed([...existing, ...candidates.map((c) => c.text)]);
   const kept: Candidate[] = [];
   const keptVectors: number[][] = [];
@@ -148,7 +168,9 @@ async function dedupe(candidates: Candidate[], existing: string[]): Promise<{ ke
       tooClose = [...pastVectors, ...keptVectors].some((p) => cosine(p, v) >= SIMILARITY_LIMIT);
       if (!tooClose) keptVectors.push(v);
     } else {
-      tooClose = [...existing, ...kept.map((k) => k.text)].some((p) => jaccard(p, cand.text) >= LEXICAL_LIMIT);
+      tooClose = [...existing, ...kept.map((k) => k.text)].some(
+        (p) => jaccard(p, cand.text) >= LEXICAL_LIMIT,
+      );
     }
     if (tooClose) dropped.push(cand.text);
     else kept.push(cand);
@@ -156,23 +178,51 @@ async function dedupe(candidates: Candidate[], existing: string[]): Promise<{ ke
   return { kept, dropped };
 }
 
-export type GroupRun = { group_id: string; status: 'ok' | 'error' | 'skipped'; inserted: number; error?: string };
+export type GroupRun = {
+  group_id: string;
+  status: 'ok' | 'error' | 'skipped';
+  inserted: number;
+  error?: string;
+};
 
 /** One group: context → Claude → validate → dedupe (regenerate once) → insert. Logged to ai_runs. */
 export async function runForGroup(db: SupabaseClient, groupId: string): Promise<GroupRun> {
   const { data: ctx, error } = await db.rpc('admin_agent_context', { p_group: groupId });
-  if (error || !ctx) return { group_id: groupId, status: 'error', inserted: 0, error: error?.message ?? 'no_context' };
+  if (error || !ctx)
+    return {
+      group_id: groupId,
+      status: 'error',
+      inserted: 0,
+      error: error?.message ?? 'no_context',
+    };
   const context = ctx as AgentContext;
   const want = Math.max(1, Math.min(context.candidates_wanted || 3, 6));
   const existing = [...context.recent_questions.map((q) => q.text), ...context.open_candidates];
 
-  const meta: Record<string, unknown> = { for_date: context.for_date, wanted: want, embeddings: !!process.env.OPENAI_API_KEY };
+  const meta: Record<string, unknown> = {
+    for_date: context.for_date,
+    wanted: want,
+    embeddings: !!process.env.OPENAI_API_KEY,
+  };
   try {
-    let { kept, dropped } = await dedupe(parse(await askClaude(SYSTEM, [{ role: 'user', content: prompt(context, want, []) }], { maxTokens: 2000 })), existing);
+    let { kept, dropped } = await dedupe(
+      parse(
+        await askClaude(SYSTEM, [{ role: 'user', content: prompt(context, want, []) }], {
+          maxTokens: 2000,
+        }),
+      ),
+      existing,
+    );
     meta.dropped_first = dropped;
     if (kept.length < want && dropped.length) {
       const retry = await dedupe(
-        parse(await askClaude(SYSTEM, [{ role: 'user', content: prompt(context, want - kept.length, dropped) }], { maxTokens: 2000 })),
+        parse(
+          await askClaude(
+            SYSTEM,
+            [{ role: 'user', content: prompt(context, want - kept.length, dropped) }],
+            { maxTokens: 2000 },
+          ),
+        ),
         [...existing, ...kept.map((k) => k.text)],
       );
       kept = [...kept, ...retry.kept].slice(0, want);
@@ -196,7 +246,11 @@ export async function runForGroup(db: SupabaseClient, groupId: string): Promise<
       p_items: kept.map((k) => ({ text: k.text, theme: k.theme, rationale: k.rationale })),
     });
     if (insertError) throw new Error(insertError.message);
-    return { group_id: groupId, status: kept.length ? 'ok' : 'skipped', inserted: Number(inserted ?? 0) };
+    return {
+      group_id: groupId,
+      status: kept.length ? 'ok' : 'skipped',
+      inserted: Number(inserted ?? 0),
+    };
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
     await db.rpc('admin_log_ai_run', {
@@ -216,7 +270,13 @@ export async function runForGroup(db: SupabaseClient, groupId: string): Promise<
 /** Local hour in a group's timezone. */
 export function localHour(timezone: string, now = new Date()): number {
   try {
-    return Number(new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone: timezone }).format(now));
+    return Number(
+      new Intl.DateTimeFormat('en-US', {
+        hour: 'numeric',
+        hourCycle: 'h23',
+        timeZone: timezone,
+      }).format(now),
+    );
   } catch {
     return now.getUTCHours();
   }

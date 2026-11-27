@@ -2530,6 +2530,16 @@ export type Database = {
         Returns: undefined
       }
       admin_take_oauth_state: { Args: { p_state: string }; Returns: Json }
+      admin_tldr_hot: { Args: never; Returns: Json }
+      admin_tldr_insight_inputs: { Args: never; Returns: Json }
+      admin_tldr_save_embeddings: {
+        Args: { p_model: string; p_rows: Json }
+        Returns: number
+      }
+      admin_tldr_save_insights: { Args: { p_rows: Json }; Returns: number }
+      admin_tldr_save_tags: { Args: { p_rows: Json }; Returns: number }
+      admin_tldr_unembedded: { Args: { p_limit?: number }; Returns: Json }
+      admin_tldr_untagged: { Args: { p_limit?: number }; Returns: Json }
       admin_unban_user: {
         Args: { p_note?: string; p_user: string }
         Returns: undefined
@@ -2648,6 +2658,23 @@ export type Database = {
       }
       tldr_ask: {
         Args: { p_conversation?: string; p_question: string }
+        Returns: Json
+      }
+      tldr_ask_finish: {
+        Args: {
+          p_answer: string
+          p_conversation?: string
+          p_message_ids: string[]
+          p_question: string
+        }
+        Returns: Json
+      }
+      tldr_ask_prepare: {
+        Args: {
+          p_conversation?: string
+          p_embedding?: string
+          p_question: string
+        }
         Returns: Json
       }
       tldr_feed: {

@@ -1,8 +1,10 @@
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? process.env.EXPO_PUBLIC_SUPABASE_URL ?? '';
+const SUPABASE_URL =
+  process.env.NEXT_PUBLIC_SUPABASE_URL ?? process.env.EXPO_PUBLIC_SUPABASE_URL ?? '';
 const SUPABASE_ANON =
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '';
 
 export const MODEL = 'claude-sonnet-5-5';
+export const EMBED_MODEL = 'text-embedding-3-small';
 
 export type Turn = { role: 'user' | 'assistant'; content: string };
 
@@ -13,7 +15,11 @@ export function bearerToken(req: Request): string | null {
 }
 
 /** Calls a Postgres RPC as the signed-in user, so RLS and `auth.uid()` apply. */
-export async function userRpc<T>(jwt: string, name: string, body: Record<string, unknown>): Promise<T> {
+export async function userRpc<T>(
+  jwt: string,
+  name: string,
+  body: Record<string, unknown>,
+): Promise<T> {
   if (!SUPABASE_URL || !SUPABASE_ANON) throw new Error('supabase_unconfigured');
   const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${name}`, {
     method: 'POST',
@@ -25,7 +31,10 @@ export async function userRpc<T>(jwt: string, name: string, body: Record<string,
     body: JSON.stringify(body),
   });
   if (res.status === 401) throw new Error('unauthorized');
-  if (!res.ok) throw new Error(`rpc_${name}_${res.status}`);
+  if (!res.ok) {
+    const body = (await res.json().catch(() => null)) as { message?: string } | null;
+    throw new Error(body?.message || `rpc_${name}_${res.status}`);
+  }
   return (await res.json()) as T;
 }
 
@@ -94,8 +103,15 @@ export async function* streamClaude(
         .join('');
       if (!data || data === '[DONE]') continue;
       try {
-        const json = JSON.parse(data) as { type?: string; delta?: { type?: string; text?: string } };
-        if (json.type === 'content_block_delta' && json.delta?.type === 'text_delta' && json.delta.text) {
+        const json = JSON.parse(data) as {
+          type?: string;
+          delta?: { type?: string; text?: string };
+        };
+        if (
+          json.type === 'content_block_delta' &&
+          json.delta?.type === 'text_delta' &&
+          json.delta.text
+        ) {
           yield json.delta.text;
         }
       } catch {
@@ -113,4 +129,26 @@ export async function askClaude(
   let reply = '';
   for await (const chunk of streamClaude(system, turns, opts)) reply += chunk;
   return reply.trim();
+}
+
+/** OpenAI embeddings (plan D15), or null when the key is missing or the call fails. */
+export async function embed(texts: string[]): Promise<number[][] | null> {
+  const key = process.env.OPENAI_API_KEY;
+  if (!key || !texts.length) return null;
+  const res = await fetch('https://api.openai.com/v1/embeddings', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
+    body: JSON.stringify({ model: EMBED_MODEL, input: texts }),
+  });
+  if (!res.ok) return null;
+  const json = (await res.json()) as { data: { embedding: number[] }[] };
+  return json.data.map((d) => d.embedding);
+}
+
+/** Pulls the first JSON object or array out of a model reply. */
+export function extractJson(reply: string): unknown {
+  const start = reply.search(/[[{]/);
+  const end = Math.max(reply.lastIndexOf('}'), reply.lastIndexOf(']'));
+  if (start < 0 || end <= start) throw new Error('no_json');
+  return JSON.parse(reply.slice(start, end + 1));
 }

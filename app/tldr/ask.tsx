@@ -2,7 +2,14 @@ import { Ionicons } from '@expo/vector-icons';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, TextInput, View } from 'react-native';
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Pressable,
+  ScrollView,
+  TextInput,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/ui/Avatar';
@@ -12,7 +19,7 @@ import { Txt } from '@/components/ui/Txt';
 import { useMe } from '@/features/account/useMe';
 import {
   askError,
-  askTldr,
+  askTldrStream,
   authorMrr,
   loadConversation,
   TLDR_KEY,
@@ -25,7 +32,7 @@ import { listStamp } from '@/lib/time';
 import { htg } from '@/theme/tokens';
 
 const MUTED = '#8E968F';
-type Turn = { question: string; result?: AskResult; error?: string };
+type Turn = { question: string; result?: AskResult; error?: string; partial?: string };
 
 /** [R10] Ask TLDR. Answers come only from answers you can read, with the founders cited. */
 export default function AskTldr() {
@@ -45,7 +52,8 @@ export default function AskTldr() {
 
   const limit = usage.data?.limit ?? null;
   const last = [...turns].reverse().find((t) => t.result)?.result;
-  const left = limit == null ? null : last?.asks_left ?? Math.max(0, limit - (usage.data?.used ?? 0));
+  const left =
+    limit == null ? null : (last?.asks_left ?? Math.max(0, limit - (usage.data?.used ?? 0)));
 
   const ask = async (question: string) => {
     const q = question.trim();
@@ -54,13 +62,19 @@ export default function AskTldr() {
     setBusy(true);
     setTurns((t) => [...t, { question: q }]);
     try {
-      const result = await askTldr(q, conversation.current);
+      const result = await askTldrStream(q, conversation.current, (partial) =>
+        setTurns((t) => t.map((x, i) => (i === t.length - 1 ? { ...x, partial } : x))),
+      );
       conversation.current = result.conversation_id;
       setTurns((t) => t.map((x, i) => (i === t.length - 1 ? { ...x, result } : x)));
       void queryClient.invalidateQueries({ queryKey: [...TLDR_KEY, 'usage'] });
       void queryClient.invalidateQueries({ queryKey: [...TLDR_KEY, 'history'] });
     } catch (e) {
-      setTurns((t) => t.map((x, i) => (i === t.length - 1 ? { ...x, error: askError(e instanceof Error ? e.message : null) } : x)));
+      setTurns((t) =>
+        t.map((x, i) =>
+          i === t.length - 1 ? { ...x, error: askError(e instanceof Error ? e.message : null) } : x,
+        ),
+      );
     } finally {
       setBusy(false);
       setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 80);
@@ -88,7 +102,13 @@ export default function AskTldr() {
       setTurns(
         past.map((a) => ({
           question: a.question,
-          result: { conversation_id: id, answer: a.answer ?? '', citations: a.citations, suggestions: a.suggestions, asks_left: null },
+          result: {
+            conversation_id: id,
+            answer: a.answer ?? '',
+            citations: a.citations,
+            suggestions: a.suggestions,
+            asks_left: null,
+          },
         })),
       );
       setTimeout(() => scroll.current?.scrollToEnd({ animated: false }), 80);
@@ -101,14 +121,36 @@ export default function AskTldr() {
 
   return (
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: '#0E100F' }}>
-      <View style={{ paddingTop: insets.top + 6, paddingHorizontal: 12, paddingBottom: 8, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Pressable onPress={() => router.back()} hitSlop={10} accessibilityLabel="Back" style={{ padding: 4 }}>
+      <View
+        style={{
+          paddingTop: insets.top + 6,
+          paddingHorizontal: 12,
+          paddingBottom: 8,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 8,
+        }}
+      >
+        <Pressable
+          onPress={() => router.back()}
+          hitSlop={10}
+          accessibilityLabel="Back"
+          style={{ padding: 4 }}
+        >
           <Ionicons name="chevron-back" size={26} color="#E8ECE7" />
         </Pressable>
         <Txt size={15} weight={600} style={{ flex: 1 }}>
           Ask
         </Txt>
-        <View style={{ height: 26, paddingHorizontal: 10, borderRadius: 13, backgroundColor: '#171A18', justifyContent: 'center' }}>
+        <View
+          style={{
+            height: 26,
+            paddingHorizontal: 10,
+            borderRadius: 13,
+            backgroundColor: '#171A18',
+            justifyContent: 'center',
+          }}
+        >
           <Txt size={11.5} weight={600} color="#A9B0A9">
             {left == null ? 'Unlimited' : `${left} of ${limit} left`}
           </Txt>
@@ -116,23 +158,40 @@ export default function AskTldr() {
         <Pressable
           onPress={() => setHistoryOpen(true)}
           accessibilityLabel="Past chats"
-          style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: '#171A18', alignItems: 'center', justifyContent: 'center' }}
+          style={{
+            width: 34,
+            height: 34,
+            borderRadius: 17,
+            backgroundColor: '#171A18',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
         >
           <Ionicons name="time-outline" size={18} color="#E8ECE7" />
         </Pressable>
       </View>
 
-      <ScrollView ref={scroll} style={{ flex: 1 }} keyboardDismissMode="interactive" contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 20 }}>
+      <ScrollView
+        ref={scroll}
+        style={{ flex: 1 }}
+        keyboardDismissMode="interactive"
+        contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 20 }}
+      >
         {!turns.length ? (
           <View style={{ gap: 12, marginTop: 20 }}>
             <Txt font="mono" size={20} weight={500} lh={1.25}>
               Ask anything. Answers come from founders you can read, cited.
             </Txt>
             <Txt size={13.5} color={MUTED} lh={1.45}>
-              Your group&rsquo;s answers count once you&rsquo;ve answered that day. Groups above you show up as a Peek suggestion.
+              Your group&rsquo;s answers count once you&rsquo;ve answered that day. Groups above you
+              show up as a Peek suggestion.
             </Txt>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
-              {['How do people price annual plans?', 'What reduced churn?', 'Which channels stopped working?'].map((s) => (
+              {[
+                'How do people price annual plans?',
+                'What reduced churn?',
+                'Which channels stopped working?',
+              ].map((s) => (
                 <Suggestion key={s} label={s} onPress={() => void ask(s)} />
               ))}
             </View>
@@ -141,7 +200,18 @@ export default function AskTldr() {
 
         {turns.map((t, i) => (
           <View key={i} style={{ gap: 12 }}>
-            <View style={{ display: t.question ? 'flex' : 'none', alignSelf: 'flex-end', maxWidth: '82%', paddingHorizontal: 13, paddingVertical: 10, borderRadius: 18, borderBottomRightRadius: 6, backgroundColor: htg.yours }}>
+            <View
+              style={{
+                display: t.question ? 'flex' : 'none',
+                alignSelf: 'flex-end',
+                maxWidth: '82%',
+                paddingHorizontal: 13,
+                paddingVertical: 10,
+                borderRadius: 18,
+                borderBottomRightRadius: 6,
+                backgroundColor: htg.yours,
+              }}
+            >
               <Txt size={14} lh={1.4} color="#111">
                 {t.question}
               </Txt>
@@ -149,6 +219,10 @@ export default function AskTldr() {
             {t.error ? (
               <Txt size={14} color="#FF6B6B">
                 {t.error}
+              </Txt>
+            ) : !t.result && t.partial ? (
+              <Txt size={14.5} lh={1.5}>
+                {t.partial}
               </Txt>
             ) : !t.result ? (
               <ActivityIndicator color={MUTED} style={{ alignSelf: 'flex-start' }} />
@@ -163,7 +237,16 @@ export default function AskTldr() {
                       FROM
                     </Txt>
                     {t.result.citations.map((c) => (
-                      <CitationCard key={c.message_id} c={c} onPress={() => router.push({ pathname: '/group/[id]/thread/[messageId]', params: { id: c.group_id, messageId: c.message_id } })} />
+                      <CitationCard
+                        key={c.message_id}
+                        c={c}
+                        onPress={() =>
+                          router.push({
+                            pathname: '/group/[id]/thread/[messageId]',
+                            params: { id: c.group_id, messageId: c.message_id },
+                          })
+                        }
+                      />
                     ))}
                   </>
                 ) : null}
@@ -171,10 +254,25 @@ export default function AskTldr() {
                   {t.result.suggestions.map((s, k) =>
                     s.kind === 'ask_group' ? (
                       groupId ? (
-                        <Suggestion key={k} label="Ask my group this" onPress={() => router.push({ pathname: '/group/[id]/ask', params: { id: groupId, prefill: s.text } })} />
+                        <Suggestion
+                          key={k}
+                          label="Ask my group this"
+                          onPress={() =>
+                            router.push({
+                              pathname: '/group/[id]/ask',
+                              params: { id: groupId, prefill: s.text },
+                            })
+                          }
+                        />
                       ) : null
                     ) : (
-                      <Suggestion key={k} label={`Peek ${s.label}`} onPress={() => router.push({ pathname: '/group/[id]', params: { id: s.group_id } })} />
+                      <Suggestion
+                        key={k}
+                        label={`Peek ${s.label}`}
+                        onPress={() =>
+                          router.push({ pathname: '/group/[id]', params: { id: s.group_id } })
+                        }
+                      />
                     ),
                   )}
                 </View>
@@ -185,7 +283,20 @@ export default function AskTldr() {
       </ScrollView>
 
       <View style={{ paddingHorizontal: 14, paddingBottom: insets.bottom + 10, paddingTop: 6 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingLeft: 16, paddingRight: 6, borderRadius: 26, backgroundColor: '#171A18', borderWidth: 1, borderColor: 'rgba(232,236,231,0.16)' }}>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 10,
+            minHeight: 52,
+            paddingLeft: 16,
+            paddingRight: 6,
+            borderRadius: 26,
+            backgroundColor: '#171A18',
+            borderWidth: 1,
+            borderColor: 'rgba(232,236,231,0.16)',
+          }}
+        >
           <TextInput
             autoFocus={!initial}
             value={text}
@@ -196,7 +307,15 @@ export default function AskTldr() {
             onSubmitEditing={() => void ask(text)}
             multiline
             submitBehavior="submit"
-            style={{ flex: 1, color: '#E8ECE7', fontSize: 15, lineHeight: 20, paddingTop: 14, paddingBottom: 14, maxHeight: 120 }}
+            style={{
+              flex: 1,
+              color: '#E8ECE7',
+              fontSize: 15,
+              lineHeight: 20,
+              paddingTop: 14,
+              paddingBottom: 14,
+              maxHeight: 120,
+            }}
           />
           <Pressable
             onPress={() => void ask(text)}
@@ -204,20 +323,32 @@ export default function AskTldr() {
             accessibilityLabel="Ask"
             style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}
           >
-            <Glyph source={text.trim() && !busy ? glyphs.sendSolid : glyphs.send} size={36} color={text.trim() && !busy ? '#FFFFFF' : '#5E655F'} />
+            <Glyph
+              source={text.trim() && !busy ? glyphs.sendSolid : glyphs.send}
+              size={36}
+              color={text.trim() && !busy ? '#FFFFFF' : '#5E655F'}
+            />
           </Pressable>
         </View>
       </View>
 
       <Sheet visible={historyOpen} onClose={() => setHistoryOpen(false)}>
         <View style={{ gap: 12 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <View
+            style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
+          >
             <Txt font="mono" size={20} weight={500} tracking={-0.6}>
               Past chats
             </Txt>
             <Pressable
               onPress={() => void openConversation(null)}
-              style={{ height: 32, paddingHorizontal: 12, borderRadius: 16, backgroundColor: '#FFFFFF', justifyContent: 'center' }}
+              style={{
+                height: 32,
+                paddingHorizontal: 12,
+                borderRadius: 16,
+                backgroundColor: '#FFFFFF',
+                justifyContent: 'center',
+              }}
             >
               <Txt size={13} weight={700} color="#111">
                 New chat
@@ -242,7 +373,12 @@ export default function AskTldr() {
                     gap: 3,
                     borderTopWidth: i === 0 ? 0 : 1,
                     borderTopColor: 'rgba(232,236,231,0.08)',
-                    backgroundColor: c.id === conversation.current ? 'rgba(255,255,255,0.06)' : pressed ? 'rgba(255,255,255,0.04)' : 'transparent',
+                    backgroundColor:
+                      c.id === conversation.current
+                        ? 'rgba(255,255,255,0.06)'
+                        : pressed
+                          ? 'rgba(255,255,255,0.04)'
+                          : 'transparent',
                   })}
                 >
                   <Txt size={14.5} weight={600} numberOfLines={1}>
@@ -263,7 +399,17 @@ export default function AskTldr() {
 
 function Suggestion({ label, onPress }: { label: string; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} style={{ height: 32, paddingHorizontal: 12, borderRadius: 16, borderWidth: 1, borderColor: 'rgba(232,236,231,0.22)', justifyContent: 'center' }}>
+    <Pressable
+      onPress={onPress}
+      style={{
+        height: 32,
+        paddingHorizontal: 12,
+        borderRadius: 16,
+        borderWidth: 1,
+        borderColor: 'rgba(232,236,231,0.22)',
+        justifyContent: 'center',
+      }}
+    >
       <Txt size={12.5} weight={600}>
         {label}
       </Txt>
@@ -274,7 +420,18 @@ function Suggestion({ label, onPress }: { label: string; onPress: () => void }) 
 function CitationCard({ c, onPress }: { c: Citation; onPress: () => void }) {
   const mrr = authorMrr(c.author);
   return (
-    <Pressable onPress={onPress} style={{ flexDirection: 'row', gap: 10, padding: 12, borderRadius: 14, backgroundColor: '#171A18', borderWidth: 1, borderColor: 'rgba(232,236,231,0.1)' }}>
+    <Pressable
+      onPress={onPress}
+      style={{
+        flexDirection: 'row',
+        gap: 10,
+        padding: 12,
+        borderRadius: 14,
+        backgroundColor: '#171A18',
+        borderWidth: 1,
+        borderColor: 'rgba(232,236,231,0.1)',
+      }}
+    >
       <Avatar name={c.author?.name} path={c.author?.avatar_path} seed={c.author?.id} size={28} />
       <View style={{ flex: 1, gap: 3 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -286,7 +443,12 @@ function CitationCard({ c, onPress }: { c: Citation; onPress: () => void }) {
               {mrr}
             </Txt>
           ) : null}
-          <Txt size={11} color={MUTED} numberOfLines={1} style={{ flexShrink: 1, marginLeft: 'auto' }}>
+          <Txt
+            size={11}
+            color={MUTED}
+            numberOfLines={1}
+            style={{ flexShrink: 1, marginLeft: 'auto' }}
+          >
             {c.label}
           </Txt>
         </View>

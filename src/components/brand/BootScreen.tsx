@@ -18,7 +18,7 @@ export function BootScreen({ onRetry }: { onRetry?: () => void }) {
       style={{ flex: 1, backgroundColor: SPLASH_BG, alignItems: 'center', justifyContent: 'center', gap: 28 }}
     >
       <StatusBar style="light" />
-      <Wordmark size={40} />
+      <Wordmark width={240} />
       {onRetry ? (
         <View style={{ alignItems: 'center', gap: 14 }}>
           <Txt size={14} muted>

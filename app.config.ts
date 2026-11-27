@@ -201,7 +201,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     [
       'expo-splash-screen',
       {
-        image: './assets/images/splash-logo.png',
+        image: './assets/images/brand/wordmark.png',
         imageWidth: 240,
         backgroundColor: '#0E100F',
         dark: { backgroundColor: '#0E100F' },

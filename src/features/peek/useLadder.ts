@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 
+import type { Face } from '@/features/chat/api';
 import { getSupabase } from '@/lib/supabase';
 
 export type LadderState =
@@ -20,6 +21,8 @@ export type LadderRow = {
   question: string | null;
   answers_today: number;
   member_count: number;
+  /** A few members, today's answerers first. */
+  faces: Face[];
   state: LadderState;
 };
 

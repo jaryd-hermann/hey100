@@ -9,8 +9,9 @@ import { useToast } from '@/components/ui/Toast';
 import { Txt } from '@/components/ui/Txt';
 import { useMe } from '@/features/account/useMe';
 import { useAuth } from '@/features/auth/AuthProvider';
-import { groupKey, setMuted, useGroupState } from '@/features/chat/api';
+import { groupKey, setMuted, useGroupDays, useGroupState } from '@/features/chat/api';
 import { MemberRow, useMembers } from '@/features/chat/members';
+import { QuestionRow } from '@/features/chat/QuestionRow';
 import {
   leaveGroup,
   MY_GROUPS_KEY,
@@ -37,6 +38,13 @@ export default function GroupInfo() {
   const me = useMe();
   const state = useGroupState(groupId);
   const members = useMembers(groupId);
+  const days = useGroupDays(groupId);
+  const latest = (days.data?.pages[0] ?? []).slice(0, 5);
+  // Group pages open full-screen behind the sheet, not inside it.
+  const leaveTo = (href: Parameters<typeof router.push>[0]) => {
+    router.back();
+    router.push(href);
+  };
   const mine = useMyGroupList();
   const [reporting, setReporting] = useState(false);
   const s = state.data;
@@ -117,12 +125,21 @@ export default function GroupInfo() {
           >
             {s?.label ?? ''}
           </Txt>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-            <Glyph source={glyphs.eye} size={14} color="#C9CEC8" />
-            <Txt size={12} weight={600} color="#C9CEC8">
-              {s?.peeks_today ?? 0} peeks today
-            </Txt>
-          </View>
+          <Pressable
+            onPress={() => leaveTo({ pathname: '/group/[id]/search', params: { id: groupId } })}
+            accessibilityLabel="Search this group"
+            hitSlop={8}
+            style={{
+              width: 36,
+              height: 36,
+              borderRadius: 18,
+              backgroundColor: '#232825',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Glyph source={glyphs.search} size={17} color="#FFFFFF" />
+          </Pressable>
         </View>
 
         <View
@@ -204,6 +221,56 @@ export default function GroupInfo() {
               All {list.length} members ›
             </Txt>
           </Pressable>
+        ) : null}
+
+        {latest.length ? (
+          <>
+            <View
+              style={{
+                flexDirection: 'row',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                paddingTop: 6,
+              }}
+            >
+              <Txt font="mono" size={10.5} weight={600} color="#8E968F" tracking={1}>
+                LATEST QUESTIONS
+              </Txt>
+              <Txt
+                size={13}
+                weight={600}
+                color={htg.yours}
+                onPress={() =>
+                  leaveTo({ pathname: '/group/[id]/questions', params: { id: groupId } })
+                }
+                suppressHighlighting
+              >
+                All questions ›
+              </Txt>
+            </View>
+            <View style={{ borderRadius: 16, backgroundColor: '#0E100F', overflow: 'hidden' }}>
+              {latest.map((d, i) => (
+                <View
+                  key={d.id}
+                  style={{
+                    borderTopWidth: i === 0 ? 0 : 1,
+                    borderTopColor: 'rgba(232,236,231,0.07)',
+                  }}
+                >
+                  <QuestionRow
+                    day={d}
+                    today={s?.today?.date}
+                    onPress={() =>
+                      leaveTo({
+                        pathname: '/group/[id]/day/[date]',
+                        params: { id: groupId, date: d.date },
+                      })
+                    }
+                  />
+                </View>
+              ))}
+            </View>
+          </>
         ) : null}
 
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

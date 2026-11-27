@@ -6,7 +6,7 @@ import { publicUrl } from '@/lib/supabase';
 
 import { Identicon } from './Identicon';
 
-type Person = { id: string; name: string; avatar_path: string | null };
+type Person = { id: string; name: string | null; avatar_path: string | null };
 
 /** Overlapping round avatars; people without a photo get their identicon. */
 export function AvatarStack({
@@ -39,7 +39,10 @@ export function AvatarStack({
           }}
         >
           {person.avatar_path ? (
-            <Image source={{ uri: publicUrl('avatars', person.avatar_path) }} style={{ width: size, height: size }} />
+            <Image
+              source={{ uri: publicUrl('avatars', person.avatar_path) }}
+              style={{ width: size, height: size }}
+            />
           ) : (
             <Identicon seed={person.id} size={size - ringWidth * 2} />
           )}

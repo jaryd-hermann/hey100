@@ -29,12 +29,14 @@ export function useMessageActions({
   myId,
   canReact,
   inThread,
+  readOnly,
   onQuote,
 }: {
   groupId: string;
   myId: string | null;
   canReact: boolean;
   inThread?: boolean;
+  readOnly?: boolean;
   onQuote?: (message: ChatMessage) => void;
 }) {
   const router = useRouter();
@@ -44,7 +46,10 @@ export function useMessageActions({
   const [menuFor, setMenuFor] = useState<ChatMessage | null>(null);
   const [reportTarget, setReportTarget] = useState<{ type: ReportTarget; id: string } | null>(null);
 
-  const refresh = useCallback(() => queryClient.invalidateQueries({ queryKey: groupKey(groupId) }), [groupId, queryClient]);
+  const refresh = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: groupKey(groupId) }),
+    [groupId, queryClient],
+  );
 
   const onReact = useCallback(
     async (message: ChatMessage, emoji: string) => {
@@ -65,7 +70,10 @@ export function useMessageActions({
       try {
         switch (action) {
           case 'thread':
-            router.push({ pathname: '/group/[id]/thread/[messageId]', params: { id: groupId, messageId: message.id } });
+            router.push({
+              pathname: '/group/[id]/thread/[messageId]',
+              params: { id: groupId, messageId: message.id },
+            });
             return;
           case 'quote':
             onQuote?.(message);
@@ -77,7 +85,10 @@ export function useMessageActions({
               return null;
             });
             if (thread) {
-              router.push({ pathname: '/dm/[id]', params: { id: thread, quote: message.id, quoteText: message.body.slice(0, 200) } });
+              router.push({
+                pathname: '/dm/[id]',
+                params: { id: thread, quote: message.id, quoteText: message.body.slice(0, 200) },
+              });
             }
             return;
           }
@@ -108,18 +119,22 @@ export function useMessageActions({
             );
             return;
           case 'delete':
-            Alert.alert(message.kind === 'answer' ? 'Delete your answer?' : 'Delete message?', 'Everyone will see it was removed. The day stays unlocked for you.', [
-              { text: 'Cancel', style: 'cancel' },
-              {
-                text: 'Delete',
-                style: 'destructive',
-                onPress: () => {
-                  deleteMessage(message.id)
-                    .then(refresh)
-                    .catch((e: Error) => toast(chatError(e.message)));
+            Alert.alert(
+              message.kind === 'answer' ? 'Delete your answer?' : 'Delete message?',
+              'Everyone will see it was removed. The day stays unlocked for you.',
+              [
+                { text: 'Cancel', style: 'cancel' },
+                {
+                  text: 'Delete',
+                  style: 'destructive',
+                  onPress: () => {
+                    deleteMessage(message.id)
+                      .then(refresh)
+                      .catch((e: Error) => toast(chatError(e.message)));
+                  },
                 },
-              },
-            ]);
+              ],
+            );
             return;
           case 'report':
             setReportTarget({ type: 'message', id: message.id });
@@ -127,19 +142,23 @@ export function useMessageActions({
           case 'block': {
             const id = message.author_id;
             if (!id) return;
-            Alert.alert(`Block ${message.author?.name || 'this person'}?`, 'You won\u2019t see their messages, and they can\u2019t DM you. They aren\u2019t told.', [
-              { text: 'Cancel', style: 'cancel' },
-              {
-                text: 'Block',
-                style: 'destructive',
-                onPress: () => {
-                  blockUser(id)
-                    .then(() => queryClient.invalidateQueries({ queryKey: BLOCKS_KEY }))
-                    .then(() => toast('Blocked'))
-                    .catch(() => toast('Could not block. Try again.'));
+            Alert.alert(
+              `Block ${message.author?.name || 'this person'}?`,
+              'You won\u2019t see their messages, and they can\u2019t DM you. They aren\u2019t told.',
+              [
+                { text: 'Cancel', style: 'cancel' },
+                {
+                  text: 'Block',
+                  style: 'destructive',
+                  onPress: () => {
+                    blockUser(id)
+                      .then(() => queryClient.invalidateQueries({ queryKey: BLOCKS_KEY }))
+                      .then(() => toast('Blocked'))
+                      .catch(() => toast('Could not block. Try again.'));
+                  },
                 },
-              },
-            ]);
+              ],
+            );
             return;
           }
           default:
@@ -160,6 +179,7 @@ export function useMessageActions({
         bookmarked={!!menuFor && !!bookmarks.data?.has(menuFor.id)}
         canReact={canReact}
         inThread={inThread}
+        readOnly={readOnly}
         onClose={() => setMenuFor(null)}
         onReact={(m, e) => void onReact(m, e)}
         onAction={(m, a) => void onAction(m, a)}

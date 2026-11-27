@@ -2555,6 +2555,10 @@ export type Database = {
         Args: { p_before?: string; p_group: string; p_limit?: number }
         Returns: Json
       }
+      group_search: {
+        Args: { p_group: string; p_query: string }
+        Returns: Json
+      }
       group_state: { Args: { p_group: string }; Returns: Json }
       invite_code_status: { Args: { p_code: string }; Returns: Json }
       join_category_group: { Args: { p_group: string }; Returns: undefined }
@@ -2613,6 +2617,7 @@ export type Database = {
         Returns: string
       }
       set_ai_consent: { Args: { p_consent: boolean }; Returns: undefined }
+      start_peek: { Args: { p_group: string }; Returns: Json }
       submit_question: {
         Args: { p_group: string; p_text: string }
         Returns: string

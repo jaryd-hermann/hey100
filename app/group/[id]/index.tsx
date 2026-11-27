@@ -36,10 +36,12 @@ import {
   type GroupDay,
 } from '@/features/chat/api';
 import { Composer } from '@/features/chat/Composer';
-import { DayDivider, dayLabel, NewDivider } from '@/features/chat/DayDivider';
+import { LockedRoom } from '@/features/chat/LockedRoom';
+import { DayDivider, dayLabel, NewDivider, TodayCard } from '@/features/chat/DayDivider';
 import { MessageRow } from '@/features/chat/MessageRow';
 import { useMessageActions } from '@/features/chat/useMessageActions';
 import { AboveYouCarousel, answeredAbove } from '@/features/peek/AboveYouCarousel';
+import { PeekScreen } from '@/features/peek/PeekScreen';
 import { LADDER_KEY, useLadder } from '@/features/peek/useLadder';
 import { useQueue } from '@/features/questions/api';
 import { formatMrr } from '@/features/revenue/api';
@@ -128,7 +130,7 @@ export default function GroupScreen() {
     const cutoff = openedReadAt.current;
     for (const day of [...allDays].reverse()) {
       const isToday = day.date === s.today?.date;
-      // Today's question lives in the header; the room below is either blurred or today's chat.
+      // Before you answer, today's question lives in the header over a blurred room; after, it's a card in the feed.
       if (isToday) {
         if (!day.readable) {
           out.push({ kind: 'locked', key: `l:${day.id}`, day });
@@ -193,6 +195,11 @@ export default function GroupScreen() {
     setSheetOpen(true);
     router.push({ pathname: '/group/[id]/ask', params: { id: groupId } });
   }, [groupId, router]);
+  const openDay = useCallback(
+    (date: string) =>
+      router.push({ pathname: '/group/[id]/day/[date]', params: { id: groupId, date } }),
+    [groupId, router],
+  );
 
   if (!s) {
     return (
@@ -213,11 +220,16 @@ export default function GroupScreen() {
     );
   }
 
+  // [P1][P2] A group above you.
+  if (!s.is_member && s.peek && s.peek.state !== 'not_above') {
+    return <PeekScreen state={s} />;
+  }
+
   const answering: AnswerTarget | null =
     answerDay ?? (s.can_post && !s.answered_today && s.today ? s.today : null);
   const late = !!answerDay && answerDay.date !== s.today?.date;
   const headerDay: { date: string; text: string; asked_by?: string | null } | null =
-    late && answerDay ? answerDay : (s.today ?? null);
+    late && answerDay ? answerDay : !s.can_read_today ? (s.today ?? null) : null;
 
   // [G1] Before you answer, the room is a dark sheet with rounded corners on the yellow screen.
   const locked = !late && !s.can_read_today;
@@ -247,7 +259,10 @@ export default function GroupScreen() {
   };
 
   return (
-    <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: locked ? htg.yours : '#0E100F' }}>
+    <KeyboardAvoidingView
+      behavior="padding"
+      style={{ flex: 1, backgroundColor: locked ? htg.yours : '#0E100F' }}
+    >
       <StatusBar style="dark" />
       {/* Yellow top band with the day's question */}
       <View
@@ -299,11 +314,11 @@ export default function GroupScreen() {
               height: 32,
               borderRadius: 16,
             }}
-            accessibilityLabel={`${s.peeks_today} peeks today`}
+            accessibilityLabel={`${s.peeks_total} peeks all time`}
           >
             <Glyph source={glyphs.eye} size={15} color="#FFFFFF" />
             <Txt font="mono" size={12.5} weight={700} color="#FFFFFF">
-              {s.peeks_today} {s.peeks_today === 1 ? 'peek' : 'peeks'}
+              {s.peeks_total} {s.peeks_total === 1 ? 'peek' : 'peeks'}
             </Txt>
           </Pressable>
           <Pressable
@@ -399,12 +414,28 @@ export default function GroupScreen() {
                         ? (d) => setAnswerDay(d)
                         : undefined
                     }
+                    onOpen={(d) => openDay(d.date)}
                   />
                 );
               case 'locked':
-                return <LockedRoom answers={s.answers_today} height={roomHeight} />;
+                return (
+                  <LockedRoom
+                    height={roomHeight}
+                    label={
+                      s.answers_today > 0
+                        ? `${s.answers_today} ${s.answers_today === 1 ? 'answer' : 'answers'} · yours unlocks them`
+                        : 'Be the first to answer'
+                    }
+                  />
+                );
               case 'today':
-                return <TodaySeparator date={item.day.date} />;
+                return (
+                  <TodayCard
+                    day={item.day}
+                    today={s.today?.date}
+                    onPress={() => openDay(item.day.date)}
+                  />
+                );
               case 'new':
                 return <NewDivider />;
               case 'ask':
@@ -491,7 +522,6 @@ export default function GroupScreen() {
                 : null
           }
           onSend={send}
-          onIdea={openAsk}
           footer={
             late
               ? null
@@ -526,116 +556,17 @@ export default function GroupScreen() {
           intensity={40}
           tint="dark"
           pointerEvents="none"
-          style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.55)' }}
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: 'rgba(0,0,0,0.55)',
+          }}
         />
       ) : null}
     </KeyboardAvoidingView>
-  );
-}
-
-const STAND_IN = [0.62, 0.78, 0.5, 0.86, 0.58, 0.72, 0.66, 0.8, 0.54, 0.7];
-
-/**
- * Today before you answer: the whole room shows stand-in bubbles under one blur
- * (never real answers, so nothing leaks), with the unlock chip on top.
- * Older days sit above it; scroll up to reach them.
- */
-function LockedRoom({ answers, height }: { answers: number; height: number }) {
-  return (
-    <View
-      style={{
-        height: Math.max(height - 16, 320),
-        overflow: 'hidden',
-        paddingHorizontal: 14,
-        paddingTop: 16,
-        gap: 14,
-      }}
-    >
-      {STAND_IN.map((w, i) => (
-        <View key={i} style={{ gap: 6 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: '#3C3C3B' }} />
-            <View
-              style={{
-                width: 70 + (i % 3) * 24,
-                height: 10,
-                borderRadius: 5,
-                backgroundColor: '#2A2E2B',
-              }}
-            />
-          </View>
-          <View
-            style={{
-              marginLeft: 36,
-              width: `${w * 88}%`,
-              height: 34 + (i % 3) * 16,
-              borderRadius: 16,
-              backgroundColor: htg.otherBubble,
-            }}
-          />
-        </View>
-      ))}
-      <BlurView
-        intensity={34}
-        tint="dark"
-        style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
-      />
-      <View
-        style={{
-          position: 'absolute',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 7,
-            paddingHorizontal: 18,
-            height: 42,
-            borderRadius: 21,
-            backgroundColor: '#FFFFFF',
-            shadowColor: '#000',
-            shadowOpacity: 0.5,
-            shadowRadius: 0,
-            shadowOffset: { width: 0, height: 3 },
-          }}
-        >
-          <Glyph source={glyphs.lockSolid} size={14} color="#111111" />
-          <Txt size={14.5} weight={700} color="#111111">
-            {answers > 0
-              ? `${answers} ${answers === 1 ? 'answer' : 'answers'} · yours unlocks them`
-              : 'Be the first to answer'}
-          </Txt>
-        </View>
-      </View>
-    </View>
-  );
-}
-
-function TodaySeparator({ date }: { date: string }) {
-  return (
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 8,
-        paddingHorizontal: 14,
-        paddingTop: 14,
-        paddingBottom: 6,
-      }}
-    >
-      <View style={{ flex: 1, height: 1, backgroundColor: 'rgba(232,236,231,0.12)' }} />
-      <Txt font="mono" size={10.5} weight={700} color="#8E968F" tracking={1}>
-        {dayLabel(date, date)}
-      </Txt>
-      <View style={{ flex: 1, height: 1, backgroundColor: 'rgba(232,236,231,0.12)' }} />
-    </View>
   );
 }
 

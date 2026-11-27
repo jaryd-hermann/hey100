@@ -3,6 +3,7 @@ import React from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
 import { Glyph, glyphs } from '@/components/brand/Glyph';
+import { AvatarStack } from '@/components/ui/AvatarStack';
 import { Txt } from '@/components/ui/Txt';
 import { htg } from '@/theme/tokens';
 
@@ -17,6 +18,9 @@ export function answeredAbove(ladder: Ladder | undefined): LadderRow[] {
     .filter((r) => r.group_id && r.answers_today > 0)
     .slice(0, MAX_CARDS);
 }
+
+/** You can already read it: peeked today, or Ultimate's eavesdrop. */
+const locked = (row: LadderRow) => row.state !== 'peeked_today' && row.state !== 'eavesdropping';
 
 /** [R5] "Answered today above you": swipeable peek cards in the group chat once you've answered. */
 export function AboveYouCarousel({ rows }: { rows: LadderRow[] }) {
@@ -73,9 +77,19 @@ export function AboveYouCarousel({ rows }: { rows: LadderRow[] }) {
               opacity: pressed ? 0.75 : 1,
             })}
           >
-            <Txt font="mono" size={13} weight={700} color="#FFFFFF" numberOfLines={1}>
-              {row.label}
-            </Txt>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              {locked(row) ? <Glyph source={glyphs.lockSolid} size={12} color="#FFFFFF" /> : null}
+              <Txt
+                font="mono"
+                size={13}
+                weight={700}
+                color="#FFFFFF"
+                numberOfLines={1}
+                style={{ flex: 1 }}
+              >
+                {row.label}
+              </Txt>
+            </View>
             <Txt size={13} lh={1.35} color="#E8ECE7" numberOfLines={3} style={{ flex: 1 }}>
               {row.question ?? 'Today\u2019s question is on its way'}
             </Txt>
@@ -86,9 +100,11 @@ export function AboveYouCarousel({ rows }: { rows: LadderRow[] }) {
                 alignItems: 'center',
               }}
             >
-              <Txt size={11} color="#8E968F">
-                {row.answers_today} {row.answers_today === 1 ? 'answer' : 'answers'}
-              </Txt>
+              {row.faces?.length ? (
+                <AvatarStack people={row.faces} size={22} ring="#000000" ringWidth={1.5} />
+              ) : (
+                <View />
+              )}
               <View
                 style={{
                   flexDirection: 'row',
@@ -102,7 +118,7 @@ export function AboveYouCarousel({ rows }: { rows: LadderRow[] }) {
               >
                 <Glyph source={glyphs.eye} size={14} color="#111111" />
                 <Txt size={11.5} weight={700} color="#111111">
-                  {row.state === 'peeked_today' ? 'Open' : 'Peek'}
+                  {locked(row) ? 'Peek' : 'Open'}
                 </Txt>
               </View>
             </View>

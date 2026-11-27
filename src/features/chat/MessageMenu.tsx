@@ -34,6 +34,7 @@ export function MessageMenu({
   bookmarked,
   canReact,
   inThread,
+  readOnly,
   onClose,
   onReact,
   onAction,
@@ -43,6 +44,8 @@ export function MessageMenu({
   bookmarked: boolean;
   canReact: boolean;
   inThread?: boolean;
+  /** [P2] Peeking: Copy, Bookmark, Report and Block only. */
+  readOnly?: boolean;
   onClose: () => void;
   onReact: (message: ChatMessage, emoji: string) => void;
   onAction: (message: ChatMessage, action: MenuAction) => void;
@@ -90,13 +93,20 @@ export function MessageMenu({
     { id: 'report', label: 'Report', danger: true, show: !mine },
     { id: 'block', label: `Block ${name}`, danger: true, show: !mine && !!message.author_id },
   ];
+  const allowed = readOnly
+    ? rows.filter((r) => ['bookmark', 'copy', 'report', 'block'].includes(r.id))
+    : rows;
   const side = mine
     ? { alignSelf: 'flex-end' as const, marginRight: 14 }
     : { alignSelf: 'flex-start' as const, marginLeft: BUBBLE_INSET };
 
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
-      <BlurView intensity={40} tint="dark" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
+      <BlurView
+        intensity={40}
+        tint="dark"
+        style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
+      />
       <Pressable
         onPress={onClose}
         accessibilityLabel="Close menu"
@@ -147,7 +157,7 @@ export function MessageMenu({
               },
             ]}
           >
-            {rows
+            {allowed
               .filter((r) => r.show)
               .map((r, i) => (
                 <Pressable

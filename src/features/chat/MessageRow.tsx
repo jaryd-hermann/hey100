@@ -21,6 +21,8 @@ export type MessageRowProps = {
   /** Thread views don't link to themselves. */
   showReplies?: boolean;
   onLongPress?: (message: ChatMessage) => void;
+  /** Tap the bubble, e.g. to open its thread from a question page. */
+  onPress?: (message: ChatMessage) => void;
   onPressAuthor?: (authorId: string) => void;
   onPressReplies?: (message: ChatMessage) => void;
   onReact?: (message: ChatMessage, emoji: string) => void;
@@ -33,6 +35,7 @@ export const MessageRow = memo(function MessageRow({
   highlighted,
   showReplies = true,
   onLongPress,
+  onPress,
   onPressAuthor,
   onPressReplies,
   onReact,
@@ -108,10 +111,17 @@ export const MessageRow = memo(function MessageRow({
 
         <Pressable
           onLongPress={() => !removed && onLongPress?.(m)}
+          onPress={onPress && !removed ? () => onPress(m) : undefined}
           delayLongPress={280}
           style={{
             maxWidth: mine ? '82%' : '100%',
-            backgroundColor: removed ? 'transparent' : mine ? htg.mineBubble : highlighted ? '#2E332F' : htg.otherBubble,
+            backgroundColor: removed
+              ? 'transparent'
+              : mine
+                ? htg.mineBubble
+                : highlighted
+                  ? '#2E332F'
+                  : htg.otherBubble,
             borderRadius: 18,
             borderTopLeftRadius: mine ? 18 : 6,
             borderBottomRightRadius: mine ? 6 : 18,

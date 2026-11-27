@@ -506,6 +506,28 @@ await as(jaryd, `select public.dev_set_my_plan('ultimate')`);
 check('admins can simulate a plan', (await one(`select plan from profiles where id = '${jaryd}'`)).plan === 'ultimate');
 check('dev seed batches are closed to clients', await as(jaryd, `select * from dev_seed_batches`).then(() => false, () => true));
 
+// [P1][P2] start_peek + group directory. t1 (member plan, answered) sits below gtUp.
+check('a Member with no credits cannot peek', (await errorOf(as(t1, `select public.start_peek('${gtUp}')`))) === 'no_peeks');
+check('the group screen explains why (needs_plan)', (await as(t1, `select public.group_state('${gtUp}') as s`))[0].s.peek.state === 'needs_plan');
+await db.exec(`insert into peek_credit_ledger (user_id, delta, reason) values ('${t1}', 1, 'admin')`);
+const spent = (await as(t1, `select public.start_peek('${gtUp}') as p`))[0].p;
+check('a credit buys a peek and is spent once', spent.source === 'credit' && spent.peeks_left === 0);
+check('peeking again the same day is free', (await as(t1, `select public.start_peek('${gtUp}') as p`))[0].p.source === 'already');
+check('a peek unlocks today above', (await as(t1, `select id from messages where group_id = '${gtUp}'`)).length === 1);
+const upState = (await as(t1, `select public.group_state('${gtUp}') as s`))[0].s;
+check('group_state counts all-time peeks without naming peekers', upState.peeks_total === 1 && upState.today.peeks === 1 && upState.peek.state === 'peeked_today');
+check('members never get a peek block', (await as(t2, `select public.group_state('${gt1}') as s`))[0].s.peek === null);
+check('nobody peeks their own group', (await errorOf(as(t2, `select public.start_peek('${gt1}')`))) === 'already_member');
+check('nobody peeks a group below', (await errorOf(as(up, `select public.start_peek('${gtLow}')`))) === 'not_above');
+const upDays = (await as(t1, `select public.group_days('${gtUp}') as d`))[0].d;
+check('group_days carries peeks, answer power and faces', upDays[0].peeks === 1 && Number(upDays[0].power_cents) > 0 && upDays[0].faces.length === 1);
+const lowSearch = (await as(t1, `select public.group_search('${gtLow}', 'pricing') as r`))[0].r;
+check('group search never reaches a group below', lowSearch.messages.length === 0 && lowSearch.questions.length === 0);
+const upSearch = (await as(t1, `select public.group_search('${gtUp}', 'annual') as r`))[0].r;
+check('group search finds messages on days you can read', upSearch.messages.length === 1 && upSearch.messages[0].author.exact_mrr_cents == null);
+const t1Ladder = (await as(t1, `select public.my_ladder() as l`))[0].l;
+check('ladder rows carry member faces and the shared peek state', [...t1Ladder.own, ...t1Ladder.others].filter((r) => r.group_id).every((r) => r.faces.length > 0 && ['needs_plan', 'beyond_plan'].includes(r.state)));
+
 if (failures) {
   console.error(`\n${failures} check(s) failed`);
   process.exit(1);

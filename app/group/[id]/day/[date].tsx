@@ -92,35 +92,22 @@ export default function DayScreen() {
             <View style={{ padding: 14, gap: 12 }}>
               <View
                 style={{
-                  backgroundColor: day.date === s?.today?.date ? htg.yours : '#000000',
+                  backgroundColor: htg.yours,
                   borderRadius: 18,
-                  borderWidth: day.date === s?.today?.date ? 2 : 1.5,
-                  borderColor: day.date === s?.today?.date ? '#111111' : 'rgba(232,236,231,0.18)',
+                  borderWidth: 2,
+                  borderColor: '#111111',
                   padding: 14,
                   gap: 7,
                 }}
               >
-                <Txt
-                  font="mono"
-                  size={10.5}
-                  weight={700}
-                  color={day.date === s?.today?.date ? '#3A3A14' : '#8E968F'}
-                  tracking={1}
-                >
+                <Txt font="mono" size={10.5} weight={700} color="#3A3A14" tracking={1}>
                   {dayLabel(day.date, s?.today?.date)}
                 </Txt>
-                <Txt
-                  font="mono"
-                  size={18}
-                  weight={500}
-                  color={day.date === s?.today?.date ? '#111111' : '#FFFFFF'}
-                  lh={1.28}
-                  tracking={-0.4}
-                >
+                <Txt font="mono" size={18} weight={500} color="#111111" lh={1.28} tracking={-0.4}>
                   {day.text}
                 </Txt>
                 {day.asked_by ? (
-                  <Txt size={12} color={day.date === s?.today?.date ? '#3A3A14' : '#8E968F'}>
+                  <Txt size={12} color="#3A3A14">
                     Asked by {day.asked_by}
                   </Txt>
                 ) : null}

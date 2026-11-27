@@ -11,7 +11,7 @@ import type { Ladder, LadderRow } from './useLadder';
 const MUTED = '#8E968F';
 const OTHERS_PREVIEW = 2;
 
-/** [R3] "HTG Ladder" card (your category) plus "Other categories" with See all. */
+/** [R3] "htg.ladder" card (your category) plus "Other categories" with See all. */
 export function LadderSection({ ladder }: { ladder: Ladder }) {
   const [showAll, setShowAll] = useState(false);
   if (!ladder.own.length && !ladder.others.length) return null;
@@ -32,7 +32,7 @@ export function LadderSection({ ladder }: { ladder: Ladder }) {
             backgroundColor: '#121412',
           }}
         >
-          <Header title="HTG Ladder" right={ladder.category_label ? `${ladder.category_label} · suggested` : 'suggested'} />
+          <Header title="htg.ladder" right={ladder.category_label ? `${ladder.category_label} · suggested` : 'suggested'} />
           {ladder.own.map((row, i) => (
             <React.Fragment key={row.group_id ?? row.label}>
               {i > 0 ? <Divider /> : null}

@@ -1,7 +1,16 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import React, { useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  Animated,
+  Dimensions,
+  Modal,
+  Pressable,
+  StyleSheet,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useToast } from '@/components/ui/Toast';
@@ -35,6 +44,18 @@ export function EavesdropSheet({
   const on = s.peek?.state === 'eavesdropping';
   const ultimate = s.peek?.plan === 'ultimate';
   const band = s.label.split(' · ')[0];
+  const slide = useRef(new Animated.Value(Dimensions.get('window').height)).current;
+
+  useEffect(() => {
+    if (!visible) return;
+    slide.setValue(Dimensions.get('window').height);
+    Animated.spring(slide, {
+      toValue: 0,
+      useNativeDriver: true,
+      damping: 22,
+      stiffness: 220,
+    }).start();
+  }, [slide, visible]);
 
   const confirm = async () => {
     if (!ultimate) {
@@ -56,17 +77,22 @@ export function EavesdropSheet({
   };
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable
-        style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.55)' }}
-        onPress={onClose}
-        accessibilityLabel="Close"
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <LinearGradient
+        pointerEvents="none"
+        colors={['rgba(0,0,0,0.5)', 'rgba(0,0,0,0.62)', 'rgba(0,0,0,0.85)']}
+        locations={[0, 0.45, 1]}
+        style={StyleSheet.absoluteFill}
       />
-      <View
+      <Pressable style={{ flex: 1 }} onPress={onClose} accessibilityLabel="Close" />
+      <Animated.View
         style={{
+          transform: [{ translateY: slide }],
           backgroundColor: htg.eavesdrop,
-          borderTopLeftRadius: 32,
-          borderTopRightRadius: 32,
+          borderTopLeftRadius: 26,
+          borderTopRightRadius: 26,
+          borderTopWidth: 3,
+          borderColor: '#111111',
           paddingHorizontal: 22,
           paddingTop: 10,
           paddingBottom: insets.bottom + 14,
@@ -79,7 +105,7 @@ export function EavesdropSheet({
             width: 36,
             height: 5,
             borderRadius: 3,
-            backgroundColor: 'rgba(255,255,255,0.55)',
+            backgroundColor: 'rgba(255,255,255,0.4)',
           }}
         />
         <View
@@ -105,7 +131,7 @@ export function EavesdropSheet({
                 style={{
                   width: 24,
                   height: 24,
-                  borderRadius: 7,
+                  borderRadius: 12,
                   backgroundColor: '#111111',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -159,7 +185,7 @@ export function EavesdropSheet({
         >
           Not now
         </Txt>
-      </View>
+      </Animated.View>
     </Modal>
   );
 }

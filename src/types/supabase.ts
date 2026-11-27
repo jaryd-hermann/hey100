@@ -1442,6 +1442,7 @@ export type Database = {
       }
       profiles: {
         Row: {
+          access_granted_at: string | null
           ai_consent_at: string | null
           avatar_path: string | null
           banned_at: string | null
@@ -1465,6 +1466,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          access_granted_at?: string | null
           ai_consent_at?: string | null
           avatar_path?: string | null
           banned_at?: string | null
@@ -1488,6 +1490,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          access_granted_at?: string | null
           ai_consent_at?: string | null
           avatar_path?: string | null
           banned_at?: string | null

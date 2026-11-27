@@ -1,15 +1,20 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { Pressable, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Wordmark } from '@/components/brand/Logo';
 import { Txt } from '@/components/ui/Txt';
-import { ME_KEY } from '@/features/account/useMe';
+import { ME_KEY, type Me } from '@/features/account/useMe';
 import { SignInSheet } from '@/features/auth/SignInSheet';
-import { promptInviteCode, redeemPendingInvite } from '@/features/invites/pendingInvite';
+import { NoCodeSheet } from '@/features/invites/NoCodeSheet';
+import {
+  hasAccess,
+  redeemPendingInvite,
+  turnAwayNewAccount,
+} from '@/features/invites/pendingInvite';
 import { getSupabase } from '@/lib/supabase';
 import { htg, palettes } from '@/theme/tokens';
 
@@ -28,12 +33,21 @@ const sticker: ViewStyle = {
   shadowOffset: { width: 0, height: 5 },
 };
 
-/** [O1] Splash. Signed-out entry; Continue opens the sign-in drawer [O1b]. */
+const NEEDS_CODE =
+  'You need an invite code to create an account. Enter one to continue, or tap \u201cI\u2019m already a member\u201d to log in.';
+
+/** [O1] Splash. Signed-out entry; Continue opens the invite code + sign-in drawer [O1b]. */
 export default function Welcome() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const [signingIn, setSigningIn] = useState(false);
+  // `?invite=required` when the root gate turned away an account without access.
+  const params = useLocalSearchParams<{ invite?: string }>();
+  const [signingIn, setSigningIn] = useState(params.invite === 'required');
+  const [noCode, setNoCode] = useState(false);
+  const [notice, setNotice] = useState<string | null>(
+    params.invite === 'required' ? NEEDS_CODE : null,
+  );
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: insets.top }}>
@@ -58,7 +72,15 @@ export default function Welcome() {
           <Txt font="mono" size={10.5} weight={600} color="#3A3A14" tracking={1}>
             $5–10K · TODAY
           </Txt>
-          <Txt font="mono" size={14} weight={500} color={htg.yoursInk} lh={1.3} tracking={-0.4} style={{ width: 190 }}>
+          <Txt
+            font="mono"
+            size={14}
+            weight={500}
+            color={htg.yoursInk}
+            lh={1.3}
+            tracking={-0.4}
+            style={{ width: 190 }}
+          >
             When did you hire your first person?
           </Txt>
         </View>
@@ -81,7 +103,16 @@ export default function Welcome() {
           ]}
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Image source={DAN} style={{ width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: htg.sticker }} />
+            <Image
+              source={DAN}
+              style={{
+                width: 26,
+                height: 26,
+                borderRadius: 13,
+                borderWidth: 2,
+                borderColor: htg.sticker,
+              }}
+            />
             <Txt size={13} weight={700}>
               Dan · $14.2k
             </Txt>
@@ -157,7 +188,10 @@ export default function Welcome() {
       <View style={{ paddingHorizontal: 24, paddingTop: 50, gap: 18 }}>
         <Wordmark size={34} style={{ alignSelf: 'flex-start' }} />
         <View style={{ gap: 14 }}>
-          <ValueLine icon={MESSAGE} text="Answer one question a day with founders in your category, at your size" />
+          <ValueLine
+            icon={MESSAGE}
+            text="Answer one question a day with founders in your category, at your size"
+          />
           <ValueLine
             icon={EYE}
             text="Peek into other group chats, seeing what founders earning more than you are talking about"
@@ -165,7 +199,9 @@ export default function Welcome() {
         </View>
       </View>
 
-      <View style={{ position: 'absolute', left: 24, right: 24, bottom: insets.bottom + 20, gap: 10 }}>
+      <View
+        style={{ position: 'absolute', left: 24, right: 24, bottom: insets.bottom + 20, gap: 10 }}
+      >
         <Pressable
           accessibilityRole="button"
           onPress={() => setSigningIn(true)}
@@ -182,13 +218,31 @@ export default function Welcome() {
             Continue
           </Txt>
         </Pressable>
-        <Txt size={14.5} weight={600} color={c.muted} center accessibilityRole="button" onPress={promptInviteCode} style={{ padding: 8 }}>
-          I have an invite code
+        <Txt
+          size={14.5}
+          weight={600}
+          color={c.muted}
+          center
+          accessibilityRole="button"
+          onPress={() => setNoCode(true)}
+          style={{ padding: 8 }}
+        >
+          I don&rsquo;t have an invite code
         </Txt>
       </View>
 
+      <NoCodeSheet
+        visible={noCode}
+        onClose={() => setNoCode(false)}
+        onHaveCode={() => {
+          setNoCode(false);
+          setTimeout(() => setSigningIn(true), 350);
+        }}
+      />
+
       <SignInSheet
         visible={signingIn}
+        notice={notice}
         onClose={() => setSigningIn(false)}
         onSignedIn={async ({ userId, fullName }) => {
           // Apple shares the name only on the first authorization.
@@ -198,9 +252,22 @@ export default function Welcome() {
               .update({ name: fullName })
               .eq('id', userId)
               .eq('name', '')
-              .then(() => undefined, () => undefined);
+              .then(
+                () => undefined,
+                () => undefined,
+              );
           }
           await redeemPendingInvite();
+          const { data } = (await getSupabase()?.rpc('me')) ?? { data: null };
+          const me = data as unknown as Me | null;
+          if (me && !hasAccess(me)) {
+            // Signed up without a valid code: back to the code step.
+            await turnAwayNewAccount();
+            setNotice(NEEDS_CODE);
+            setSigningIn(false);
+            setTimeout(() => setSigningIn(true), 350);
+            return;
+          }
           await queryClient.invalidateQueries({ queryKey: ME_KEY });
           setSigningIn(false);
           router.replace('/');
@@ -212,7 +279,15 @@ export default function Welcome() {
 
 function Count({ label }: { label: string }) {
   return (
-    <View style={{ height: 24, paddingHorizontal: 8, borderRadius: 12, backgroundColor: '#3A3F3B', justifyContent: 'center' }}>
+    <View
+      style={{
+        height: 24,
+        paddingHorizontal: 8,
+        borderRadius: 12,
+        backgroundColor: '#3A3F3B',
+        justifyContent: 'center',
+      }}
+    >
       <Txt size={11.5} weight={600} color="#FFFFFF">
         {label}
       </Txt>

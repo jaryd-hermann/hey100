@@ -34,6 +34,12 @@ function check(label, ok) {
 const one = async (sql) => (await db.query(sql)).rows[0];
 
 // Founder + two members of the $5–10k group + one $25–50k founder.
+// Fixtures predate the invite gate; the gate's own checks drop this near the end.
+await db.exec(`
+  create function public.test_grant_access() returns trigger language plpgsql as $t$
+  begin new.access_granted_at := coalesce(new.access_granted_at, now()); return new; end $t$;
+  create trigger test_grant_access before insert on public.profiles for each row execute function public.test_grant_access();
+`);
 const jaryd = (await one(`insert into auth.users (email) values ('hermannjaryd@gmail.com') returning id`)).id;
 const tom = (await one(`insert into auth.users (email, raw_user_meta_data) values ('tom@test.dev', '{"full_name":"Tom"}') returning id`)).id;
 const priya = (await one(`insert into auth.users (email, raw_user_meta_data) values ('priya@test.dev', '{"full_name":"Priya"}') returning id`)).id;
@@ -527,6 +533,21 @@ const upSearch = (await as(t1, `select public.group_search('${gtUp}', 'annual') 
 check('group search finds messages on days you can read', upSearch.messages.length === 1 && upSearch.messages[0].author.exact_mrr_cents == null);
 const t1Ladder = (await as(t1, `select public.my_ladder() as l`))[0].l;
 check('ladder rows carry member faces and the shared peek state', [...t1Ladder.own, ...t1Ladder.others].filter((r) => r.group_id).every((r) => r.faces.length > 0 && ['needs_plan', 'beyond_plan'].includes(r.state)));
+
+// Invite gate: only DEMOHTG is valid for now; new accounts need it before placement.
+await db.exec(`drop trigger test_grant_access on public.profiles; drop function public.test_grant_access();`);
+const newbie = (await one(`insert into auth.users (email) values ('newbie@test.dev') returning id`)).id;
+const demo = (await as(newbie, `select public.invite_code_status(' demohtg ') as s`))[0].s;
+check('DEMOHTG is valid and names the official account', demo.valid && demo.inviter.id === jaryd && demo.credits === 3);
+const tomCode = (await one(`select code from invite_codes where user_id = '${tom}'`)).code;
+check('other codes are invalid while the demo code is set', (await as(newbie, `select public.invite_code_status('${tomCode}') as s`))[0].s.valid === false);
+check('a new account cannot be placed without a code', (await errorOf(as(newbie, `select public.place_me()`))) === 'invite_required');
+check('existing accounts kept access', (await one(`select count(*) as n from profiles where access_granted_at is null`)).n == 1);
+check('a bad code grants nothing', (await as(newbie, `select public.redeem_invite('NOPE') as r`))[0].r.reason === 'unknown_code');
+check('redeeming DEMOHTG opens access', (await as(newbie, `select public.redeem_invite('DEMOHTG') as r`))[0].r.status === 'ok'
+  && (await one(`select access_granted_at is not null as ok from profiles where id = '${newbie}'`)).ok
+  && (await one(`select inviter_id from invite_redemptions where invitee_id = '${newbie}'`)).inviter_id === jaryd);
+check('placement moves past the invite gate', (await errorOf(as(newbie, `select public.place_me()`))) !== 'invite_required');
 
 if (failures) {
   console.error(`\n${failures} check(s) failed`);

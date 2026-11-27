@@ -219,6 +219,8 @@ export default function GroupScreen() {
   const headerDay: { date: string; text: string; asked_by?: string | null } | null =
     late && answerDay ? answerDay : (s.today ?? null);
 
+  // [G1] Before you answer, the room is a dark sheet with rounded corners on the yellow screen.
+  const locked = !late && !s.can_read_today;
   const send = async (
     body: string,
     files: Parameters<typeof postAnswer>[4],
@@ -245,7 +247,7 @@ export default function GroupScreen() {
   };
 
   return (
-    <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: '#0E100F' }}>
+    <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: locked ? htg.yours : '#0E100F' }}>
       <StatusBar style="dark" />
       {/* Yellow top band with the day's question */}
       <View
@@ -354,7 +356,14 @@ export default function GroupScreen() {
       </View>
 
       <Animated.View
-        style={{ flex: 1, opacity: reveal }}
+        style={{
+          flex: 1,
+          opacity: reveal,
+          backgroundColor: '#0E100F',
+          borderTopLeftRadius: locked ? 28 : 0,
+          borderTopRightRadius: locked ? 28 : 0,
+          overflow: 'hidden',
+        }}
         onLayout={(e) => setRoomHeight(e.nativeEvent.layout.height)}
       >
         <FlatList

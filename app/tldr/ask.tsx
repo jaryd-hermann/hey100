@@ -194,7 +194,9 @@ export default function AskTldr() {
             placeholderTextColor={MUTED}
             returnKeyType="send"
             onSubmitEditing={() => void ask(text)}
-            style={{ flex: 1, color: '#E8ECE7', fontSize: 15, paddingVertical: 12 }}
+            multiline
+            submitBehavior="submit"
+            style={{ flex: 1, color: '#E8ECE7', fontSize: 15, lineHeight: 20, paddingTop: 14, paddingBottom: 14, maxHeight: 120 }}
           />
           <Pressable
             onPress={() => void ask(text)}

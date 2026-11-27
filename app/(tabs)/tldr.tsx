@@ -439,7 +439,9 @@ function AskBar({ onSend }: { onSend: (question: string) => void }) {
             returnKeyType="send"
             onSubmitEditing={send}
             maxLength={1000}
-            style={{ flex: 1, color: '#E8ECE7', fontSize: 15, paddingVertical: 12 }}
+            multiline
+            submitBehavior="blurAndSubmit"
+            style={{ flex: 1, color: '#E8ECE7', fontSize: 15, lineHeight: 20, paddingTop: 14, paddingBottom: 14, maxHeight: 120 }}
           />
           <Pressable onPress={send} disabled={!ready} accessibilityRole="button" accessibilityLabel="Ask" hitSlop={4}>
             <Glyph source={ready ? glyphs.sendSolid : glyphs.send} size={38} color={ready ? '#FFFFFF' : '#5E655F'} />

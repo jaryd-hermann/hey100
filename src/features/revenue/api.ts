@@ -32,23 +32,36 @@ async function call<T>(body: Record<string, unknown>): Promise<T> {
   const { data, error } = await db.functions.invoke('revenue-verify', { body });
   if (error) {
     if (error instanceof FunctionsHttpError) {
-      const payload = (await error.context.json().catch(() => null)) as { error?: string; message?: string } | null;
-      throw new RevenueError(payload?.error ?? 'server', payload?.message ?? 'Something went wrong. Try again.');
+      const payload = (await error.context.json().catch(() => null)) as {
+        error?: string;
+        message?: string;
+      } | null;
+      throw new RevenueError(
+        payload?.error ?? 'server',
+        payload?.message ?? 'Something went wrong. Try again.',
+      );
     }
     throw new RevenueError('network', 'Could not reach the server. Check your connection.');
   }
   return data as T;
 }
 
-export const verifyStripe = (key: string) => call<VerifyResult>({ action: 'stripe', key: key.trim() });
+export const verifyStripe = (key: string) =>
+  call<VerifyResult>({ action: 'stripe', key: key.trim() });
 
 export const revenueCatProjects = async (key: string) =>
-  (await call<{ projects: { id: string; name: string }[] }>({ action: 'revenuecat_projects', key: key.trim() })).projects;
+  (
+    await call<{ projects: { id: string; name: string }[] }>({
+      action: 'revenuecat_projects',
+      key: key.trim(),
+    })
+  ).projects;
 
 export const verifyRevenueCat = (key: string, projectId: string) =>
   call<VerifyResult>({ action: 'revenuecat', key: key.trim(), project_id: projectId });
 
-export const startGitHub = () => call<{ url: string; redirect: string }>({ action: 'github_start' });
+export const startGitHub = () =>
+  call<{ url: string; redirect: string }>({ action: 'github_start' });
 
 /** Why the GitHub callback sent the user back without verifying. */
 export function githubReason(reason: string | null, commits: string | null): string {
@@ -62,6 +75,11 @@ export function githubReason(reason: string | null, commits: string | null): str
     default:
       return 'GitHub verification failed. Try again.';
   }
+}
+
+/** Monthly revenue as XP: combined group revenue and the revenue behind answers, e.g. "$3,690/m". */
+export function formatXp(cents: number | null | undefined): string {
+  return `${formatMrr(cents)}/m`;
 }
 
 export function formatMrr(cents: number | null | undefined): string {

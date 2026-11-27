@@ -10,7 +10,7 @@ import { Txt } from '@/components/ui/Txt';
 import { useRefreshMe } from '@/features/account/useMe';
 import { StepButton, StepScreen } from '@/features/onboarding/StepScreen';
 import { placementError, usePlacement } from '@/features/onboarding/usePlacement';
-import { formatMrr } from '@/features/revenue/api';
+import { formatXp } from '@/features/revenue/api';
 
 const INK = '#111111';
 const YELLOW = '#FFFF00';
@@ -131,7 +131,7 @@ export default function Placed() {
             {p.above.length ? 'ABOVE YOU' : 'TOP BAND'}
           </Txt>
           <Txt font="mono" size={10.5} weight={600} color={MUTED} tracking={1}>
-            COMBINED MRR
+            COMBINED XP
           </Txt>
         </View>
         {p.above.map((band) => (
@@ -160,7 +160,7 @@ export default function Placed() {
             </Txt>
             <Txt font="mono" size={13} weight={600} color="#C9CEC8">
               {band.combined_mrr_estimated ? '~' : ''}
-              {formatMrr(band.combined_mrr_cents)}
+              {formatXp(band.combined_mrr_cents)}
             </Txt>
           </View>
         ))}
@@ -192,7 +192,7 @@ export default function Placed() {
           </Txt>
           <Txt font="mono" size={14} weight={700} color={INK}>
             {p.combined_mrr_estimated ? '~' : ''}
-            {formatMrr(p.combined_mrr_cents)}
+            {formatXp(p.combined_mrr_cents)}
           </Txt>
         </View>
       </View>

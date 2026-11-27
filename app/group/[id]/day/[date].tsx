@@ -18,7 +18,7 @@ import {
 import { dayLabel } from '@/features/chat/DayDivider';
 import { MessageRow } from '@/features/chat/MessageRow';
 import { useMessageActions } from '@/features/chat/useMessageActions';
-import { formatMrr } from '@/features/revenue/api';
+import { formatXp } from '@/features/revenue/api';
 import { htg } from '@/theme/tokens';
 
 /** [Q1] One day's question with every answer. Tap an answer to open its thread. */
@@ -130,7 +130,7 @@ export default function DayScreen() {
                 <Stat label="Answers" value={String(day.answers)} />
                 <Stat label="Replies" value={String(day.replies)} />
                 <Stat label="Peeks" value={String(day.peeks)} eye />
-                <Stat label="Power" value={formatMrr(day.power_cents)} accent />
+                <Stat label="XP" value={formatXp(day.power_cents)} accent />
               </View>
 
               {day.readable ? (

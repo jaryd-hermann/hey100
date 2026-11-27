@@ -2635,6 +2635,10 @@ export type Database = {
         Returns: string
       }
       set_ai_consent: { Args: { p_consent: boolean }; Returns: undefined }
+      set_eavesdrop: {
+        Args: { p_alerts?: boolean; p_group: string; p_on: boolean }
+        Returns: Json
+      }
       start_peek: { Args: { p_group: string }; Returns: Json }
       submit_question: {
         Args: { p_group: string; p_text: string }

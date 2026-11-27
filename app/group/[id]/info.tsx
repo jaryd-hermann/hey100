@@ -20,7 +20,7 @@ import {
   useMyGroupList,
 } from '@/features/profile/api';
 import { confirmLeave } from '@/features/profile/confirmLeave';
-import { formatMrr } from '@/features/revenue/api';
+import { formatXp } from '@/features/revenue/api';
 import { ReportSheet } from '@/features/safety/ReportSheet';
 import { htg } from '@/theme/tokens';
 
@@ -156,7 +156,7 @@ export default function GroupInfo() {
             style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}
           >
             <Txt font="mono" size={10.5} weight={600} color="#8E968F" tracking={1}>
-              COMBINED GROUP MRR
+              COMBINED GROUP XP
             </Txt>
             <View
               style={{
@@ -172,13 +172,13 @@ export default function GroupInfo() {
             </View>
           </View>
           <Txt font="mono" size={32} weight={600} color={htg.yours} tracking={-1.6}>
-            {formatMrr(s?.combined_mrr_cents ?? 0)}
+            {formatXp(s?.combined_mrr_cents ?? 0)}
           </Txt>
           <View style={{ flexDirection: 'row', gap: 6 }}>
             <Stat label="founders" value={String(s?.member_count ?? 0)} />
             <Stat
               label="avg MRR"
-              value={formatMrr((s?.combined_mrr_cents ?? 0) / Math.max(s?.member_count ?? 1, 1))}
+              value={formatXp((s?.combined_mrr_cents ?? 0) / Math.max(s?.member_count ?? 1, 1))}
             />
             <Stat label="answered today" value={String(s?.answers_today ?? 0)} />
           </View>

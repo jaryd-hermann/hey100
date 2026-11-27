@@ -13,7 +13,7 @@ import { layout } from '@/theme/tokens';
 
 const TABS: { name: string; label: string; Icon: React.FC<TabIconProps> }[] = [
   { name: 'chats', label: 'Chats', Icon: ChatsIcon },
-  { name: 'questions', label: 'Past questions', Icon: QuestionsIcon },
+  { name: 'questions', label: 'History', Icon: QuestionsIcon },
   { name: 'tldr', label: 'TLDR', Icon: TldrIcon },
 ];
 

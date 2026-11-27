@@ -44,7 +44,7 @@ import { AboveYouCarousel, answeredAbove } from '@/features/peek/AboveYouCarouse
 import { PeekScreen } from '@/features/peek/PeekScreen';
 import { LADDER_KEY, useLadder } from '@/features/peek/useLadder';
 import { useQueue } from '@/features/questions/api';
-import { formatMrr } from '@/features/revenue/api';
+import { formatXp } from '@/features/revenue/api';
 import { htg } from '@/theme/tokens';
 
 type AnswerTarget = { id: string; date: string; text: string; asked_by?: string | null };
@@ -300,7 +300,7 @@ export default function GroupScreen() {
               {s.label}
             </Txt>
             <Txt size={12.5} weight={500} color="rgba(17,17,17,0.7)">
-              {s.member_count} founders · {formatMrr(s.combined_mrr_cents)} MRR
+              {s.member_count} founders · {formatXp(s.combined_mrr_cents)} XP
             </Txt>
           </Pressable>
           <Pressable

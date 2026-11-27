@@ -570,6 +570,18 @@ check('members are ordered by real MRR', order[0] === t2 && order[1] === t1);
 check('a crown only counts in its own group', (await as(t1, `select public.crowned_users(array['${t2}']::uuid[], '${gtUp}') as c`))[0].c.length === 0);
 check('member order stays inside the group', (await as(low, `select public.group_member_order('${gt1}') as o`))[0].o.length === 0);
 
+// [P3] Eavesdrop is Ultimate-only and only upward; stopping always works.
+const t1Plan = (await one(`select plan from profiles where id = '${t1}'`)).plan;
+await db.exec(`update profiles set plan = 'pro', plan_expires_at = null where id = '${t1}'`);
+check('eavesdrop needs Ultimate', (await errorOf(as(t1, `select public.set_eavesdrop('${gtUp}', true)`)))?.includes('needs_ultimate'));
+await db.exec(`update profiles set plan = 'ultimate' where id = '${t1}'`);
+check('eavesdrop never reaches a group below', (await errorOf(as(t1, `select public.set_eavesdrop('${gtLow}', true)`)))?.includes('not_above'));
+await as(t1, `select public.set_eavesdrop('${gtUp}', true)`);
+check('Ultimate eavesdrops on a group above', (await one(`select app.peek_state('${t1}', '${gtUp}') as s`)).s === 'eavesdropping');
+await as(t1, `select public.set_eavesdrop('${gtUp}', false)`);
+check('eavesdropping stops', !(await one(`select count(*)::int as n from eavesdrops where user_id = '${t1}'`)).n);
+await db.exec(`update profiles set plan = '${t1Plan}' where id = '${t1}'`);
+
 if (failures) {
   console.error(`\n${failures} check(s) failed`);
   process.exit(1);

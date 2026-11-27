@@ -208,7 +208,7 @@ export default function Tldr() {
             <Ionicons name="close" size={14} color="#111" />
           </Pressable>
         ) : null}
-        <Note>Ranked by combined MRR of everyone who answered or replied.</Note>
+        <Note>Ranked by the combined XP of everyone who answered or replied.</Note>
         {cards.length ? (
           cards
         ) : (

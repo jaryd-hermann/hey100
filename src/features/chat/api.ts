@@ -562,6 +562,9 @@ export const startPeek = (groupId: string) =>
     p_group: groupId,
   });
 
+export const setEavesdrop = (groupId: string, on: boolean) =>
+  call<{ eavesdropping: boolean }>('set_eavesdrop', { p_group: groupId, p_on: on });
+
 export function peekError(message?: string | null): string {
   switch (message) {
     case 'needs_answer':

@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
@@ -8,6 +9,7 @@ import {
   Pressable,
   RefreshControl,
   ScrollView,
+  StyleSheet,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -22,17 +24,17 @@ import {
   type PastQuestion,
   type PastSort,
 } from '@/features/questions/past';
-import { formatMrr } from '@/features/revenue/api';
+import { formatXp } from '@/features/revenue/api';
 import { htg, layout } from '@/theme/tokens';
 
 const MUTED = '#8E968F';
 const SORTS: { id: PastSort; label: string }[] = [
   { id: 'recent', label: 'Most recent' },
   { id: 'answered', label: 'Most answered' },
-  { id: 'power', label: 'Highest power' },
+  { id: 'power', label: 'Highest XP' },
 ];
 
-/** [PQ] Past questions: a feed of question threads across every group you can see, by category. */
+/** [PQ] History (past questions): a feed of question threads across every group you can see, by category. */
 export default function PastQuestionsScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -68,7 +70,7 @@ export default function PastQuestionsScreen() {
           }}
         >
           <Txt font="logo" size={22} style={{ lineHeight: 22 }} accessibilityRole="header">
-            Past questions
+            History
           </Txt>
           <Pressable
             onPress={() => setSorting(true)}
@@ -184,6 +186,15 @@ function PastRow({ q, onPress }: { q: PastQuestion; onPress: () => void }) {
         opacity: pressed ? 0.7 : 1,
       })}
     >
+      {q.readable ? (
+        <LinearGradient
+          pointerEvents="none"
+          colors={['rgba(42,47,44,0)', '#2A2F2C']}
+          start={{ x: 0.3, y: 0 }}
+          end={{ x: 1, y: 0 }}
+          style={StyleSheet.absoluteFill}
+        />
+      ) : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
         <Txt
           font="mono"
@@ -229,8 +240,8 @@ function PastRow({ q, onPress }: { q: PastQuestion; onPress: () => void }) {
           {q.replies ? ` · ${q.replies} ${q.replies === 1 ? 'reply' : 'replies'}` : ''}
         </Txt>
         {q.power_cents > 0 ? (
-          <Txt font="mono" size={12} weight={700} color={htg.yours}>
-            {formatMrr(q.power_cents)} power
+          <Txt font="mono" size={12} weight={700} color={htg.verified}>
+            {formatXp(q.power_cents)} XP
           </Txt>
         ) : null}
         {q.readable ? (

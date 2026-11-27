@@ -5,13 +5,13 @@ import { Pressable, View } from 'react-native';
 import { Glyph, glyphs } from '@/components/brand/Glyph';
 import { AvatarStack } from '@/components/ui/AvatarStack';
 import { Txt } from '@/components/ui/Txt';
-import { formatMrr } from '@/features/revenue/api';
+import { formatXp } from '@/features/revenue/api';
 import { htg } from '@/theme/tokens';
 
 import type { GroupDay } from './api';
 import { dayLabel } from './DayDivider';
 
-/** A past question: date, text, who answered, answers and answer power. */
+/** A past question: date, text, who answered, answers and answer XP. */
 export function QuestionRow({
   day,
   today,
@@ -65,7 +65,7 @@ export function QuestionRow({
         </Txt>
         {day.power_cents > 0 ? (
           <Txt font="mono" size={12} weight={700} color={htg.yours}>
-            {formatMrr(day.power_cents)} power
+            {formatXp(day.power_cents)} XP
           </Txt>
         ) : null}
         <Ionicons name="chevron-forward" size={15} color="#5E655F" />

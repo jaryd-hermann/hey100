@@ -27,9 +27,10 @@ import { DayDivider } from '@/features/chat/DayDivider';
 import { LockedRoom } from '@/features/chat/LockedRoom';
 import { MessageRow } from '@/features/chat/MessageRow';
 import { useMessageActions } from '@/features/chat/useMessageActions';
-import { formatMrr } from '@/features/revenue/api';
+import { formatXp } from '@/features/revenue/api';
 import { htg } from '@/theme/tokens';
 
+import { EavesdropSheet } from './EavesdropSheet';
 import { LADDER_KEY } from './useLadder';
 
 type Item =
@@ -62,6 +63,8 @@ export function PeekScreen({ state: s }: { state: GroupState }) {
   });
   const [roomHeight, setRoomHeight] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [eavesdropOpen, setEavesdropOpen] = useState(false);
+  const eavesdropping = peek.state === 'eavesdropping';
 
   const refresh = () =>
     Promise.all([
@@ -147,7 +150,7 @@ export function PeekScreen({ state: s }: { state: GroupState }) {
               </Txt>
             </View>
             <Txt size={12} color="rgba(255,255,255,0.85)" numberOfLines={1}>
-              {s.member_count} founders · {formatMrr(s.combined_mrr_cents)} MRR
+              {s.member_count} founders · {formatXp(s.combined_mrr_cents)} XP
             </Txt>
           </Pressable>
           {readable ? (
@@ -159,12 +162,12 @@ export function PeekScreen({ state: s }: { state: GroupState }) {
                 height: 30,
                 paddingHorizontal: 11,
                 borderRadius: 15,
-                backgroundColor: '#FFFFFF',
+                backgroundColor: eavesdropping ? htg.eavesdrop : '#FFFFFF',
               }}
             >
-              <Glyph source={glyphs.eye} size={14} color="#111111" />
-              <Txt font="mono" size={11} weight={700} color="#111111">
-                PEEKING
+              <Glyph source={glyphs.eye} size={14} color={eavesdropping ? '#FFFFFF' : '#111111'} />
+              <Txt font="mono" size={11} weight={700} color={eavesdropping ? '#FFFFFF' : '#111111'}>
+                {eavesdropping ? 'EAVESDROPPING' : 'PEEKING'}
               </Txt>
             </View>
           ) : null}
@@ -266,24 +269,45 @@ export function PeekScreen({ state: s }: { state: GroupState }) {
             alignItems: 'center',
             gap: 8,
             paddingHorizontal: 16,
-            paddingTop: 14,
-            paddingBottom: insets.bottom + 10,
+            paddingTop: 12,
+            paddingBottom: insets.bottom + 6,
             backgroundColor: '#0B0C0B',
             borderTopWidth: 1,
             borderTopColor: 'rgba(232,236,231,0.1)',
           }}
         >
           <Glyph source={glyphs.eye} size={14} color="#A9B0A9" />
-          <Txt size={13} weight={500} color="#A9B0A9" style={{ flex: 1 }}>
+          <Txt size={13} weight={500} color="#A9B0A9" style={{ flex: 1 }} numberOfLines={1}>
             Read-only
+            {s.today ? ` · ${s.today.peeks} ${s.today.peeks === 1 ? 'peek' : 'peeks'}` : ''}
           </Txt>
-          {s.today ? (
-            <Txt font="mono" size={11.5} color="#8E968F">
-              {s.today.peeks} {s.today.peeks === 1 ? 'peek' : 'peeks'} on this question
+          <Pressable
+            onPress={() => setEavesdropOpen(true)}
+            accessibilityRole="button"
+            style={({ pressed }) => ({
+              height: 46,
+              paddingHorizontal: 20,
+              borderRadius: 23,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: eavesdropping ? 'transparent' : htg.eavesdrop,
+              borderWidth: eavesdropping ? 1.5 : 0,
+              borderColor: htg.eavesdrop,
+              opacity: pressed ? 0.85 : 1,
+            })}
+          >
+            <Txt size={15} weight={700} color={eavesdropping ? htg.eavesdrop : '#FFFFFF'}>
+              {eavesdropping ? 'Eavesdropping \u2713' : 'Eavesdrop on them'}
             </Txt>
-          ) : null}
+          </Pressable>
         </View>
       ) : null}
+      <EavesdropSheet
+        state={s}
+        visible={eavesdropOpen}
+        onClose={() => setEavesdropOpen(false)}
+        onChanged={refresh}
+      />
       {actions.sheets}
     </View>
   );

@@ -1,3 +1,4 @@
+import { BlurView } from 'expo-blur';
 import * as Clipboard from 'expo-clipboard';
 import React from 'react';
 import { Modal, Pressable, ScrollView, Share, View } from 'react-native';
@@ -95,10 +96,11 @@ export function MessageMenu({
 
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+      <BlurView intensity={40} tint="dark" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
       <Pressable
         onPress={onClose}
         accessibilityLabel="Close menu"
-        style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.62)' }}
+        style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.72)' }}
       >
         <ScrollView
           contentContainerStyle={{

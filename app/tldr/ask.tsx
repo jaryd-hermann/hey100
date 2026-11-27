@@ -1,15 +1,27 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useQueryClient } from '@tanstack/react-query';
-import { useRouter } from 'expo-router';
-import React, { useRef, useState } from 'react';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/ui/Avatar';
 import { Glyph, glyphs } from '@/components/brand/Glyph';
+import { Sheet } from '@/components/ui/Sheet';
 import { Txt } from '@/components/ui/Txt';
 import { useMe } from '@/features/account/useMe';
-import { askError, askTldr, authorMrr, TLDR_KEY, useTldrUsage, type AskResult, type Citation } from '@/features/tldr/api';
+import {
+  askError,
+  askTldr,
+  authorMrr,
+  loadConversation,
+  TLDR_KEY,
+  useAskHistory,
+  useTldrUsage,
+  type AskResult,
+  type Citation,
+} from '@/features/tldr/api';
+import { listStamp } from '@/lib/time';
 import { htg } from '@/theme/tokens';
 
 const MUTED = '#8E968F';
@@ -18,6 +30,7 @@ type Turn = { question: string; result?: AskResult; error?: string };
 /** [R10] Ask TLDR. Answers come only from answers you can read, with the founders cited. */
 export default function AskTldr() {
   const router = useRouter();
+  const { q: initial } = useLocalSearchParams<{ q?: string }>();
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
   const me = useMe();
@@ -27,6 +40,8 @@ export default function AskTldr() {
   const [busy, setBusy] = useState(false);
   const conversation = useRef<string | null>(null);
   const scroll = useRef<ScrollView>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const history = useAskHistory(historyOpen);
 
   const limit = usage.data?.limit ?? null;
   const last = [...turns].reverse().find((t) => t.result)?.result;
@@ -43,11 +58,42 @@ export default function AskTldr() {
       conversation.current = result.conversation_id;
       setTurns((t) => t.map((x, i) => (i === t.length - 1 ? { ...x, result } : x)));
       void queryClient.invalidateQueries({ queryKey: [...TLDR_KEY, 'usage'] });
+      void queryClient.invalidateQueries({ queryKey: [...TLDR_KEY, 'history'] });
     } catch (e) {
       setTurns((t) => t.map((x, i) => (i === t.length - 1 ? { ...x, error: askError(e instanceof Error ? e.message : null) } : x)));
     } finally {
       setBusy(false);
       setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 80);
+    }
+  };
+
+  const asked = useRef(false);
+  useEffect(() => {
+    if (initial && !asked.current) {
+      asked.current = true;
+      void ask(String(initial));
+    }
+  }, [initial]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const openConversation = async (id: string | null) => {
+    setHistoryOpen(false);
+    if (busy) return;
+    conversation.current = id;
+    if (!id) {
+      setTurns([]);
+      return;
+    }
+    try {
+      const past = await loadConversation(id);
+      setTurns(
+        past.map((a) => ({
+          question: a.question,
+          result: { conversation_id: id, answer: a.answer ?? '', citations: a.citations, suggestions: a.suggestions, asks_left: null },
+        })),
+      );
+      setTimeout(() => scroll.current?.scrollToEnd({ animated: false }), 80);
+    } catch {
+      setTurns([{ question: '', error: 'Couldn\u2019t load that chat.' }]);
     }
   };
 
@@ -67,6 +113,13 @@ export default function AskTldr() {
             {left == null ? 'Unlimited' : `${left} of ${limit} left`}
           </Txt>
         </View>
+        <Pressable
+          onPress={() => setHistoryOpen(true)}
+          accessibilityLabel="Past chats"
+          style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: '#171A18', alignItems: 'center', justifyContent: 'center' }}
+        >
+          <Ionicons name="time-outline" size={18} color="#E8ECE7" />
+        </Pressable>
       </View>
 
       <ScrollView ref={scroll} style={{ flex: 1 }} keyboardDismissMode="interactive" contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 20 }}>
@@ -88,7 +141,7 @@ export default function AskTldr() {
 
         {turns.map((t, i) => (
           <View key={i} style={{ gap: 12 }}>
-            <View style={{ alignSelf: 'flex-end', maxWidth: '82%', paddingHorizontal: 13, paddingVertical: 10, borderRadius: 18, borderBottomRightRadius: 6, backgroundColor: htg.yours }}>
+            <View style={{ display: t.question ? 'flex' : 'none', alignSelf: 'flex-end', maxWidth: '82%', paddingHorizontal: 13, paddingVertical: 10, borderRadius: 18, borderBottomRightRadius: 6, backgroundColor: htg.yours }}>
               <Txt size={14} lh={1.4} color="#111">
                 {t.question}
               </Txt>
@@ -134,7 +187,7 @@ export default function AskTldr() {
       <View style={{ paddingHorizontal: 14, paddingBottom: insets.bottom + 10, paddingTop: 6 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingLeft: 16, paddingRight: 6, borderRadius: 26, backgroundColor: '#171A18', borderWidth: 1, borderColor: 'rgba(232,236,231,0.16)' }}>
           <TextInput
-            autoFocus
+            autoFocus={!initial}
             value={text}
             onChangeText={setText}
             placeholder={turns.length ? 'Ask a follow-up…' : 'Ask anything…'}
@@ -153,6 +206,55 @@ export default function AskTldr() {
           </Pressable>
         </View>
       </View>
+
+      <Sheet visible={historyOpen} onClose={() => setHistoryOpen(false)}>
+        <View style={{ gap: 12 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Txt font="mono" size={20} weight={500} tracking={-0.6}>
+              Past chats
+            </Txt>
+            <Pressable
+              onPress={() => void openConversation(null)}
+              style={{ height: 32, paddingHorizontal: 12, borderRadius: 16, backgroundColor: '#FFFFFF', justifyContent: 'center' }}
+            >
+              <Txt size={13} weight={700} color="#111">
+                New chat
+              </Txt>
+            </Pressable>
+          </View>
+          {history.isLoading ? (
+            <ActivityIndicator color={MUTED} style={{ marginVertical: 20 }} />
+          ) : !history.data?.length ? (
+            <Txt size={14} color={MUTED} style={{ marginVertical: 12 }}>
+              Your questions to TLDR show up here.
+            </Txt>
+          ) : (
+            <View style={{ borderRadius: 16, backgroundColor: '#0E100F', overflow: 'hidden' }}>
+              {history.data.map((c, i) => (
+                <Pressable
+                  key={c.id}
+                  onPress={() => void openConversation(c.id)}
+                  style={({ pressed }) => ({
+                    paddingHorizontal: 14,
+                    paddingVertical: 12,
+                    gap: 3,
+                    borderTopWidth: i === 0 ? 0 : 1,
+                    borderTopColor: 'rgba(232,236,231,0.08)',
+                    backgroundColor: c.id === conversation.current ? 'rgba(255,255,255,0.06)' : pressed ? 'rgba(255,255,255,0.04)' : 'transparent',
+                  })}
+                >
+                  <Txt size={14.5} weight={600} numberOfLines={1}>
+                    {c.title || 'Untitled'}
+                  </Txt>
+                  <Txt size={12} color={MUTED}>
+                    {listStamp(c.created_at)} · {c.asks} {c.asks === 1 ? 'question' : 'questions'}
+                  </Txt>
+                </Pressable>
+              ))}
+            </View>
+          )}
+        </View>
+      </Sheet>
     </KeyboardAvoidingView>
   );
 }

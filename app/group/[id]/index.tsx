@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useQueryClient } from '@tanstack/react-query';
 import { BlurView } from 'expo-blur';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -182,14 +182,17 @@ export default function GroupScreen() {
     () => queryClient.invalidateQueries({ queryKey: groupKey(groupId) }),
     [groupId, queryClient],
   );
-  const openInfo = useCallback(
-    () => router.push({ pathname: '/group/[id]/info', params: { id: groupId } }),
-    [groupId, router],
-  );
-  const openAsk = useCallback(
-    () => router.push({ pathname: '/group/[id]/ask', params: { id: groupId } }),
-    [groupId, router],
-  );
+  // Info and Ask are native form sheets; blur the room behind them until we're focused again.
+  const [sheetOpen, setSheetOpen] = useState(false);
+  useFocusEffect(useCallback(() => setSheetOpen(false), []));
+  const openInfo = useCallback(() => {
+    setSheetOpen(true);
+    router.push({ pathname: '/group/[id]/info', params: { id: groupId } });
+  }, [groupId, router]);
+  const openAsk = useCallback(() => {
+    setSheetOpen(true);
+    router.push({ pathname: '/group/[id]/ask', params: { id: groupId } });
+  }, [groupId, router]);
 
   if (!s) {
     return (
@@ -509,6 +512,14 @@ export default function GroupScreen() {
       )}
 
       {actions.sheets}
+      {sheetOpen ? (
+        <BlurView
+          intensity={40}
+          tint="dark"
+          pointerEvents="none"
+          style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.55)' }}
+        />
+      ) : null}
     </KeyboardAvoidingView>
   );
 }

@@ -1,9 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
+  Keyboard,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -335,7 +336,7 @@ export default function Tldr() {
         {body()}
       </ScrollView>
 
-      {!searching ? <AskBar onPress={() => router.push('/tldr/ask')} /> : null}
+      {!searching ? <AskBar onSend={(q) => router.push({ pathname: '/tldr/ask', params: { q } })} /> : null}
     </View>
   );
 }
@@ -348,13 +349,32 @@ function Note({ children }: { children: string }) {
   );
 }
 
-function AskBar({ onPress }: { onPress: () => void }) {
+/** Type here; sending opens the full Ask chat [R10] with the question already asked. */
+function AskBar({ onSend }: { onSend: (question: string) => void }) {
   const router = useRouter();
   const me = useMe();
   const usage = useTldrUsage();
   const limit = usage.data?.limit;
   const left = limit != null ? Math.max(0, limit - (usage.data?.used ?? 0)) : null;
   const plan = me.data?.plan;
+  const [text, setText] = useState('');
+  const [keyboard, setKeyboard] = useState(0);
+  useEffect(() => {
+    const show = Keyboard.addListener('keyboardWillShow', (e) => setKeyboard(e.endCoordinates.height));
+    const hide = Keyboard.addListener('keyboardWillHide', () => setKeyboard(0));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+  const ready = text.trim().length > 0;
+  const send = () => {
+    if (!ready) return;
+    onSend(text.trim());
+    setText('');
+    Keyboard.dismiss();
+  };
+  const bottom = keyboard ? keyboard + 10 : ASK_BOTTOM;
   return (
     <>
       <View
@@ -364,13 +384,13 @@ function AskBar({ onPress }: { onPress: () => void }) {
           left: 0,
           right: 0,
           bottom: 0,
-          height: ASK_BOTTOM + 84,
+          height: bottom + 84,
           backgroundColor: 'rgba(14,16,15,0.97)',
         }}
       />
       <View
         pointerEvents="box-none"
-        style={{ position: 'absolute', left: 14, right: 14, bottom: ASK_BOTTOM, gap: 6 }}
+        style={{ position: 'absolute', left: 14, right: 14, bottom, gap: 6 }}
       >
         {left != null ? (
           <View
@@ -396,27 +416,35 @@ function AskBar({ onPress }: { onPress: () => void }) {
             {`${plan[0].toUpperCase()}${plan.slice(1)} · unlimited asks`}
           </Txt>
         ) : null}
-        <Pressable
-          onPress={onPress}
+        <View
           style={{
             flexDirection: 'row',
             alignItems: 'center',
             gap: 10,
-            height: 52,
+            minHeight: 52,
             paddingLeft: 16,
             paddingRight: 6,
             borderRadius: 26,
             backgroundColor: '#171A18',
             borderWidth: 1.5,
-            borderColor: htg.yours,
+            borderColor: ready ? '#FFFFFF' : 'rgba(232,236,231,0.22)',
           }}
         >
           <Glyph source={glyphs.sparkles} size={18} color="#FFFFFF" />
-          <Txt size={14.5} color={MUTED} style={{ flex: 1 }}>
-            Ask anything…
-          </Txt>
-          <Glyph source={glyphs.sendSolid} size={40} color={htg.yours} />
-        </Pressable>
+          <TextInput
+            value={text}
+            onChangeText={setText}
+            placeholder="Ask anything…"
+            placeholderTextColor={MUTED}
+            returnKeyType="send"
+            onSubmitEditing={send}
+            maxLength={1000}
+            style={{ flex: 1, color: '#E8ECE7', fontSize: 15, paddingVertical: 12 }}
+          />
+          <Pressable onPress={send} disabled={!ready} accessibilityRole="button" accessibilityLabel="Ask" hitSlop={4}>
+            <Glyph source={ready ? glyphs.sendSolid : glyphs.send} size={38} color={ready ? '#FFFFFF' : '#5E655F'} />
+          </Pressable>
+        </View>
       </View>
     </>
   );

@@ -122,6 +122,41 @@ export function useTldrUsage() {
 
 export const askTldr = (question: string, conversationId: string | null) => call<AskResult>('tldr_ask', { p_question: question, p_conversation: conversationId });
 
+export type AskConversation = { id: string; title: string | null; created_at: string; asks: number };
+export type PastAsk = { question: string; answer: string | null; citations: Citation[]; suggestions: Suggestion[]; created_at: string };
+
+/** Your past Ask chats, newest first. RLS limits both tables to your own rows. */
+export function useAskHistory(enabled: boolean) {
+  return useQuery({
+    queryKey: [...TLDR_KEY, 'history'],
+    enabled,
+    queryFn: async (): Promise<AskConversation[]> => {
+      const { data, error } = await getSupabase()!
+        .from('tldr_conversations')
+        .select('id, title, created_at, tldr_asks(count)')
+        .order('created_at', { ascending: false })
+        .limit(50);
+      if (error) throw new Error(error.message);
+      return (data ?? []).map((c) => ({
+        id: c.id,
+        title: c.title,
+        created_at: c.created_at,
+        asks: (c.tldr_asks as unknown as { count: number }[])[0]?.count ?? 0,
+      }));
+    },
+  });
+}
+
+export async function loadConversation(id: string): Promise<PastAsk[]> {
+  const { data, error } = await getSupabase()!
+    .from('tldr_asks')
+    .select('question, answer, citations, suggestions, created_at')
+    .eq('conversation_id', id)
+    .order('created_at', { ascending: true });
+  if (error) throw new Error(error.message);
+  return (data ?? []) as unknown as PastAsk[];
+}
+
 /** Exact MRR only when the author shares it; otherwise their band. */
 export function authorMrr(author: TldrAuthor | null): string | null {
   if (!author) return null;

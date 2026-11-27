@@ -33,8 +33,11 @@ export function LadderSection({ ladder }: { ladder: Ladder }) {
           }}
         >
           <Header title="HTG Ladder" right={ladder.category_label ? `${ladder.category_label} · suggested` : 'suggested'} />
-          {ladder.own.map((row) => (
-            <LadderItem key={row.group_id ?? row.label} row={row} />
+          {ladder.own.map((row, i) => (
+            <React.Fragment key={row.group_id ?? row.label}>
+              {i > 0 ? <Divider /> : null}
+              <LadderItem row={row} />
+            </React.Fragment>
           ))}
         </View>
       ) : null}
@@ -46,8 +49,11 @@ export function LadderSection({ ladder }: { ladder: Ladder }) {
             right={ladder.others.length > OTHERS_PREVIEW ? (showAll ? 'Show less' : 'See all ›') : null}
             onPress={() => setShowAll((v) => !v)}
           />
-          {others.map((row) => (
-            <LadderItem key={row.group_id ?? row.label} row={row} />
+          {others.map((row, i) => (
+            <React.Fragment key={row.group_id ?? row.label}>
+              {i > 0 ? <Divider /> : null}
+              <LadderItem row={row} />
+            </React.Fragment>
           ))}
         </View>
       ) : null}
@@ -68,6 +74,11 @@ function Header({ title, right, onPress }: { title: string; right: string | null
       ) : null}
     </View>
   );
+}
+
+/** Hairline between rows, starting after the lock circle. */
+function Divider() {
+  return <View style={{ height: 1, marginLeft: 74, marginRight: 10, backgroundColor: 'rgba(232,236,231,0.12)' }} />;
 }
 
 function LadderItem({ row }: { row: LadderRow }) {

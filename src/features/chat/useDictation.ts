@@ -10,6 +10,15 @@ try {
   Speech = null;
 }
 
+const DICTATION_ERROR: Record<string, string> = {
+  'audio-capture': 'No microphone input. The iOS Simulator often has none; try on a phone.',
+  'language-not-supported': 'On-device dictation for English isn\u2019t downloaded. Turn on Dictation in Settings › General › Keyboard, then try again.',
+  'service-not-allowed': 'Speech recognition is off. Allow it in Settings › htg.chat.',
+  'not-allowed': 'Allow microphone and speech recognition in Settings to answer by voice.',
+  network: 'Dictation needs its on-device model. Connect once so iOS can download it, then try again.',
+  busy: 'Dictation is busy in another app. Try again in a moment.',
+};
+
 export type Dictation = {
   available: boolean;
   listening: boolean;
@@ -43,7 +52,9 @@ export function useDictation(text: string, onText: (next: string) => void): Dict
       Speech.addListener('end', () => setListening(false)),
       Speech.addListener('error', (event) => {
         setListening(false);
-        if (event.error !== 'aborted' && event.error !== 'no-speech') setError('Voice stopped. Try again, or type your answer.');
+        if (event.error === 'aborted' || event.error === 'no-speech') return;
+        if (__DEV__) console.log('[dictation]', event.error, event.message);
+        setError(DICTATION_ERROR[event.error] ?? 'Voice stopped. Try again, or type your answer.');
       }),
     ];
     return () => {

@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, View } from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 
 import { glyphs } from '@/components/brand/Glyph';
 import { Screen } from '@/components/layout/Screen';
@@ -13,6 +13,7 @@ import { useMyGroups, type GroupRow } from '@/features/chat/useMyGroups';
 import { useThreads, type ThreadRow } from '@/features/dms/api';
 import { LadderSection } from '@/features/peek/LadderSection';
 import { useLadder } from '@/features/peek/useLadder';
+import { listStamp } from '@/lib/time';
 import { htg } from '@/theme/tokens';
 
 type Filter = 'all' | 'groups' | 'private' | 'requests';
@@ -67,7 +68,7 @@ export default function Chats() {
     <Screen
       headerRight={<MeButton />}
       tabBar
-      contentStyle={{ gap: 10, paddingTop: 4 }}
+      contentStyle={{ gap: 0, paddingTop: 4 }}
       scrollProps={{
         refreshControl: (
           <RefreshControl
@@ -82,7 +83,7 @@ export default function Chats() {
         ),
       }}
     >
-      <View style={{ flexDirection: 'row', gap: 6, marginBottom: 4 }}>
+      <View style={{ flexDirection: 'row', gap: 6, marginBottom: 10 }}>
         <FilterChip label="All" on={filter === 'all'} onPress={() => setFilter('all')} />
         <FilterChip label="Groups" on={filter === 'groups'} onPress={() => setFilter('groups')} />
         <FilterChip label="Private" count={unreadPrivate || privates.length} on={filter === 'private'} onPress={() => setFilter('private')} />
@@ -124,7 +125,7 @@ export default function Chats() {
               />
             )
         : null}
-      {showGroups && ladder.data ? <LadderSection ladder={ladder.data} /> : null}
+      {showGroups && ladder.data ? <View style={{ marginTop: 12 }}><LadderSection ladder={ladder.data} /></View> : null}
       {filter === 'all' && requests.length ? (
         <Pressable onPress={() => setFilter('requests')} style={{ paddingVertical: 10 }}>
           <Txt size={14} weight={600} muted center>
@@ -158,6 +159,89 @@ function FilterChip({ label, count, on, onPress }: { label: string; count?: numb
   );
 }
 
+const MUTED = '#8E968F';
+const DIVIDER = 'rgba(232,236,231,0.09)';
+
+/** WhatsApp-style row: avatar, then name + stamp over preview + badge, with a hairline under the text. */
+function ChatRow({
+  avatar,
+  title,
+  stamp,
+  stampColor,
+  preview,
+  trailing,
+  card,
+  onPress,
+}: {
+  avatar: React.ReactNode;
+  title: React.ReactNode;
+  stamp: string;
+  stampColor: string;
+  preview: string;
+  trailing?: React.ReactNode;
+  card?: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      style={({ pressed }) => ({
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        paddingLeft: card ? 12 : 4,
+        paddingRight: card ? 12 : 4,
+        borderRadius: card ? 20 : 0,
+        backgroundColor: card ? '#171A18' : pressed ? 'rgba(232,236,231,0.04)' : 'transparent',
+        borderWidth: card ? 1.5 : 0,
+        borderColor: htg.yours,
+        marginBottom: card ? 4 : 0,
+      })}
+    >
+      {avatar}
+      <View
+        style={{
+          flex: 1,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 10,
+          paddingVertical: 12,
+          borderBottomWidth: card ? 0 : StyleSheet.hairlineWidth,
+          borderBottomColor: DIVIDER,
+        }}
+      >
+        <View style={{ flex: 1, gap: 3 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 }}>{title}</View>
+            {stamp ? (
+              <Txt size={12} color={stampColor}>
+                {stamp}
+              </Txt>
+            ) : null}
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Txt size={13.5} color={MUTED} numberOfLines={2} style={{ flex: 1 }}>
+              {preview}
+            </Txt>
+            {trailing}
+          </View>
+        </View>
+      </View>
+    </Pressable>
+  );
+}
+
+function Badge({ count, color, ink }: { count: number; color: string; ink: string }) {
+  return (
+    <View style={{ minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, backgroundColor: color, alignItems: 'center', justifyContent: 'center' }}>
+      <Txt font="mono" size={11} weight={700} color={ink}>
+        {count > 99 ? '99+' : count}
+      </Txt>
+    </View>
+  );
+}
+
 function ThreadItem({ thread: t, onPress }: { thread: ThreadRow; onPress: () => void }) {
   const preview = t.last
     ? t.last.deleted
@@ -166,47 +250,42 @@ function ThreadItem({ thread: t, onPress }: { thread: ThreadRow; onPress: () => 
     : t.awaiting_reply
       ? 'Waiting for a reply'
       : '';
+  const unread = t.unread > 0 && !t.muted;
   return (
-    <Pressable
+    <ChatRow
       onPress={onPress}
-      accessibilityRole="button"
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 20, backgroundColor: '#171A18' }}
-    >
-      <View>
-        <Avatar name={t.other.name} path={t.other.avatar_path} seed={t.other.id} size={52} />
-        {t.is_official ? (
-          <View style={{ position: 'absolute', right: -2, bottom: -2, backgroundColor: '#171A18', borderRadius: 10 }}>
-            <Ionicons name="checkmark-circle" size={18} color={htg.verified} />
-          </View>
-        ) : null}
-      </View>
-      <View style={{ flex: 1, gap: 3 }}>
-        <Txt size={15.5} weight={700} numberOfLines={1}>
+      avatar={
+        <View>
+          <Avatar name={t.other.name} path={t.other.avatar_path} seed={t.other.id} size={52} />
+          {t.is_official ? (
+            <View style={{ position: 'absolute', right: -2, bottom: -2, backgroundColor: '#0E100F', borderRadius: 10 }}>
+              <Ionicons name="checkmark-circle" size={18} color={htg.verified} />
+            </View>
+          ) : null}
+        </View>
+      }
+      title={
+        <Txt size={15.5} weight={700} numberOfLines={1} style={{ flexShrink: 1 }}>
           {t.other.name || 'Member'}
           {t.is_official ? (
-            <Txt size={13} color="#8E968F">
+            <Txt size={13} color={MUTED}>
               {'  '}founder, htg.chat
             </Txt>
           ) : t.other.product_name ? (
-            <Txt size={13} color="#8E968F">
-              {'  '}· {t.other.product_name}
+            <Txt size={13} color={MUTED}>
+              {'  '}
+              {t.other.product_name}
             </Txt>
           ) : null}
         </Txt>
-        <Txt size={13.5} color="#8E968F" numberOfLines={1}>
-          {preview}
-        </Txt>
-      </View>
-      {t.unread > 0 && !t.muted ? (
-        <View style={{ minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, backgroundColor: htg.yours, alignItems: 'center', justifyContent: 'center' }}>
-          <Txt font="mono" size={11} weight={700} color={htg.yoursInk}>
-            {t.unread > 99 ? '99+' : t.unread}
-          </Txt>
-        </View>
-      ) : t.muted ? (
-        <Ionicons name="notifications-off" size={15} color="#8E968F" />
-      ) : null}
-    </Pressable>
+      }
+      stamp={listStamp(t.last_message_at)}
+      stampColor={unread ? '#FFFFFF' : MUTED}
+      preview={preview}
+      trailing={
+        unread ? <Badge count={t.unread} color="#E8ECE7" ink="#111111" /> : t.muted ? <Ionicons name="notifications-off" size={15} color={MUTED} /> : null
+      }
+    />
   );
 }
 
@@ -216,25 +295,15 @@ function GroupItem({ group: g, onPress }: { group: GroupRow; onPress: () => void
     : g.last
       ? `${g.last.author_name ? `${g.last.author_name}: ` : ''}${g.last.body}`
       : 'No messages yet';
+  const unread = g.answered_today && g.unread > 0;
 
   return (
-    <Pressable
+    <ChatRow
+      card={g.is_primary}
       onPress={onPress}
-      accessibilityRole="button"
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 12,
-        padding: 12,
-        borderRadius: 20,
-        backgroundColor: '#171A18',
-        borderWidth: g.is_primary ? 1.5 : 1,
-        borderColor: g.is_primary ? htg.yours : 'rgba(232,236,231,0.11)',
-      }}
-    >
-      <GroupAvatar people={g.members} count={g.member_count} />
-      <View style={{ flex: 1, gap: 3 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+      avatar={<GroupAvatar people={g.members} count={g.member_count} />}
+      title={
+        <>
           <Txt size={16} weight={700} numberOfLines={1} style={{ flexShrink: 1 }}>
             {g.label}
           </Txt>
@@ -245,19 +314,13 @@ function GroupItem({ group: g, onPress }: { group: GroupRow; onPress: () => void
               </Txt>
             </View>
           ) : null}
-        </View>
-        <Txt size={13.5} color="#8E968F" numberOfLines={2}>
-          {preview}
-        </Txt>
-      </View>
-      {g.answered_today && g.unread > 0 ? (
-        <View style={{ minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, backgroundColor: htg.yours, alignItems: 'center', justifyContent: 'center' }}>
-          <Txt font="mono" size={11} weight={700} color={htg.yoursInk}>
-            {g.unread > 99 ? '99+' : g.unread}
-          </Txt>
-        </View>
-      ) : null}
-    </Pressable>
+        </>
+      }
+      stamp={!g.answered_today && g.today ? 'Today' : listStamp(g.last?.created_at)}
+      stampColor={unread || (!g.answered_today && g.today) ? htg.yours : MUTED}
+      preview={preview}
+      trailing={unread ? <Badge count={g.unread} color={htg.yours} ink={htg.yoursInk} /> : null}
+    />
   );
 }
 
@@ -307,20 +370,20 @@ function GroupAvatar({ people, count }: { people: GroupRow['members']; count: nu
         <View
           style={{
             position: 'absolute',
-            right: -4,
-            bottom: -2,
-            minWidth: 20,
-            height: 20,
-            borderRadius: 10,
-            paddingHorizontal: 4,
-            backgroundColor: htg.yours,
-            borderWidth: 2,
-            borderColor: '#171A18',
+            right: 3,
+            bottom: 3,
+            minWidth: 18,
+            height: 18,
+            borderRadius: 9,
+            paddingHorizontal: 3,
+            backgroundColor: '#000000',
+            borderWidth: 1.5,
+            borderColor: '#2A2E2B',
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
-          <Txt font="mono" size={10} weight={700} color={htg.yoursInk}>
+          <Txt font="mono" size={9.5} weight={700} color="#FFFFFF">
             {count}
           </Txt>
         </View>

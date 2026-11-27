@@ -62,10 +62,12 @@ export function Row({
   danger,
   chevron = true,
   left,
+  badge,
   onPress,
 }: {
   icon?: Icon;
   label: string;
+  badge?: React.ReactNode;
   value?: string | null;
   sub?: string | null;
   danger?: boolean;
@@ -84,9 +86,12 @@ export function Row({
     >
       {left ?? (icon ? <Ionicons name={icon} size={19} color={color} /> : null)}
       <View style={{ flex: 1, gap: 2 }}>
-        <Txt size={15.5} color={color} numberOfLines={1}>
-          {label}
-        </Txt>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Txt size={15.5} color={color} numberOfLines={1} style={{ flexShrink: 1 }}>
+            {label}
+          </Txt>
+          {badge}
+        </View>
         {sub ? (
           <Txt size={13} muted numberOfLines={2}>
             {sub}

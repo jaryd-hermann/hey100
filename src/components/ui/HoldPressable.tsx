@@ -1,3 +1,4 @@
+import * as Haptics from 'expo-haptics';
 import React, { useEffect, useRef } from 'react';
 import { Pressable, type PressableProps } from 'react-native';
 
@@ -38,6 +39,7 @@ export function HoldPressable({
         if (onLongPress) {
           timer.current = setTimeout(() => {
             held.current = true;
+            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
           }, delayLongPress ?? 280);
         }
         onPressIn?.(event);

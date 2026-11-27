@@ -14,6 +14,9 @@ import {
   type NativeSyntheticEvent,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StatusBar } from 'expo-status-bar';
+
+import { Glyph, glyphs } from '@/components/brand/Glyph';
 
 import { Txt } from '@/components/ui/Txt';
 import { useAuth } from '@/features/auth/AuthProvider';
@@ -39,13 +42,14 @@ import { useMessageActions } from '@/features/chat/useMessageActions';
 import { formatMrr } from '@/features/revenue/api';
 import { htg } from '@/theme/tokens';
 
-type AnswerTarget = { id: string; date: string; text: string };
+type AnswerTarget = { id: string; date: string; text: string; asked_by?: string | null };
 
 type Item =
   | { kind: 'day'; key: string; day: GroupDay }
   | { kind: 'message'; key: string; message: ChatMessage }
   | { kind: 'new'; key: string }
-  | { kind: 'locked'; key: string; day: GroupDay };
+  | { kind: 'locked'; key: string; day: GroupDay }
+  | { kind: 'today'; key: string; day: GroupDay };
 
 /** [G1][G2][R5][R6] Your group, member mode. */
 export default function GroupScreen() {
@@ -113,10 +117,17 @@ export default function GroupScreen() {
     let newPlaced = false;
     const cutoff = openedReadAt.current;
     for (const day of [...allDays].reverse()) {
-      out.push({ kind: 'day', key: `d:${day.id}`, day });
-      if (!day.readable) {
-        if (day.date === s.today?.date) out.push({ kind: 'locked', key: `l:${day.id}`, day });
-        continue;
+      const isToday = day.date === s.today?.date;
+      // Today's question lives in the header; the room below is either blurred or today's chat.
+      if (isToday) {
+        if (!day.readable) {
+          out.push({ kind: 'locked', key: `l:${day.id}`, day });
+          continue;
+        }
+        out.push({ kind: 'today', key: `t:${day.id}`, day });
+      } else {
+        out.push({ kind: 'day', key: `d:${day.id}`, day });
+        if (!day.readable) continue;
       }
       for (const m of byDay.get(day.id) ?? []) {
         if (!newPlaced && cutoff && m.author_id !== userId && m.created_at > cutoff) {
@@ -134,6 +145,7 @@ export default function GroupScreen() {
 
   const list = useRef<FlatList<Item>>(null);
   const [scrolledUp, setScrolledUp] = useState(false);
+  const [roomHeight, setRoomHeight] = useState(0);
   const onScroll = useCallback((e: NativeSyntheticEvent<NativeScrollEvent>) => setScrolledUp(e.nativeEvent.contentOffset.y > 400), []);
 
   const refresh = useCallback(() => queryClient.invalidateQueries({ queryKey: groupKey(groupId) }), [groupId, queryClient]);
@@ -153,6 +165,7 @@ export default function GroupScreen() {
 
   const answering: AnswerTarget | null = answerDay ?? (s.can_post && !s.answered_today && s.today ? s.today : null);
   const late = !!answerDay && answerDay.date !== s.today?.date;
+  const headerDay: { date: string; text: string; asked_by?: string | null } | null = late && answerDay ? answerDay : s.today ?? null;
 
   const send = async (body: string, files: Parameters<typeof postAnswer>[4], opts: { alsoInGroup: boolean }) => {
     if (!userId) return;
@@ -173,8 +186,9 @@ export default function GroupScreen() {
 
   return (
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: '#0E100F' }}>
-      {/* Yellow top band */}
-      <View style={{ backgroundColor: htg.yours, paddingTop: insets.top + 4, paddingBottom: 12, paddingHorizontal: 12 }}>
+      <StatusBar style="dark" />
+      {/* Yellow top band with the day's question */}
+      <View style={{ backgroundColor: htg.yours, paddingTop: insets.top + 4, paddingBottom: 14, paddingHorizontal: 12, gap: 10 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <Pressable onPress={() => router.back()} hitSlop={10} accessibilityLabel="Back" style={{ padding: 4 }}>
             <Ionicons name="chevron-back" size={26} color={htg.yoursInk} />
@@ -194,43 +208,42 @@ export default function GroupScreen() {
           </Pressable>
           <Pressable
             onPress={() => router.push({ pathname: '/group/[id]/info', params: { id: groupId } })}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#111', paddingHorizontal: 10, height: 28, borderRadius: 14 }}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#111', paddingHorizontal: 12, height: 32, borderRadius: 16 }}
             accessibilityLabel={`${s.peeks_today} peeks today`}
           >
-            <Ionicons name="eye" size={13} color={htg.yours} />
-            <Txt font="mono" size={12} weight={700} color={htg.yours}>
-              {s.peeks_today}
+            <Glyph source={glyphs.eye} size={15} color="#FFFFFF" />
+            <Txt font="mono" size={12.5} weight={700} color="#FFFFFF">
+              {s.peeks_today} {s.peeks_today === 1 ? 'peek' : 'peeks'}
             </Txt>
           </Pressable>
         </View>
+
+        {headerDay ? (
+          <View style={{ backgroundColor: '#111111', borderRadius: 16, paddingHorizontal: 16, paddingVertical: 14, gap: 6 }}>
+            <Txt font="mono" size={10.5} weight={700} color={htg.yours} tracking={1}>
+              {dayLabel(headerDay.date, s.today?.date)}
+            </Txt>
+            <Txt font="mono" size={17} weight={500} color="#FFFFFF" lh={1.32} tracking={-0.3} numberOfLines={4}>
+              {headerDay.text}
+            </Txt>
+            {headerDay.asked_by ? (
+              <Txt size={12} color="#8E968F">
+                Asked by {headerDay.asked_by}
+              </Txt>
+            ) : null}
+            {!late && s.can_post && s.can_read_today ? (
+              <Pressable onPress={openAsk} hitSlop={6} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingTop: 2 }}>
+                <Ionicons name="bulb-outline" size={13} color={htg.yours} />
+                <Txt size={12.5} weight={600} color={htg.yours}>
+                  Ask the group tomorrow ›
+                </Txt>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
       </View>
 
-      {/* Pinned question */}
-      {s.today ? (
-        <View style={{ backgroundColor: '#000', paddingHorizontal: 16, paddingVertical: 12, gap: 4, borderBottomWidth: 1, borderBottomColor: 'rgba(232,236,231,0.11)' }}>
-          <Txt font="mono" size={10.5} weight={700} color={htg.yours} tracking={1}>
-            {dayLabel(s.today.date, s.today.date)}
-          </Txt>
-          <Txt font="mono" size={15} weight={500} color="#FFFFFF" lh={1.3} numberOfLines={3}>
-            {s.today.text}
-          </Txt>
-          {s.today.asked_by ? (
-            <Txt size={12} color="#8E968F">
-              Asked by {s.today.asked_by}
-            </Txt>
-          ) : null}
-          {s.can_post && s.can_read_today ? (
-            <Pressable onPress={openAsk} hitSlop={6} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingTop: 4 }}>
-              <Ionicons name="bulb-outline" size={13} color={htg.yours} />
-              <Txt size={12.5} weight={600} color={htg.yours}>
-                Ask the group tomorrow ›
-              </Txt>
-            </Pressable>
-          ) : null}
-        </View>
-      ) : null}
-
-      <Animated.View style={{ flex: 1, opacity: reveal }}>
+      <Animated.View style={{ flex: 1, opacity: reveal }} onLayout={(e) => setRoomHeight(e.nativeEvent.layout.height)}>
         <FlatList
           ref={list}
           inverted
@@ -257,7 +270,9 @@ export default function GroupScreen() {
                   />
                 );
               case 'locked':
-                return <LockedRoom answers={s.answers_today} />;
+                return <LockedRoom answers={s.answers_today} height={roomHeight} />;
+              case 'today':
+                return <TodaySeparator date={item.day.date} />;
               case 'new':
                 return <NewDivider />;
               case 'message':
@@ -277,7 +292,9 @@ export default function GroupScreen() {
           }}
         />
 
-        {scrolledUp ? (
+        {late ? <BlurView intensity={28} tint="dark" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} /> : null}
+
+        {scrolledUp && !late ? (
           <Pressable
             onPress={() =>
               newIndex > 0 && newCount > 0
@@ -309,11 +326,10 @@ export default function GroupScreen() {
         <Composer
           key={answering ? `a:${answering.id}` : 'chat'}
           mode={answering ? 'answer' : 'chat'}
+          panel={late ? { onClose: () => setAnswerDay(null) } : null}
           context={
             answering
-              ? late
-                ? { label: `ANSWERING LATE · ${dayLabel(answering.date)}`, text: answering.text, onClear: () => setAnswerDay(null) }
-                : null
+              ? null
               : quote
                 ? { label: `QUOTING ${quote.author?.name?.toUpperCase() ?? ''}`, text: quote.body, onClear: () => setQuote(null) }
                 : null
@@ -334,25 +350,60 @@ export default function GroupScreen() {
   );
 }
 
-/** Stand-in bubbles under a blur: never real answers, so nothing leaks. */
-function LockedRoom({ answers }: { answers: number }) {
+const STAND_IN = [0.62, 0.78, 0.5, 0.86, 0.58, 0.72, 0.66, 0.8, 0.54, 0.7];
+
+/**
+ * Today before you answer: the whole room shows stand-in bubbles under one blur
+ * (never real answers, so nothing leaks), with the unlock chip on top.
+ * Older days sit above it; scroll up to reach them.
+ */
+function LockedRoom({ answers, height }: { answers: number; height: number }) {
   return (
-    <View style={{ marginHorizontal: 14, marginVertical: 8, borderRadius: 18, overflow: 'hidden', backgroundColor: '#171A18', padding: 14, gap: 10 }}>
-      {[0.82, 0.6, 0.9, 0.55, 0.74].map((w, i) => (
-        <View key={i} style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-end' }}>
-          <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: '#3C3C3B' }} />
-          <View style={{ width: `${w * 100}%`, height: 36 + (i % 3) * 18, borderRadius: 16, backgroundColor: htg.otherBubble }} />
+    <View style={{ height: Math.max(height - 16, 320), overflow: 'hidden', paddingHorizontal: 14, paddingTop: 16, gap: 14 }}>
+      {STAND_IN.map((w, i) => (
+        <View key={i} style={{ gap: 6 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: '#3C3C3B' }} />
+            <View style={{ width: 70 + (i % 3) * 24, height: 10, borderRadius: 5, backgroundColor: '#2A2E2B' }} />
+          </View>
+          <View style={{ marginLeft: 36, width: `${w * 88}%`, height: 34 + (i % 3) * 16, borderRadius: 16, backgroundColor: htg.otherBubble }} />
         </View>
       ))}
-      <BlurView intensity={30} tint="dark" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
+      <BlurView intensity={34} tint="dark" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
       <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, height: 34, borderRadius: 17, backgroundColor: htg.yours }}>
-          <Ionicons name="lock-closed" size={13} color={htg.yoursInk} />
-          <Txt size={13.5} weight={700} color={htg.yoursInk}>
-            {answers > 0 ? `${answers} answers · yours unlocks them` : 'Be the first to answer'}
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 7,
+            paddingHorizontal: 18,
+            height: 42,
+            borderRadius: 21,
+            backgroundColor: '#FFFFFF',
+            shadowColor: '#000',
+            shadowOpacity: 0.5,
+            shadowRadius: 0,
+            shadowOffset: { width: 0, height: 3 },
+          }}
+        >
+          <Glyph source={glyphs.lockSolid} size={14} color="#111111" />
+          <Txt size={14.5} weight={700} color="#111111">
+            {answers > 0 ? `${answers} ${answers === 1 ? 'answer' : 'answers'} · yours unlocks them` : 'Be the first to answer'}
           </Txt>
         </View>
       </View>
+    </View>
+  );
+}
+
+function TodaySeparator({ date }: { date: string }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingTop: 14, paddingBottom: 6 }}>
+      <View style={{ flex: 1, height: 1, backgroundColor: 'rgba(232,236,231,0.12)' }} />
+      <Txt font="mono" size={10.5} weight={700} color="#8E968F" tracking={1}>
+        {dayLabel(date, date)}
+      </Txt>
+      <View style={{ flex: 1, height: 1, backgroundColor: 'rgba(232,236,231,0.12)' }} />
     </View>
   );
 }

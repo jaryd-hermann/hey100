@@ -108,7 +108,7 @@ function LadderItem({ row }: { row: LadderRow }) {
           ) : null}
         </View>
         <Txt size={12.5} color={MUTED} numberOfLines={1}>
-          {row.state === 'empty' ? 'No founders here yet' : row.question ?? `${row.answers_today} answers today`}
+          {row.state === 'empty' ? 'No founders here yet' : row.question ?? 'Today\u2019s question is on its way'}
         </Txt>
       </View>
       <StateBadge row={row} />
@@ -127,34 +127,16 @@ const STATE_LABEL: Record<LadderRow['state'], string> = {
   empty: 'No founders yet',
 };
 
+/** Every populated group above offers the peek; the group screen explains what that takes on your plan. */
 function StateBadge({ row }: { row: LadderRow }) {
-  switch (row.state) {
-    case 'peekable':
-    case 'peeked_today':
-      return (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, height: 28, paddingHorizontal: 10, borderRadius: 14, backgroundColor: '#FFFFFF' }}>
-          <Glyph source={glyphs.eye} size={14} color="#111111" />
-          <Txt size={11.5} weight={700} color="#111111">
-            {row.state === 'peeked_today' ? 'Open' : 'Peek'}
-          </Txt>
-        </View>
-      );
-    case 'empty':
-      return null;
-    case 'eavesdropping':
-      return <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: htg.eavesdrop }} />;
-    case 'beyond_plan':
-    case 'needs_plan':
-      return (
-        <Txt font="mono" size={10.5} weight={600} color={MUTED}>
-          {row.state === 'beyond_plan' ? 'ULTIMATE' : 'PRO'}
-        </Txt>
-      );
-    default:
-      return (
-        <Txt size={11.5} weight={600} color={MUTED}>
-          {STATE_LABEL[row.state]}
-        </Txt>
-      );
-  }
+  if (row.state === 'empty') return null;
+  if (row.state === 'eavesdropping') return <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: htg.eavesdrop }} />;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, height: 28, paddingHorizontal: 10, borderRadius: 14, backgroundColor: '#FFFFFF' }}>
+      <Glyph source={glyphs.eye} size={14} color="#111111" />
+      <Txt size={11.5} weight={700} color="#111111">
+        {row.state === 'peeked_today' ? 'Open' : 'Peek'}
+      </Txt>
+    </View>
+  );
 }

@@ -309,6 +309,54 @@ export type Database = {
           },
         ]
       }
+      dev_seed_batches: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          day_ids: string[]
+          dm_thread_ids: string[]
+          group_ids: string[]
+          id: string
+          stats: Json
+          user_ids: string[]
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          day_ids?: string[]
+          dm_thread_ids?: string[]
+          group_ids?: string[]
+          id: string
+          stats?: Json
+          user_ids?: string[]
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          day_ids?: string[]
+          dm_thread_ids?: string[]
+          group_ids?: string[]
+          id?: string
+          stats?: Json
+          user_ids?: string[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dev_seed_batches_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profile_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dev_seed_batches_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       dm_media: {
         Row: {
           dm_message_id: string
@@ -357,6 +405,8 @@ export type Database = {
           id: string
           quote_snapshot: Json | null
           quoted_message_id: string | null
+          reply_snapshot: Json | null
+          reply_to_id: string | null
           sender_id: string | null
           thread_id: string
         }
@@ -369,6 +419,8 @@ export type Database = {
           id?: string
           quote_snapshot?: Json | null
           quoted_message_id?: string | null
+          reply_snapshot?: Json | null
+          reply_to_id?: string | null
           sender_id?: string | null
           thread_id: string
         }
@@ -381,6 +433,8 @@ export type Database = {
           id?: string
           quote_snapshot?: Json | null
           quoted_message_id?: string | null
+          reply_snapshot?: Json | null
+          reply_to_id?: string | null
           sender_id?: string | null
           thread_id?: string
         }
@@ -390,6 +444,13 @@ export type Database = {
             columns: ["quoted_message_id"]
             isOneToOne: false
             referencedRelation: "messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dm_messages_reply_to_id_fkey"
+            columns: ["reply_to_id"]
+            isOneToOne: false
+            referencedRelation: "dm_messages"
             referencedColumns: ["id"]
           },
           {
@@ -2482,6 +2543,9 @@ export type Database = {
       change_primary_category: { Args: { p_category: string }; Returns: Json }
       delete_dm: { Args: { p_message: string }; Returns: Json }
       delete_message: { Args: { p_message: string }; Returns: Json }
+      dev_clear_my_answer_today: { Args: never; Returns: undefined }
+      dev_reset_peeks: { Args: { p_credits?: number }; Returns: undefined }
+      dev_set_my_plan: { Args: { p_plan: string }; Returns: undefined }
       disconnect_revenue: { Args: never; Returns: string }
       edit_message: {
         Args: { p_body: string; p_message: string }
@@ -2497,6 +2561,7 @@ export type Database = {
       joinable_groups: { Args: never; Returns: Json }
       leave_group: { Args: { p_group: string }; Returns: undefined }
       me: { Args: never; Returns: Json }
+      my_bookmarks: { Args: never; Returns: Json }
       my_groups: { Args: never; Returns: Json }
       my_ladder: { Args: never; Returns: Json }
       my_placement: { Args: never; Returns: Json }
@@ -2542,6 +2607,7 @@ export type Database = {
           p_body: string
           p_media?: Json
           p_quoted?: string
+          p_reply_to?: string
           p_thread: string
         }
         Returns: string
@@ -2551,6 +2617,17 @@ export type Database = {
         Args: { p_group: string; p_text: string }
         Returns: string
       }
+      tldr_ask: {
+        Args: { p_conversation?: string; p_question: string }
+        Returns: Json
+      }
+      tldr_feed: {
+        Args: { p_period?: string; p_theme?: string }
+        Returns: Json
+      }
+      tldr_search: { Args: { p_query: string }; Returns: Json }
+      tldr_themes: { Args: { p_period?: string }; Returns: Json }
+      tldr_usage: { Args: never; Returns: Json }
       toggle_bookmark: { Args: { p_message: string }; Returns: boolean }
       touch_presence: { Args: { p_timezone?: string }; Returns: undefined }
       unblock_user: { Args: { p_user: string }; Returns: undefined }

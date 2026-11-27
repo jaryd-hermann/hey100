@@ -10,6 +10,7 @@ import { Txt } from '@/components/ui/Txt';
 import { confirmDeleteAccount, logOut } from '@/features/account/accountActions';
 import { ME_KEY, useMe, type Me } from '@/features/account/useMe';
 import { useBlockedIds } from '@/features/chat/api';
+import { DevPill } from '@/features/dev/ui';
 import { useThreads } from '@/features/dms/api';
 import { useBandLabel } from '@/features/onboarding/useReference';
 import { disconnectRevenue, profileError } from '@/features/profile/api';
@@ -190,6 +191,12 @@ export default function Settings() {
           <Row icon="document-text-outline" label="Terms of Use" onPress={() => openLegal('terms')} />
           <Row icon="lock-closed-outline" label="Privacy Policy" onPress={() => openLegal('privacy')} />
         </Section>
+
+        {m.profile.is_admin ? (
+          <Section title="Admin">
+            <Row icon="construct-outline" label="Dev mode" badge={<DevPill />} value="Open" onPress={() => router.push('/dev')} />
+          </Section>
+        ) : null}
 
         <Section>
           <Row icon="log-out-outline" label="Log out" chevron={false} onPress={() => void logOut()} />

@@ -15,7 +15,7 @@ import { Txt } from '@/components/ui/Txt';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { BLOCKS_KEY, blockUser, type ReportTarget } from '@/features/chat/api';
 import { Composer } from '@/features/chat/Composer';
-import { QUICK_REACTIONS } from '@/features/chat/MessageMenu';
+import { ReactionBar } from '@/features/chat/ReactionBar';
 import {
   acceptDm,
   deleteDm,
@@ -51,6 +51,7 @@ export default function DmScreen() {
   useDmRealtime(threadId);
 
   const [quoted, setQuoted] = useState<{ id: string; text: string } | null>(quote ? { id: String(quote), text: String(quoteText ?? '') } : null);
+  const [replyTo, setReplyTo] = useState<DmMessage | null>(null);
   const [menuFor, setMenuFor] = useState<DmMessage | null>(null);
   const [options, setOptions] = useState(false);
   const [reportTarget, setReportTarget] = useState<{ type: ReportTarget; id: string } | null>(null);
@@ -66,12 +67,14 @@ export default function DmScreen() {
   const data = useMemo(() => [...(messages.data ?? [])].reverse(), [messages.data]);
   const refresh = () => queryClient.invalidateQueries({ queryKey: dmKey(threadId) });
   const other = thread?.other;
+  const nameOf = (senderId: string | null) => (senderId === userId ? 'You' : other?.name || 'Member');
 
   const send = async (body: string, files: Parameters<typeof sendDm>[3]) => {
     if (!userId) return;
     try {
-      await sendDm(threadId, userId, body, files, quoted?.id);
+      await sendDm(threadId, userId, body, files, quoted?.id, replyTo?.id);
       setQuoted(null);
+      setReplyTo(null);
       await Promise.all([refresh(), queryClient.invalidateQueries({ queryKey: THREADS_KEY })]);
     } catch (e) {
       throw new Error(dmError(e instanceof Error ? e.message : null));
@@ -149,6 +152,7 @@ export default function DmScreen() {
               message={item}
               mine={item.sender_id === userId}
               myId={userId}
+              replyName={item.reply_snapshot ? (item.reply_snapshot.sender_id === userId ? 'You' : item.reply_snapshot.sender_name || other?.name || 'Member') : null}
               onLongPress={() => {
                 if (item.deleted_at) return;
                 void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -178,7 +182,13 @@ export default function DmScreen() {
       ) : (
         <Composer
           mode="dm"
-          context={quoted ? { label: 'QUOTING AN ANSWER', text: quoted.text, onClear: () => setQuoted(null) } : null}
+          context={
+            replyTo
+              ? { label: `REPLYING TO ${nameOf(replyTo.sender_id).toUpperCase()}`, text: replyTo.body || 'Photo', onClear: () => setReplyTo(null) }
+              : quoted
+                ? { label: 'QUOTING AN ANSWER', text: quoted.text, onClear: () => setQuoted(null) }
+                : null
+          }
           onSend={(body, files) => send(body, files)}
         />
       )}
@@ -186,22 +196,26 @@ export default function DmScreen() {
       <Sheet visible={!!menuFor} onClose={() => setMenuFor(null)}>
         {menuFor ? (
           <View style={{ gap: 14 }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', backgroundColor: c.raised, borderRadius: 28, padding: 6 }}>
-              {QUICK_REACTIONS.map((emoji) => (
-                <Pressable
-                  key={emoji}
-                  onPress={() => {
-                    const m = menuFor;
-                    setMenuFor(null);
-                    void reactDm(m.id, emoji).then(refresh);
-                  }}
-                  style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}
-                >
-                  <Txt size={26}>{emoji}</Txt>
-                </Pressable>
-              ))}
-            </View>
+            <ReactionBar
+              active={(emoji) => !!userId && (menuFor.reactions[emoji] ?? []).includes(userId)}
+              onPick={(emoji) => {
+                const m = menuFor;
+                setMenuFor(null);
+                void reactDm(m.id, emoji).then(refresh);
+              }}
+            />
             <View style={{ borderRadius: 16, backgroundColor: c.raised, overflow: 'hidden' }}>
+              {!thread?.is_request ? (
+                <MenuRow
+                  icon="arrow-undo-outline"
+                  label="Reply"
+                  onPress={() => {
+                    setReplyTo(menuFor);
+                    setQuoted(null);
+                    setMenuFor(null);
+                  }}
+                />
+              ) : null}
               {menuFor.body ? (
                 <MenuRow
                   icon="copy-outline"
@@ -280,7 +294,21 @@ export default function DmScreen() {
   );
 }
 
-function Bubble({ message: m, mine, myId, onLongPress, onReact }: { message: DmMessage; mine: boolean; myId: string | null; onLongPress: () => void; onReact: (emoji: string) => void }) {
+function Bubble({
+  message: m,
+  mine,
+  myId,
+  replyName,
+  onLongPress,
+  onReact,
+}: {
+  message: DmMessage;
+  mine: boolean;
+  myId: string | null;
+  replyName: string | null;
+  onLongPress: () => void;
+  onReact: (emoji: string) => void;
+}) {
   const reactions = Object.entries(m.reactions);
   return (
     <View style={{ alignItems: mine ? 'flex-end' : 'flex-start', gap: 4 }}>
@@ -302,6 +330,16 @@ function Bubble({ message: m, mine, myId, onLongPress, onReact }: { message: DmM
           </Txt>
         ) : (
           <>
+            {m.reply_snapshot ? (
+              <View style={{ borderLeftWidth: 3, borderLeftColor: mine ? 'rgba(0,0,0,0.35)' : '#E8ECE7', backgroundColor: mine ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.06)', borderRadius: 8, paddingVertical: 6, paddingHorizontal: 8, gap: 2 }}>
+                <Txt size={12} weight={700} color={mine ? '#333' : '#E8ECE7'}>
+                  {replyName}
+                </Txt>
+                <Txt size={13} color={mine ? '#555' : '#C9CEC8'} numberOfLines={2}>
+                  {m.reply_snapshot.body || (m.reply_snapshot.has_media ? 'Photo' : 'Message')}
+                </Txt>
+              </View>
+            ) : null}
             {m.quote_snapshot ? (
               <View style={{ borderLeftWidth: 3, borderLeftColor: htg.yours, paddingLeft: 8, gap: 2 }}>
                 <Txt font="mono" size={10} weight={700} color={mine ? '#555' : '#C9CEC8'}>

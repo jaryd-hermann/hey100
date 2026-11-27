@@ -24,6 +24,8 @@ export type ComposerProps = {
   onSend: (body: string, files: Attachment[], opts: { alsoInGroup: boolean }) => Promise<void>;
   /** Left of the input in chat mode: opens Ask the group [R7]. */
   onIdea?: () => void;
+  /** Focused "YOUR ANSWER" sheet (answering a past day): yellow top edge, autofocus, close. */
+  panel?: { onClose: () => void } | null;
 };
 
 const PLACEHOLDER: Record<ComposerMode, string> = {
@@ -54,7 +56,7 @@ async function pickImages(room: number): Promise<Attachment[]> {
 }
 
 /** [G1]/[G2] answer field and the [R5]/[G6] chat composer. */
-export function Composer({ mode, context, onSend, onIdea }: ComposerProps) {
+export function Composer({ mode, context, onSend, onIdea, panel }: ComposerProps) {
   const insets = useSafeAreaInsets();
   const [text, setText] = useState('');
   const [files, setFiles] = useState<Attachment[]>([]);
@@ -95,15 +97,27 @@ export function Composer({ mode, context, onSend, onIdea }: ComposerProps) {
   return (
     <View
       style={{
-        backgroundColor: '#0E100F',
-        borderTopWidth: 1,
-        borderTopColor: 'rgba(232,236,231,0.11)',
+        backgroundColor: panel ? '#171A18' : '#0E100F',
+        borderTopWidth: panel ? 2 : 1,
+        borderTopColor: panel ? htg.yours : 'rgba(232,236,231,0.11)',
+        borderTopLeftRadius: panel ? 22 : 0,
+        borderTopRightRadius: panel ? 22 : 0,
         paddingHorizontal: 12,
-        paddingTop: 10,
+        paddingTop: panel ? 14 : 10,
         paddingBottom: Math.max(insets.bottom, 10),
         gap: 8,
       }}
     >
+      {panel ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 4 }}>
+          <Txt font="mono" size={11} weight={700} color={htg.yours} tracking={1} style={{ flex: 1 }}>
+            YOUR ANSWER
+          </Txt>
+          <Pressable onPress={panel.onClose} hitSlop={10} accessibilityLabel="Close">
+            <Ionicons name="close" size={18} color="#8E968F" />
+          </Pressable>
+        </View>
+      ) : null}
       {context ? (
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingHorizontal: 4 }}>
           <View style={{ flex: 1, borderLeftWidth: 3, borderLeftColor: htg.yours, paddingLeft: 8, gap: 2 }}>
@@ -198,6 +212,7 @@ export function Composer({ mode, context, onSend, onIdea }: ComposerProps) {
             placeholder={PLACEHOLDER[mode]}
             placeholderTextColor="#8E968F"
             multiline
+            autoFocus={!!panel}
             maxLength={4000}
             style={{ flex: 1, color: '#FFFFFF', fontSize: 15.5, paddingVertical: 9, maxHeight: answering ? 180 : 120 }}
           />
@@ -209,7 +224,7 @@ export function Composer({ mode, context, onSend, onIdea }: ComposerProps) {
               hitSlop={6}
               style={{ width: 32, height: 36, alignItems: 'center', justifyContent: 'center' }}
             >
-              <Ionicons name="mic" size={19} color={answering ? htg.yours : '#8E968F'} />
+              <Ionicons name="mic" size={19} color="#FFFFFF" />
             </Pressable>
           ) : null}
         </View>
@@ -219,24 +234,15 @@ export function Composer({ mode, context, onSend, onIdea }: ComposerProps) {
           accessibilityRole="button"
           accessibilityLabel={answering ? 'Post answer' : 'Send'}
           style={{
+            width: 38,
             height: 38,
-            minWidth: 38,
-            paddingHorizontal: answering ? 14 : 0,
             borderRadius: 19,
-            backgroundColor: ready ? (answering ? htg.yours : '#FFFFFF') : '#3C3C3B',
+            backgroundColor: ready ? '#FFFFFF' : '#3C3C3B',
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
-          {sending ? (
-            <ActivityIndicator color="#111" />
-          ) : answering ? (
-            <Txt size={14} weight={700} color={ready ? htg.yoursInk : '#8E968F'}>
-              Post
-            </Txt>
-          ) : (
-            <Ionicons name="arrow-up" size={20} color={ready ? '#111' : '#8E968F'} />
-          )}
+          {sending ? <ActivityIndicator color="#111" /> : <Ionicons name="arrow-up" size={20} color={ready ? '#111' : '#8E968F'} />}
         </Pressable>
       </View>
 

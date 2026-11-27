@@ -32,7 +32,7 @@ function closesIn(closesAt: string, now: number): string {
 
 /** [R7] Ask the group tomorrow: submit one question a day, vote on the rest. */
 export default function AskScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, prefill } = useLocalSearchParams<{ id: string; prefill?: string }>();
   const groupId = String(id);
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -42,7 +42,7 @@ export default function AskScreen() {
   const queue = useQueue(groupId);
   const q = queue.data;
 
-  const [text, setText] = useState('');
+  const [text, setText] = useState(prefill ? String(prefill).slice(0, 200) : '');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [reporting, setReporting] = useState<string | null>(null);

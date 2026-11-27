@@ -462,6 +462,50 @@ await db.exec(`set role service_role; select set_config('request.jwt.claim.role'
 check('the report-alert cron can read the overview', Number((await db.query(`select public.admin_overview() as o`)).rows[0].o.open_reports) >= 0);
 await db.exec(`reset role; select set_config('request.jwt.claim.role', '', false);`);
 
+// TLDR: one $1–5k group (t1, t2), a $5–10k group above (up), a $0–1k group below (low).
+const [t1, t2, up, low] = await Promise.all(['t1', 't2', 'up', 'low'].map(async (n) => (await one(`insert into auth.users (email, raw_user_meta_data) values ('${n}@tldr.dev', '{"full_name":"${n}"}') returning id`)).id));
+await db.exec(`
+  insert into revenue_connections (user_id, provider, status, band_id, mrr_cents, verified_at) values
+    ('${t1}', 'stripe', 'verified', 'b1_5k', 210000, now()), ('${t2}', 'stripe', 'verified', 'b1_5k', 420000, now()),
+    ('${up}', 'stripe', 'verified', 'b5_10k', 777700, now()), ('${low}', 'stripe', 'verified', 'b0_1k', 50000, now());
+  update profiles set plan = 'member' where id in ('${t1}', '${t2}', '${up}', '${low}');
+`);
+const [gt1, gtUp, gtLow] = await Promise.all(['b1_5k', 'b5_10k', 'b0_1k'].map(async (b) => (await one(`insert into groups (band_id, category, kind) values ('${b}', 'games', 'category') returning id`)).id));
+await db.exec(`insert into memberships (user_id, group_id, is_primary) values ('${t1}', '${gt1}', true), ('${t2}', '${gt1}', true), ('${up}', '${gtUp}', true), ('${low}', '${gtLow}', true)`);
+const [dt1, dtUp, dtLow] = await Promise.all([gt1, gtUp, gtLow].map(async (g) => (await one(`insert into daily_questions (group_id, question_date, text, source) values ('${g}', app.group_today('${g}'), 'How do you price annual plans?', 'bank') returning id`)).id));
+const longAnswer = 'Annual pricing at ten months of monthly. '.repeat(8);
+await db.exec(`
+  insert into messages (group_id, author_id, day_question_id, kind, body) values
+    ('${gt1}', '${t2}', '${dt1}', 'answer', 'Annual is two months free, pricing page defaults to it.'),
+    ('${gtUp}', '${up}', '${dtUp}', 'answer', '${longAnswer}'),
+    ('${gtLow}', '${low}', '${dtLow}', 'answer', 'Lower band pricing secret.');
+`);
+const feed1 = (await as(t1, `select public.tldr_feed('week') as f`))[0].f;
+check('TLDR never shows your own group\'s answers before you answer', !feed1.answers.some((a) => a.group_id === gt1));
+check('TLDR shows a group above only as a 140-char teaser', feed1.answers.some((a) => a.group_id === gtUp && !a.readable && a.body.length === 140 && a.truncated));
+check('TLDR never draws from a group below', ![...feed1.answers, ...feed1.questions].some((x) => x.group_id === gtLow));
+check('TLDR hides exact MRR unless the author opted in', feed1.answers.every((a) => a.author.exact_mrr_cents == null));
+await as(t1, `select public.post_answer('${dt1}', 'Monthly only for now.')`);
+const feed2 = (await as(t1, `select public.tldr_feed('all') as f`))[0].f;
+check('answering unlocks your group\'s answers in TLDR', feed2.answers.some((a) => a.group_id === gt1 && a.readable && a.body.startsWith('Annual is two months')));
+const asked = (await as(t1, `select public.tldr_ask('How should I price annual plans?') as a`))[0].a;
+check('Ask cites only readable answers', asked.citations.length > 0 && asked.citations.every((c) => c.group_id === gt1) && asked.asks_left === 4);
+check('Ask suggests peeking a group above with matching answers', asked.suggestions.some((s) => s.kind === 'peek' && s.group_id === gtUp));
+for (let i = 0; i < 4; i += 1) await as(t1, `select public.tldr_ask('pricing ${i}', '${asked.conversation_id}')`);
+check('Member asks stop at the monthly limit', (await errorOf(as(t1, `select public.tldr_ask('one more')`))) === 'ask_quota');
+check('nobody else can continue your Ask conversation', (await errorOf(as(t2, `select public.tldr_ask('pricing', '${asked.conversation_id}')`))) === 'not_found');
+check('tldr_items stays closed to clients', await as(t1, `select * from tldr_items`).then(() => false, () => true));
+
+const dmT = (await as(t1, `select public.open_dm('${t2}') as t`))[0].t;
+const firstDm = (await as(t1, `select public.send_dm('${dmT}', 'Loved your pricing answer') as id`))[0].id;
+await as(t1, `select public.send_dm('${dmT}', 'Following up', p_reply_to => '${firstDm}')`);
+check('a DM reply keeps a snapshot of the original', (await one(`select reply_snapshot ->> 'body' as b from dm_messages where reply_to_id = '${firstDm}'`)).b === 'Loved your pricing answer');
+
+check('dev mode is closed to members', (await errorOf(as(t1, `select public.dev_set_my_plan('ultimate')`))) === 'forbidden');
+await as(jaryd, `select public.dev_set_my_plan('ultimate')`);
+check('admins can simulate a plan', (await one(`select plan from profiles where id = '${jaryd}'`)).plan === 'ultimate');
+check('dev seed batches are closed to clients', await as(jaryd, `select * from dev_seed_batches`).then(() => false, () => true));
+
 if (failures) {
   console.error(`\n${failures} check(s) failed`);
   process.exit(1);

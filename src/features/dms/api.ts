@@ -25,6 +25,8 @@ export type DmMessage = {
   sender_id: string | null;
   body: string;
   quote_snapshot: { body: string; author_name: string | null; question: string; group_label: string } | null;
+  reply_to_id: string | null;
+  reply_snapshot: { body: string; sender_id: string | null; sender_name: string | null; has_media: boolean } | null;
   created_at: string;
   deleted_at: string | null;
   media: { path: string; url: string | null; width: number | null; height: number | null }[];
@@ -60,7 +62,7 @@ export function useDmMessages(threadId: string) {
       const db = need();
       const { data, error } = await db
         .from('dm_messages')
-        .select('id, thread_id, sender_id, body, quote_snapshot, created_at, deleted_at')
+        .select('id, thread_id, sender_id, body, quote_snapshot, reply_to_id, reply_snapshot, created_at, deleted_at')
         .eq('thread_id', threadId)
         .order('created_at')
         .limit(500);
@@ -80,6 +82,7 @@ export function useDmMessages(threadId: string) {
         return {
           ...m,
           quote_snapshot: m.quote_snapshot as DmMessage['quote_snapshot'],
+          reply_snapshot: m.reply_snapshot as DmMessage['reply_snapshot'],
           media: (media.data ?? [])
             .filter((x) => x.dm_message_id === m.id)
             .map((x) => ({ path: x.path, url: urlFor.get(x.path) ?? null, width: x.width, height: x.height })),
@@ -124,7 +127,7 @@ export async function deleteDm(id: string) {
   if (paths?.length) await need().storage.from('dm-media').remove(paths);
 }
 
-export async function sendDm(threadId: string, userId: string, body: string, files: Attachment[], quotedId?: string | null) {
+export async function sendDm(threadId: string, userId: string, body: string, files: Attachment[], quotedId?: string | null, replyToId?: string | null) {
   const db = need();
   const media: { path: string; mime: string; width: number; height: number }[] = [];
   for (const file of files) {
@@ -134,7 +137,7 @@ export async function sendDm(threadId: string, userId: string, body: string, fil
     if (error) throw error;
     media.push({ path, mime: 'image/jpeg', width: file.width, height: file.height });
   }
-  return call<string>('send_dm', { p_thread: threadId, p_body: body, p_media: media, p_quoted: quotedId ?? null });
+  return call<string>('send_dm', { p_thread: threadId, p_body: body, p_media: media, p_quoted: quotedId ?? null, p_reply_to: replyToId ?? null });
 }
 
 export async function markDmRead(threadId: string, userId: string) {
@@ -152,6 +155,8 @@ export function dmError(message?: string | null): string {
       return 'You can\u2019t message this person.';
     case 'blocked_content':
       return 'That message has words we don\u2019t allow here.';
+    case 'bad_reply':
+      return 'That message can\u2019t be replied to.';
     case 'bad_quote':
       return 'That answer can\u2019t be quoted.';
     case 'too_many_images':

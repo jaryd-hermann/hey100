@@ -32,6 +32,10 @@ enabled = true
 verify_jwt = true
 
 # Signed-in phones register their APNs/FCM token so OneSignal can find them.
+[functions.dev-tools]
+enabled = true
+verify_jwt = true
+
 [functions.register-push]
 enabled = true
 verify_jwt = true

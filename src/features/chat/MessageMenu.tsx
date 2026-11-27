@@ -8,8 +8,8 @@ import { Txt } from '@/components/ui/Txt';
 import { useTheme } from '@/theme/ThemeProvider';
 
 import type { ChatMessage } from './api';
+import { ReactionBar } from './ReactionBar';
 
-export const QUICK_REACTIONS = ['🔥', '💯', '👀', '🙏', '😂'] as const;
 const EDIT_MINUTES = 15;
 
 export type MenuAction = 'thread' | 'quote' | 'bookmark' | 'copy' | 'edit' | 'delete' | 'report' | 'block' | 'profile' | 'dm';
@@ -65,24 +65,13 @@ export function MessageMenu({
     <Sheet visible onClose={onClose}>
       <View style={{ gap: 14 }}>
         {canReact ? (
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', backgroundColor: c.raised, borderRadius: 28, padding: 6 }}>
-            {QUICK_REACTIONS.map((emoji) => {
-              const on = (message.reactions[emoji] ?? []).length > 0;
-              return (
-                <Pressable
-                  key={emoji}
-                  onPress={() => {
-                    onClose();
-                    onReact(message, emoji);
-                  }}
-                  accessibilityLabel={`React ${emoji}`}
-                  style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.surface : 'transparent' }}
-                >
-                  <Txt size={26}>{emoji}</Txt>
-                </Pressable>
-              );
-            })}
-          </View>
+          <ReactionBar
+            active={(emoji) => (message.reactions[emoji] ?? []).length > 0}
+            onPick={(emoji) => {
+              onClose();
+              onReact(message, emoji);
+            }}
+          />
         ) : null}
 
         <View style={{ borderRadius: 16, backgroundColor: c.raised, overflow: 'hidden' }}>

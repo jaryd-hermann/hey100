@@ -107,7 +107,7 @@ export function useDmRealtime(threadId: string) {
       }, 200);
     };
     const channel = db
-      .channel(`dm:${threadId}`)
+      .channel(`dm:${threadId}:${Math.random().toString(36).slice(2, 8)}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'dm_messages', filter: `thread_id=eq.${threadId}` }, refresh)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'dm_reactions' }, refresh)
       .subscribe();

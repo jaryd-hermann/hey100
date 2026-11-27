@@ -107,7 +107,7 @@ function LadderItem({ row }: { row: LadderRow }) {
             </View>
           ) : null}
         </View>
-        <Txt size={12.5} color={MUTED} numberOfLines={1}>
+        <Txt size={12.5} color={MUTED} lh={1.35}>
           {row.state === 'empty' ? 'No founders here yet' : row.question ?? 'Today\u2019s question is on its way'}
         </Txt>
       </View>

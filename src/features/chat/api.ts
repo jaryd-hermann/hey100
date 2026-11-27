@@ -258,7 +258,8 @@ export function useGroupRealtime(groupId: string, enabled: boolean) {
       timer.current = setTimeout(() => void queryClient.invalidateQueries({ queryKey: groupKey(groupId) }), 250);
     };
     const channel = db
-      .channel(`group:${groupId}`)
+      // supabase-js reuses a channel with the same name, so the thread screen on top of the group screen needs its own.
+      .channel(`group:${groupId}:${Math.random().toString(36).slice(2, 8)}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'messages', filter: `group_id=eq.${groupId}` }, refresh)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'reactions' }, refresh)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'daily_questions', filter: `group_id=eq.${groupId}` }, refresh)

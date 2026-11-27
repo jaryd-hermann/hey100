@@ -3,12 +3,13 @@ import * as Haptics from 'expo-haptics';
 import type { ImageSource } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import React from 'react';
+import React, { useEffect } from 'react';
 import { KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Glyph } from '@/components/brand/Glyph';
 import { Txt } from '@/components/ui/Txt';
+import { captureEvent } from '@/lib/analytics';
 import { ThemeOverride } from '@/theme/ThemeProvider';
 import { radii, shift } from '@/theme/tokens';
 
@@ -57,9 +58,11 @@ export function StepScreen({
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const index = STEPS.indexOf(step);
+  useEffect(() => captureEvent('onboarding_step_viewed', { step, index }), [step, index]);
   // After a relaunch the stack starts mid-onboarding; walking back keeps How it
   // works (and its Delete account link) reachable from every step.
-  const fallback = onBack ?? (index > 0 ? () => router.replace(STEP_ROUTE[STEPS[index - 1]]) : undefined);
+  const fallback =
+    onBack ?? (index > 0 ? () => router.replace(STEP_ROUTE[STEPS[index - 1]]) : undefined);
   const canBack = back && (router.canGoBack() || !!fallback);
   const bg = STEP_COLOR[step];
   const { ink, light, c } = paletteFor(bg);
@@ -100,7 +103,12 @@ export function StepScreen({
 
         <ScrollView
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 24, gap: 20 }}
+          contentContainerStyle={{
+            paddingHorizontal: 20,
+            paddingTop: 8,
+            paddingBottom: 24,
+            gap: 20,
+          }}
         >
           <View style={{ gap: 10 }}>
             {typeof title === 'string' ? (
@@ -119,7 +127,18 @@ export function StepScreen({
           {children}
         </ScrollView>
 
-        {footer ? <View style={{ paddingHorizontal: 20, paddingTop: 10, paddingBottom: insets.bottom + 12, gap: 10 }}>{footer}</View> : null}
+        {footer ? (
+          <View
+            style={{
+              paddingHorizontal: 20,
+              paddingTop: 10,
+              paddingBottom: insets.bottom + 12,
+              gap: 10,
+            }}
+          >
+            {footer}
+          </View>
+        ) : null}
       </KeyboardAvoidingView>
     </ThemeOverride>
   );
@@ -209,7 +228,11 @@ export function StickerCard({
   );
   if (!onPress) return body;
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}
+    >
       {body}
     </Pressable>
   );

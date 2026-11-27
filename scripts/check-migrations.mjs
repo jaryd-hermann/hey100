@@ -738,6 +738,17 @@ check('open_jaryd_dm returns the existing Jaryd thread', (await as(ben, `select 
 check('paying members can still write to a lapsed founder', !(await errorOf(as(cara, `select public.send_dm('${dm}', 'Hope you are back soon')`))));
 await db.exec(`update profiles set plan = 'member' where id = '${ben}'`);
 
+// Deleting an account removes copies of their words held in other people's rows.
+await db.exec(`insert into bookmarks (user_id, message_id, snapshot) values ('${ben}', '${caraAnswer}', '{"body":"copy"}');
+  insert into tldr_items (kind, period, message_id, text, excerpt, period_start, period_end) values ('top_answer', 'week', '${caraAnswer}', 'copy', 'copy', current_date - 6, current_date)`);
+check('before deletion, Ben\'s DM quotes Cara\'s answer', (await one(`select count(*)::int as n from dm_messages where quoted_message_id = '${caraAnswer}' and quote_snapshot is not null`)).n > 0);
+await asService(`select public.admin_scrub_user_content('${cara}')`);
+check('deletion wipes her answers', (await one(`select body from messages where id = '${caraAnswer}'`)).body === '');
+check('deletion drops quotes, bookmarks and TLDR copies of her answers', (await one(`select
+  (select count(*) from dm_messages where quoted_message_id = '${caraAnswer}' and quote_snapshot is not null)
+  + (select count(*) from bookmarks where message_id = '${caraAnswer}')
+  + (select count(*) from tldr_items where message_id = '${caraAnswer}') as n`)).n == 0);
+
 if (failures) {
   console.error(`\n${failures} check(s) failed`);
   process.exit(1);

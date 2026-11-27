@@ -1,6 +1,7 @@
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef } from 'react';
 
+import { captureEvent } from '@/lib/analytics';
 import { getSupabase, type Db } from '@/lib/supabase';
 
 export type GroupState = {
@@ -560,13 +561,23 @@ export async function postMessage(
   });
 }
 
-export const startPeek = (groupId: string) =>
-  call<{ source: 'ultimate' | 'weekly' | 'credit' | 'already'; peeks_left: number }>('start_peek', {
-    p_group: groupId,
-  });
+export const startPeek = async (groupId: string) => {
+  const result = await call<{
+    source: 'ultimate' | 'weekly' | 'credit' | 'already';
+    peeks_left: number;
+  }>('start_peek', { p_group: groupId });
+  if (result.source !== 'already') captureEvent('peek_started', { source: result.source });
+  return result;
+};
 
-export const setEavesdrop = (groupId: string, on: boolean) =>
-  call<{ eavesdropping: boolean }>('set_eavesdrop', { p_group: groupId, p_on: on });
+export const setEavesdrop = async (groupId: string, on: boolean) => {
+  const result = await call<{ eavesdropping: boolean }>('set_eavesdrop', {
+    p_group: groupId,
+    p_on: on,
+  });
+  captureEvent(on ? 'eavesdrop_started' : 'eavesdrop_stopped');
+  return result;
+};
 
 export function peekError(message?: string | null): string {
   switch (message) {

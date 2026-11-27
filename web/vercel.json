@@ -9,7 +9,11 @@
     { "path": "/api/cron/group-splits", "schedule": "0 9 * * *" },
     { "path": "/api/cron/revenue-recheck", "schedule": "0 6 * * *" }
   ],
-  "rewrites": [{ "source": "/w/:code", "destination": "/landing.html" }],
+  "rewrites": [
+    { "source": "/w/:code", "destination": "/landing.html" },
+    { "source": "/terms", "destination": "/terms.html" },
+    { "source": "/privacy", "destination": "/privacy.html" }
+  ],
   "headers": [
     {
       "source": "/.well-known/apple-app-site-association",

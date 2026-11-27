@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { fetch as streamingFetch } from 'expo/fetch';
 
 import { formatMrr } from '@/features/revenue/api';
+import { captureEvent } from '@/lib/analytics';
 import { config } from '@/lib/config';
 import { getSupabase } from '@/lib/supabase';
 
@@ -181,6 +182,7 @@ export async function askTldrStream(
   conversationId: string | null,
   onText: (text: string) => void,
 ): Promise<AskResult> {
+  captureEvent('tldr_asked', { follow_up: conversationId != null });
   const token = (await getSupabase()?.auth.getSession())?.data.session?.access_token;
   if (!config.webUrl || !token) return askTldr(question, conversationId);
 

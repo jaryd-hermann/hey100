@@ -2,6 +2,7 @@ import * as SecureStore from 'expo-secure-store';
 
 import type { Me } from '@/features/account/useMe';
 import { signOut } from '@/features/auth/signIn';
+import { captureEvent } from '@/lib/analytics';
 import { getSupabase } from '@/lib/supabase';
 
 const KEY = 'htg.pendingInvite';
@@ -42,7 +43,10 @@ export async function redeemPendingInvite(): Promise<void> {
   const { error } = (await getSupabase()?.rpc('redeem_invite', { p_code: code })) ?? {
     error: null,
   };
-  if (!error) await SecureStore.deleteItemAsync(KEY).catch(() => {});
+  if (!error) {
+    captureEvent('invite_redeemed');
+    await SecureStore.deleteItemAsync(KEY).catch(() => {});
+  }
 }
 
 export function hasAccess(me: Pick<Me, 'profile'>): boolean {

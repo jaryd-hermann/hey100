@@ -2,13 +2,14 @@ import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Txt } from '@/components/ui/Txt';
 import { useMe, useRefreshMe, type Me } from '@/features/account/useMe';
 import { usePlacement } from '@/features/onboarding/usePlacement';
+import { captureEvent } from '@/lib/analytics';
 import { openLegal } from '@/lib/legal';
 import {
   getPlanPrices,
@@ -108,6 +109,13 @@ export default function Paywall() {
   useEffect(() => {
     void getPlanPrices().then(setPrices);
   }, []);
+
+  const viewed = useRef(false);
+  useEffect(() => {
+    if (viewed.current || !me.data) return;
+    viewed.current = true;
+    captureEvent('paywall_viewed', { upgrade, lapsed });
+  }, [me.data, upgrade, lapsed]);
 
   const unlock = async (target?: PaidPlan) => {
     if (await waitForPlan(upgrade ? target : undefined)) {

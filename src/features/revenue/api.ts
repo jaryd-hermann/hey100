@@ -1,5 +1,6 @@
 import { FunctionsHttpError } from '@supabase/supabase-js';
 
+import { captureEvent } from '@/lib/analytics';
 import { getSupabase } from '@/lib/supabase';
 
 export type Provider = 'stripe' | 'revenuecat' | 'github';
@@ -46,8 +47,29 @@ async function call<T>(body: Record<string, unknown>): Promise<T> {
   return data as T;
 }
 
+/** Funnel: verification result per provider (no amounts). */
+function tracked(provider: string, promise: Promise<VerifyResult>): Promise<VerifyResult> {
+  return promise.then(
+    (result) => {
+      captureEvent('revenue_verified', {
+        provider,
+        band: result.band_id ?? null,
+        status: result.status,
+      });
+      return result;
+    },
+    (error: unknown) => {
+      captureEvent('revenue_verify_failed', {
+        provider,
+        error: error instanceof RevenueError ? error.code : 'unknown',
+      });
+      throw error;
+    },
+  );
+}
+
 export const verifyStripe = (key: string) =>
-  call<VerifyResult>({ action: 'stripe', key: key.trim() });
+  tracked('stripe', call<VerifyResult>({ action: 'stripe', key: key.trim() }));
 
 export const revenueCatProjects = async (key: string) =>
   (
@@ -58,7 +80,10 @@ export const revenueCatProjects = async (key: string) =>
   ).projects;
 
 export const verifyRevenueCat = (key: string, projectId: string) =>
-  call<VerifyResult>({ action: 'revenuecat', key: key.trim(), project_id: projectId });
+  tracked(
+    'revenuecat',
+    call<VerifyResult>({ action: 'revenuecat', key: key.trim(), project_id: projectId }),
+  );
 
 export const startGitHub = () =>
   call<{ url: string; redirect: string }>({ action: 'github_start' });

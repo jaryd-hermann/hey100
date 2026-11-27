@@ -10,6 +10,7 @@ import { useRefreshMe } from '@/features/account/useMe';
 import { StepScreen, StickerCard } from '@/features/onboarding/StepScreen';
 import { githubReason, RevenueError, startGitHub } from '@/features/revenue/api';
 import { ProviderLogo, type RevenueProvider } from '@/features/revenue/ProviderLogo';
+import { captureEvent } from '@/lib/analytics';
 
 const INK = '#111111';
 
@@ -50,13 +51,24 @@ export default function Revenue() {
       if (result.type !== 'success') return;
       const params = new URL(result.url).searchParams;
       if (params.get('status') !== 'ok') {
+        captureEvent('revenue_verify_failed', {
+          provider: 'github',
+          error: params.get('reason') ?? 'unknown',
+        });
         setError(githubReason(params.get('reason'), params.get('commits')));
         return;
       }
+      captureEvent('revenue_verified', {
+        provider: 'github',
+        band: 'pre_revenue',
+        status: 'verified',
+      });
       await refresh();
       router.push({ pathname: '/onboarding/verified', params: { reconnect } });
     } catch (caught) {
-      setError(caught instanceof RevenueError ? caught.message : 'GitHub verification failed. Try again.');
+      setError(
+        caught instanceof RevenueError ? caught.message : 'GitHub verification failed. Try again.',
+      );
     } finally {
       setGithubPending(false);
     }
@@ -65,19 +77,30 @@ export default function Revenue() {
   const explainer = sheet ? EXPLAINERS[sheet] : null;
 
   return (
-    <StepScreen step="revenue" title="Verify your revenue" subtitle="Read-only. We use it to put you in the right group.">
+    <StepScreen
+      step="revenue"
+      title="Verify your revenue"
+      subtitle="Read-only. We use it to put you in the right group."
+    >
       <View style={{ gap: 12 }}>
         <ProviderRow
           provider="stripe"
           title="Stripe"
           subtitle="Web and SaaS"
-          onPress={() => router.push({ pathname: '/onboarding/key', params: { provider: 'stripe', reconnect } })}
+          onPress={() =>
+            router.push({ pathname: '/onboarding/key', params: { provider: 'stripe', reconnect } })
+          }
         />
         <ProviderRow
           provider="revenuecat"
           title="RevenueCat"
           subtitle="iOS and Android apps"
-          onPress={() => router.push({ pathname: '/onboarding/key', params: { provider: 'revenuecat', reconnect } })}
+          onPress={() =>
+            router.push({
+              pathname: '/onboarding/key',
+              params: { provider: 'revenuecat', reconnect },
+            })
+          }
         />
       </View>
 
@@ -139,7 +162,10 @@ function ProviderRow({
   disabled?: boolean;
 }) {
   return (
-    <StickerCard onPress={disabled ? undefined : onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+    <StickerCard
+      onPress={disabled ? undefined : onPress}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}
+    >
       <ProviderLogo provider={provider} />
       <View style={{ flex: 1, gap: 3 }}>
         <Txt size={17} weight={700} color={INK}>

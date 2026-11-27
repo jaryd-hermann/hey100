@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Share } from 'react-native';
 
+import { captureEvent } from '@/lib/analytics';
 import { inviteLink } from '@/lib/links';
 import { getSupabase } from '@/lib/supabase';
 
@@ -44,4 +45,8 @@ export function inviteMessage(code: string | null): string {
     : 'Join me on htg.chat, where verified founders answer one question a day.';
 }
 
-export const shareInvite = (code: string | null) => Share.share({ message: inviteMessage(code) });
+export const shareInvite = async (code: string | null) => {
+  const result = await Share.share({ message: inviteMessage(code) });
+  if (result.action === Share.sharedAction) captureEvent('invite_shared');
+  return result;
+};

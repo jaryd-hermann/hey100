@@ -2,12 +2,13 @@ import { Ionicons } from '@expo/vector-icons';
 import * as ImageManipulator from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Glyph, glyphs } from '@/components/brand/Glyph';
 import { Txt } from '@/components/ui/Txt';
+import { captureEvent } from '@/lib/analytics';
 import { blockedPhrase } from '@/lib/contentFilter';
 import { htg } from '@/theme/tokens';
 
@@ -73,6 +74,10 @@ export function Composer({ mode, context, onSend, onIdea, panel, footer }: Compo
   const [failed, setFailed] = useState(false);
   const answering = mode === 'answer';
   const dictation = useDictation(text, setText);
+  const usedVoice = useRef(false);
+  useEffect(() => {
+    if (dictation.listening) usedVoice.current = true;
+  }, [dictation.listening]);
   const ready = (text.trim().length > 0 || files.length > 0) && !sending && !dictation.listening;
 
   const attach = async () => {
@@ -93,6 +98,12 @@ export function Composer({ mode, context, onSend, onIdea, panel, footer }: Compo
     setFailed(false);
     try {
       await onSend(text.trim(), files, { alsoInGroup });
+      captureEvent(answering ? 'answer_posted' : 'message_sent', {
+        mode,
+        voice: usedVoice.current,
+        media: files.length,
+      });
+      usedVoice.current = false;
       setText('');
       setFiles([]);
       setAlsoInGroup(true);

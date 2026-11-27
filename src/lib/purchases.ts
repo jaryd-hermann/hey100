@@ -1,5 +1,6 @@
 import { Linking, Platform } from 'react-native';
 
+import { captureEvent } from './analytics';
 import { config } from './config';
 import { hasNativeModule } from './nativeModule';
 import { getSupabase } from './supabase';
@@ -114,7 +115,9 @@ async function packages(): Promise<Partial<Record<PaidPlan, StorePackage>>> {
 export async function getPlanPrices(): Promise<Partial<Record<PaidPlan, string>>> {
   try {
     const found = await packages();
-    return Object.fromEntries(Object.entries(found).map(([plan, pkg]) => [plan, pkg.product.priceString]));
+    return Object.fromEntries(
+      Object.entries(found).map(([plan, pkg]) => [plan, pkg.product.priceString]),
+    );
   } catch {
     return {};
   }
@@ -124,16 +127,22 @@ const UNAVAILABLE = 'Billing needs a device build with the App Store.';
 
 export async function purchasePlan(
   plan: PaidPlan,
-): Promise<{ status: 'purchased'; plan: PaidPlan | null } | { status: 'cancelled' } | { status: 'unavailable'; message: string }> {
+): Promise<
+  | { status: 'purchased'; plan: PaidPlan | null }
+  | { status: 'cancelled' }
+  | { status: 'unavailable'; message: string }
+> {
   const purchases = sdk();
   if (!purchases) return { status: 'unavailable', message: UNAVAILABLE };
   try {
     const pkg = (await packages())[plan];
     if (!pkg) return { status: 'unavailable', message: 'This plan is not in the store yet.' };
     const { customerInfo } = await purchases.purchasePackage(pkg);
+    captureEvent('plan_purchased', { plan });
     return { status: 'purchased', plan: planFrom(customerInfo) };
   } catch (error) {
     const next = error as PurchaseError;
+    captureEvent(next.userCancelled ? 'purchase_cancelled' : 'purchase_failed', { plan });
     if (next.userCancelled) return { status: 'cancelled' };
     return { status: 'unavailable', message: next.message || 'Purchase did not finish.' };
   }
@@ -151,7 +160,8 @@ export async function restorePurchases(): Promise<{ plan: PaidPlan | null } | { 
 
 /** Asks the server to re-read RevenueCat so access doesn't wait for the webhook. */
 export async function syncPlan(): Promise<string | null> {
-  const { data, error } = (await getSupabase()?.functions.invoke('sync-plan', { method: 'POST' })) ?? {};
+  const { data, error } =
+    (await getSupabase()?.functions.invoke('sync-plan', { method: 'POST' })) ?? {};
   if (error) return null;
   return (data as { plan?: string } | null)?.plan ?? null;
 }

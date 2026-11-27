@@ -131,6 +131,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         'htg.chat uses the microphone to turn your voice into a written answer. Audio stays on your phone.',
       NSSpeechRecognitionUsageDescription:
         'htg.chat transcribes your voice into a written answer you can edit before posting. Audio is never stored.',
+      // OneSignal's SDK links location APIs even with disableLocation; the app never requests it.
+      NSLocationWhenInUseUsageDescription:
+        'htg.chat does not use your location. This is required by a notifications library and you will never be asked.',
     },
   },
 

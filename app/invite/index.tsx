@@ -1,4 +1,3 @@
-import * as Clipboard from 'expo-clipboard';
 import React from 'react';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -6,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar } from '@/components/ui/Avatar';
 import { useToast } from '@/components/ui/Toast';
 import { Txt } from '@/components/ui/Txt';
-import { shareInvite, useMyInvites } from '@/features/invites/api';
+import { copyInvite, shareInvite, useMyInvites } from '@/features/invites/api';
 import { BackHeader } from '@/features/profile/Rows';
 import { htg } from '@/theme/tokens';
 
@@ -68,7 +67,7 @@ export default function Invite() {
                 <Pressable
                   onPress={() => {
                     if (!d.code) return;
-                    void Clipboard.setStringAsync(d.code);
+                    void copyInvite(d.code, 'code');
                     toast('Code copied');
                   }}
                   style={({ pressed }) => ({
@@ -94,13 +93,6 @@ export default function Invite() {
               <Stat label="PEEKS EARNED" value={`+${d.credits_earned}`} />
               <Stat label="PEEKS LEFT" value={String(d.credits_left)} />
             </View>
-
-            {d.demo ? (
-              <Txt size={12.5} color={MUTED} lh={1.4}>
-                During launch everyone shares this code. Credits for founders who join with it start
-                once personal codes open.
-              </Txt>
-            ) : null}
 
             <View style={{ gap: 8 }}>
               <Txt font="mono" size={11} weight={600} tracking={1} color={MUTED}>

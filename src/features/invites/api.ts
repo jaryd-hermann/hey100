@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import * as Clipboard from 'expo-clipboard';
 import { Share } from 'react-native';
 
 import { captureEvent } from '@/lib/analytics';
@@ -17,9 +18,8 @@ export type InvitePerson = {
 };
 
 export type MyInvites = {
+  /** Your personal code (D40). */
   code: string | null;
-  /** D31: the shared launch code is the only valid one for now. */
-  demo: boolean;
   credits_per_join: number;
   credits_earned: number;
   credits_left: number;
@@ -41,12 +41,17 @@ export function useMyInvites() {
 
 export function inviteMessage(code: string | null): string {
   return code
-    ? `Join me on htg.chat, where verified founders answer one question a day. My invite code: ${code} ${inviteLink(code)}`
+    ? `Join me on htg.chat, where verified founders answer one question a day. It's invite-only, so here's mine: ${code} ${inviteLink(code)}`
     : 'Join me on htg.chat, where verified founders answer one question a day.';
 }
 
 export const shareInvite = async (code: string | null) => {
   const result = await Share.share({ message: inviteMessage(code) });
-  if (result.action === Share.sharedAction) captureEvent('invite_shared');
+  if (result.action === Share.sharedAction) captureEvent('invite_shared', { method: 'share' });
   return result;
+};
+
+export const copyInvite = async (code: string, what: 'link' | 'code') => {
+  await Clipboard.setStringAsync(what === 'link' ? inviteLink(code) : code);
+  captureEvent('invite_shared', { method: what === 'link' ? 'copy_link' : 'copy_code' });
 };

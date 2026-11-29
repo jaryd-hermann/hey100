@@ -543,13 +543,13 @@ check('group search finds messages on days you can read', upSearch.messages.leng
 const t1Ladder = (await as(t1, `select public.my_ladder() as l`))[0].l;
 check('ladder rows carry member faces and the shared peek state', [...t1Ladder.own, ...t1Ladder.others].filter((r) => r.group_id).every((r) => r.faces.length > 0 && ['needs_plan', 'beyond_plan'].includes(r.state)));
 
-// Invite gate: only DEMOHTG is valid for now; new accounts need it before placement.
+// Invite gate: new accounts need DEMOHTG or a member's personal code (D40) before placement.
 await db.exec(`drop trigger test_grant_access on public.profiles; drop function public.test_grant_access();`);
 const newbie = (await one(`insert into auth.users (email) values ('newbie@test.dev') returning id`)).id;
 const demo = (await as(newbie, `select public.invite_code_status(' demohtg ') as s`))[0].s;
 check('DEMOHTG is valid and names the official account', demo.valid && demo.inviter.id === jaryd && demo.credits === 3);
 const tomCode = (await one(`select code from invite_codes where user_id = '${tom}'`)).code;
-check('other codes are invalid while the demo code is set', (await as(newbie, `select public.invite_code_status('${tomCode}') as s`))[0].s.valid === false);
+check('personal codes are valid alongside the demo code', (await as(newbie, `select public.invite_code_status('${tomCode}') as s`))[0].s.inviter?.id === tom);
 check('a new account cannot be placed without a code', (await errorOf(as(newbie, `select public.place_me()`))) === 'invite_required');
 check('existing accounts kept access', (await one(`select count(*) as n from profiles where access_granted_at is null`)).n == 1);
 check('a bad code grants nothing', (await as(newbie, `select public.redeem_invite('NOPE') as r`))[0].r.reason === 'unknown_code');
@@ -748,6 +748,22 @@ check('deletion drops quotes, bookmarks and TLDR copies of her answers', (await 
   (select count(*) from dm_messages where quoted_message_id = '${caraAnswer}' and quote_snapshot is not null)
   + (select count(*) from bookmarks where message_id = '${caraAnswer}')
   + (select count(*) from tldr_items where message_id = '${caraAnswer}') as n`)).n == 0);
+
+// D40: every founder has their own unambiguous code, it works however it's typed, and it credits them.
+const codes = (await db.query(`select p.id, c.code from profiles p left join invite_codes c on c.user_id = p.id`)).rows;
+check('every profile has exactly one invite code', codes.every((r) => r.code) && new Set(codes.map((r) => r.code)).size === codes.length);
+check('codes skip I, O, 0 and 1', codes.every((r) => /^HTG-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{2}$/.test(r.code)));
+check('a code with ambiguous characters is rejected', !!(await errorOf(db.query(`update invite_codes set code = 'HTG-OOII-01' where user_id = '${tom}'`))));
+const loose = tomCode.toLowerCase().replace(/-/g, ' ');
+check('codes match without case, dashes or the HTG prefix', (await as(newbie, `select public.invite_code_status('${loose}') as s`))[0].s.inviter?.id === tom
+  && (await as(newbie, `select public.invite_code_status('${tomCode.slice(4).replace('-', '')}') as s`))[0].s.inviter?.id === tom);
+check('my_invites returns your own code, not the demo code', (await as(tom, `select public.my_invites() as i`))[0].i.code === tomCode);
+const noAccess = (await one(`insert into auth.users (email) values ('noaccess@test.dev') returning id`)).id;
+const noAccessCode = (await one(`select code from invite_codes where user_id = '${noAccess}'`)).code;
+check('a code-less sign-up cannot invite', (await as(newbie, `select public.invite_code_status('${noAccessCode}') as s`))[0].s.valid === false);
+const viaTom = (await one(`insert into auth.users (email) values ('viatom@test.dev') returning id`)).id;
+check('redeeming a personal code credits its owner', (await as(viaTom, `select public.redeem_invite('${loose}') as r`))[0].r.status === 'ok'
+  && (await one(`select inviter_id, code from invite_redemptions where invitee_id = '${viaTom}'`)).inviter_id === tom);
 
 if (failures) {
   console.error(`\n${failures} check(s) failed`);

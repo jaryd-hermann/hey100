@@ -11,6 +11,7 @@ import { Txt } from '@/components/ui/Txt';
 import { useMe } from '@/features/account/useMe';
 import { useMyGroups, type GroupRow } from '@/features/chat/useMyGroups';
 import { useThreads, type ThreadRow } from '@/features/dms/api';
+import { InviteSheet } from '@/features/invites/InviteSheet';
 import { LadderSection } from '@/features/peek/LadderSection';
 import { useEavesdrops, type EavesdropRow } from '@/features/peek/useEavesdrops';
 import { useLadder } from '@/features/peek/useLadder';
@@ -497,27 +498,53 @@ function RevenueBanner() {
   );
 }
 
-/** [ME] entry: your avatar in the Chats header. Settings, Log out and Delete account live behind it. */
+/**
+ * Chats header: + opens your invite code ([C5]), and your avatar is the [ME] entry
+ * (Settings, Log out and Delete account live behind it).
+ */
 function MeButton() {
   const router = useRouter();
   const me = useMe();
   const p = me.data?.profile;
+  const [inviting, setInviting] = useState(false);
   return (
-    <Pressable
-      onPress={() => router.push('/me')}
-      hitSlop={8}
-      accessibilityRole="button"
-      accessibilityLabel="Your profile and settings"
-    >
-      <Avatar
-        name={p?.name ?? ''}
-        path={p?.avatar_path ?? null}
-        seed={p?.id}
-        size={36}
-        ring="rgba(255,255,255,0.85)"
-        ringWidth={1.5}
-      />
-    </Pressable>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      <Pressable
+        onPress={() => setInviting(true)}
+        hitSlop={8}
+        accessibilityRole="button"
+        accessibilityLabel="Invite a founder"
+        style={({ pressed }) => ({
+          width: 36,
+          height: 36,
+          borderRadius: 18,
+          borderWidth: 1.5,
+          borderColor: 'rgba(255,255,255,0.85)',
+          backgroundColor: '#232825',
+          alignItems: 'center',
+          justifyContent: 'center',
+          opacity: pressed ? 0.7 : 1,
+        })}
+      >
+        <Ionicons name="add" size={22} color="#FFFFFF" />
+      </Pressable>
+      <Pressable
+        onPress={() => router.push('/me')}
+        hitSlop={8}
+        accessibilityRole="button"
+        accessibilityLabel="Your profile and settings"
+      >
+        <Avatar
+          name={p?.name ?? ''}
+          path={p?.avatar_path ?? null}
+          seed={p?.id}
+          size={36}
+          ring="rgba(255,255,255,0.85)"
+          ringWidth={1.5}
+        />
+      </Pressable>
+      <InviteSheet visible={inviting} onClose={() => setInviting(false)} />
+    </View>
   );
 }
 

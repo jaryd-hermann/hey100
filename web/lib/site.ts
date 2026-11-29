@@ -1,4 +1,4 @@
-export const SITE = 'https://hey100.com';
+export const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://hey100.com';
 export const BUNDLE_ID = 'com.hey100.app';
 
 export const APP_STORE_URL = process.env.NEXT_PUBLIC_APP_STORE_URL ?? '';

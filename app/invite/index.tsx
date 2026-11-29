@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar } from '@/components/ui/Avatar';
 import { useToast } from '@/components/ui/Toast';
 import { Txt } from '@/components/ui/Txt';
-import { copyInvite, shareInvite, useMyInvites } from '@/features/invites/api';
+import { blockerText, copyInvite, shareInvite, useMyInvites } from '@/features/invites/api';
 import { BackHeader } from '@/features/profile/Rows';
 import { htg } from '@/theme/tokens';
 
@@ -30,9 +30,9 @@ export default function Invite() {
             Bring a founder in.
           </Txt>
           <Txt size={14.5} color={MUTED} lh={1.45}>
-            They&rsquo;re placed by their own revenue. Every founder who joins gets you{' '}
-            {d?.credits_per_join ?? 3} free peeks, for any group above you. No cap, and they never
-            expire.
+            htg.chat is founder-invite only. They&rsquo;re placed by their own revenue, and you both
+            get {d?.credits_per_join ?? 3} free peeks into groups above you once they join. No cap,
+            and they never expire.
           </Txt>
         </View>
 
@@ -40,53 +40,73 @@ export default function Invite() {
           <ActivityIndicator color={MUTED} style={{ marginVertical: 30 }} />
         ) : (
           <>
-            <View style={{ backgroundColor: htg.yours, borderRadius: 22, padding: 18, gap: 14 }}>
-              <Txt font="mono" size={11} weight={700} tracking={1.2} color="#111">
-                YOUR INVITE CODE
-              </Txt>
-              <Txt font="mono" size={30} weight={700} tracking={1} color="#111" selectable>
-                {d.code ?? '—'}
-              </Txt>
-              <View style={{ flexDirection: 'row', gap: 8 }}>
-                <Pressable
-                  onPress={() => void shareInvite(d.code)}
-                  style={({ pressed }) => ({
-                    flex: 1,
-                    height: 46,
-                    borderRadius: 23,
-                    backgroundColor: '#111',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    opacity: pressed ? 0.8 : 1,
-                  })}
-                >
-                  <Txt size={15} weight={700} color="#FFFFFF">
-                    Share link
-                  </Txt>
-                </Pressable>
-                <Pressable
-                  onPress={() => {
-                    if (!d.code) return;
-                    void copyInvite(d.code, 'code');
-                    toast('Code copied');
-                  }}
-                  style={({ pressed }) => ({
-                    width: 96,
-                    height: 46,
-                    borderRadius: 23,
-                    borderWidth: 1.5,
-                    borderColor: '#111',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    opacity: pressed ? 0.7 : 1,
-                  })}
-                >
-                  <Txt size={15} weight={700} color="#111">
-                    Copy
-                  </Txt>
-                </Pressable>
+            {d.blocker ? (
+              <View
+                style={{
+                  borderRadius: 22,
+                  borderWidth: 1.5,
+                  borderStyle: 'dashed',
+                  borderColor: 'rgba(232,236,231,0.11)',
+                  padding: 18,
+                  gap: 10,
+                }}
+              >
+                <Txt font="mono" size={11} weight={700} tracking={1.2} color={MUTED}>
+                  YOUR INVITE CODE IS LOCKED
+                </Txt>
+                <Txt size={15} weight={600} lh={1.4}>
+                  {blockerText(d.blocker)}
+                </Txt>
               </View>
-            </View>
+            ) : (
+              <View style={{ backgroundColor: htg.yours, borderRadius: 22, padding: 18, gap: 14 }}>
+                <Txt font="mono" size={11} weight={700} tracking={1.2} color="#111">
+                  YOUR INVITE CODE
+                </Txt>
+                <Txt font="mono" size={30} weight={700} tracking={1} color="#111" selectable>
+                  {d.code ?? '—'}
+                </Txt>
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  <Pressable
+                    onPress={() => void shareInvite(d.code)}
+                    style={({ pressed }) => ({
+                      flex: 1,
+                      height: 46,
+                      borderRadius: 23,
+                      backgroundColor: '#111',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      opacity: pressed ? 0.8 : 1,
+                    })}
+                  >
+                    <Txt size={15} weight={700} color="#FFFFFF">
+                      Share link
+                    </Txt>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => {
+                      if (!d.code) return;
+                      void copyInvite(d.code, 'code');
+                      toast('Code copied');
+                    }}
+                    style={({ pressed }) => ({
+                      width: 96,
+                      height: 46,
+                      borderRadius: 23,
+                      borderWidth: 1.5,
+                      borderColor: '#111',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      opacity: pressed ? 0.7 : 1,
+                    })}
+                  >
+                    <Txt size={15} weight={700} color="#111">
+                      Copy
+                    </Txt>
+                  </Pressable>
+                </View>
+              </View>
+            )}
 
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <Stat label="JOINED" value={String(joined.length)} />

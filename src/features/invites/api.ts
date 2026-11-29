@@ -18,13 +18,23 @@ export type InvitePerson = {
 };
 
 export type MyInvites = {
-  /** Your personal code (D40). */
+  /** Your personal code (D40); null until you can invite. */
   code: string | null;
+  /** D41: only placed, paying members can invite. */
+  blocker: InviteBlocker | null;
   credits_per_join: number;
   credits_earned: number;
   credits_left: number;
   people: InvitePerson[];
 };
+
+export type InviteBlocker = 'not_placed' | 'no_plan';
+
+export function blockerText(blocker: InviteBlocker): string {
+  return blocker === 'not_placed'
+    ? 'You can invite founders once you\u2019re placed in your group and subscribed.'
+    : 'You can invite founders once you\u2019re subscribed. Your code unlocks with any plan.';
+}
 
 export const INVITES_KEY = ['invites'] as const;
 

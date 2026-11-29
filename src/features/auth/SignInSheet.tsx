@@ -392,7 +392,7 @@ function InviterCard({
   return (
     <View style={{ gap: 12, paddingTop: 6, paddingBottom: 4 }}>
       <Txt font="mono" size={21} weight={500} color={INK} tracking={-0.8} lh={1.25}>
-        You and {firstName(inviter.name)} will get {credits} free peeks
+        You and {firstName(inviter.name)} will each get {credits} free peeks when you join
       </Txt>
       <View
         style={{

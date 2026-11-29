@@ -6,7 +6,7 @@ import { ActivityIndicator, Pressable, View } from 'react-native';
 import { Btn } from '@/components/ui/Btn';
 import { Sheet } from '@/components/ui/Sheet';
 import { Txt } from '@/components/ui/Txt';
-import { copyInvite, shareInvite, useMyInvites } from '@/features/invites/api';
+import { blockerText, copyInvite, shareInvite, useMyInvites } from '@/features/invites/api';
 import { inviteLink } from '@/lib/links';
 import { htg } from '@/theme/tokens';
 
@@ -48,13 +48,49 @@ export function InviteSheet({ visible, onClose }: { visible: boolean; onClose: (
             Bring a founder in.
           </Txt>
           <Txt size={14.5} color={MUTED} lh={1.45}>
-            htg.chat has no open sign-up. New founders can only join with an invite from an
-            existing member, then they&rsquo;re placed by their own verified revenue.
+            htg.chat has no open sign-up. New founders can only join with an invite from an existing
+            member, then they&rsquo;re placed by their own verified revenue.
           </Txt>
         </View>
 
         {!d ? (
           <ActivityIndicator color={MUTED} style={{ marginVertical: 40 }} />
+        ) : d.blocker ? (
+          <>
+            <View
+              style={{
+                borderRadius: 22,
+                borderWidth: 1.5,
+                borderColor: 'rgba(232,236,231,0.11)',
+                borderStyle: 'dashed',
+                paddingVertical: 22,
+                paddingHorizontal: 18,
+                alignItems: 'center',
+                gap: 10,
+              }}
+            >
+              <Ionicons name="lock-closed" size={22} color={MUTED} />
+              <Txt font="mono" size={10.5} weight={700} tracking={1.2} color={MUTED}>
+                YOUR INVITE CODE IS LOCKED
+              </Txt>
+              <Txt size={14.5} weight={600} lh={1.4} center>
+                {blockerText(d.blocker)}
+              </Txt>
+            </View>
+            <Reward perJoin={perJoin} />
+            {d.blocker === 'no_plan' ? (
+              <Btn
+                label="See plans"
+                variant="accent"
+                size="lg"
+                full
+                onPress={() => {
+                  onClose();
+                  router.push('/paywall');
+                }}
+              />
+            ) : null}
+          </>
         ) : (
           <>
             <Pressable
@@ -97,28 +133,7 @@ export function InviteSheet({ visible, onClose }: { visible: boolean; onClose: (
               </View>
             </Pressable>
 
-            <View
-              style={{
-                flexDirection: 'row',
-                gap: 12,
-                borderRadius: 18,
-                backgroundColor: '#232825',
-                padding: 14,
-              }}
-            >
-              <Txt font="mono" size={20} weight={700} color={htg.verified}>
-                +{perJoin}
-              </Txt>
-              <View style={{ flex: 1, gap: 4 }}>
-                <Txt size={14.5} weight={600} lh={1.35}>
-                  {perJoin} peeks for you per founder who joins with your code
-                </Txt>
-                <Txt size={12.5} color={MUTED} lh={1.4}>
-                  Use them on any group above you. They land once that founder is placed and
-                  subscribed. No cap, and they never expire.
-                </Txt>
-              </View>
-            </View>
+            <Reward perJoin={perJoin} />
 
             <Txt font="mono" size={11} weight={600} tracking={0.8} color={MUTED}>
               {`${joined} JOINED \u00B7 ${d.credits_left} ${d.credits_left === 1 ? 'PEEK' : 'PEEKS'} LEFT`}
@@ -196,5 +211,32 @@ export function InviteSheet({ visible, onClose }: { visible: boolean; onClose: (
         )}
       </View>
     </Sheet>
+  );
+}
+
+function Reward({ perJoin }: { perJoin: number }) {
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        gap: 12,
+        borderRadius: 18,
+        backgroundColor: '#232825',
+        padding: 14,
+      }}
+    >
+      <Txt font="mono" size={20} weight={700} color={htg.verified}>
+        +{perJoin}
+      </Txt>
+      <View style={{ flex: 1, gap: 4 }}>
+        <Txt size={14.5} weight={600} lh={1.35}>
+          You both get +{perJoin} peeks when a founder joins with your code
+        </Txt>
+        <Txt size={12.5} color={MUTED} lh={1.4}>
+          Use them on groups above you. They land once that founder is placed and subscribed. No
+          cap, and they never expire.
+        </Txt>
+      </View>
+    </View>
   );
 }

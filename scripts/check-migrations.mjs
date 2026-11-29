@@ -765,6 +765,21 @@ const viaTom = (await one(`insert into auth.users (email) values ('viatom@test.d
 check('redeeming a personal code credits its owner', (await as(viaTom, `select public.redeem_invite('${loose}') as r`))[0].r.status === 'ok'
   && (await one(`select inviter_id, code from invite_redemptions where invitee_id = '${viaTom}'`)).inviter_id === tom);
 
+// D41: only placed, paying members can invite with their own code; both sides get the peeks.
+check('a joined invitee gets 3 peeks too', Number((await one(`select app.peek_credits('${newbie}') as n`)).n) === 3);
+const status = async (code) => (await as(viaTom, `select public.invite_code_status('${code}') as s`))[0].s.valid;
+await db.exec(`update profiles set plan = 'none' where id = '${tom}'`);
+check('a lapsed member\'s code does not redeem', (await status(tomCode)) === false
+  && (await as(tom, `select public.my_invites() as i`))[0].i.blocker === 'no_plan'
+  && (await as(tom, `select public.my_invites() as i`))[0].i.code === null);
+await db.exec(`update profiles set plan = 'member' where id = '${tom}'`);
+await db.exec(`update profiles set plan = 'pro', access_granted_at = now() where id = '${noAccess}'`);
+check('a paying founder who isn\'t placed cannot invite yet', (await status(noAccessCode)) === false
+  && (await as(noAccess, `select public.my_invites() as i`))[0].i.blocker === 'not_placed');
+check('a placed, paying member can invite', (await status(tomCode)) === true
+  && (await as(tom, `select public.my_invites() as i`))[0].i.blocker === null);
+check('DEMOHTG still works', (await status('DEMOHTG')) === true);
+
 if (failures) {
   console.error(`\n${failures} check(s) failed`);
   process.exit(1);

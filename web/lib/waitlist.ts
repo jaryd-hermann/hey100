@@ -30,7 +30,7 @@ export async function countAll(client: Sql) {
 
 const ENDPOINT = 'https://api.resend.com/emails';
 const TIMEOUT_MS = 5000;
-const SANDBOX_FROM = 'Hey100 <onboarding@resend.dev>';
+const SANDBOX_FROM = 'htg.chat <onboarding@resend.dev>';
 
 export async function notifySignup({
   id,
@@ -73,7 +73,7 @@ export async function notifySignup({
         from: process.env.NOTIFY_FROM || SANDBOX_FROM,
         to: [to],
         reply_to: email,
-        subject: `Hey100 signup #${position}: ${email}`,
+        subject: `htg.chat invite request #${position}: ${email}`,
         text: lines.join('\n'),
       }),
       signal: AbortSignal.timeout(TIMEOUT_MS),

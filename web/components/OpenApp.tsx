@@ -1,12 +1,12 @@
 import { APP_STORE_URL, appLink } from '@/lib/site';
 
 export function storeUrl() {
-  return APP_STORE_URL || 'https://apps.apple.com/search?term=hey100';
+  return APP_STORE_URL;
 }
 
 export function OpenApp({
   path,
-  label = 'Get Hey100 on the App Store',
+  label = 'Get htg.chat on the App Store',
 }: {
   path: string;
   label?: string;

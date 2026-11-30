@@ -4,16 +4,13 @@ import { SITE } from '@/lib/site';
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),
-  title: { default: 'hey100', template: '%s · hey100' },
+  title: { default: 'htg.chat', template: '%s · htg.chat' },
   description:
-    'Hey100 is like a dating app for your product. Match with other devs who are also building things. Try each other\'s apps, chat, share feedback.',
-  openGraph: { siteName: 'hey100', type: 'website' },
+    'Verified founders, grouped by revenue, answering one question a day. See what founders earning more than you are talking about.',
+  openGraph: { siteName: 'htg.chat', type: 'website' },
   icons: {
-    icon: [
-      { url: '/favicon.ico', sizes: 'any' },
-      { url: '/landing/hey-04.png', type: 'image/png' },
-    ],
-    apple: '/assets/icon-180.png',
+    icon: [{ url: '/icons/htg-192.png', type: 'image/png' }],
+    apple: '/icons/htg-180.png',
   },
 };
 

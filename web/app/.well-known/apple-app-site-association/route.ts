@@ -11,13 +11,7 @@ export async function GET() {
         {
           appIDs: [appID],
           components: [
-            { '/': '/.well-known/*', exclude: true },
-            { '/': '/badge/*', exclude: true },
-            { '/': '/', exclude: true },
             { '/': '/i/*', comment: 'invites' },
-            { '/': '/g/*', comment: 'groups' },
-            { '/': '/l/*', comment: 'listings via app path' },
-            { '/': '/*', comment: 'public listings' },
           ],
         },
       ],

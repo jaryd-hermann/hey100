@@ -1,7 +1,8 @@
-export const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://hey100.com';
+export const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://htg.chat';
 export const BUNDLE_ID = 'com.hey100.app';
 
-export const APP_STORE_URL = process.env.NEXT_PUBLIC_APP_STORE_URL ?? '';
+export const APP_STORE_URL =
+  process.env.NEXT_PUBLIC_APP_STORE_URL || 'https://apps.apple.com/app/id6825970281';
 export const APPLE_TEAM_ID = process.env.APPLE_TEAM_ID ?? '38NFF5BY78';
 
 export const RESERVED = new Set([

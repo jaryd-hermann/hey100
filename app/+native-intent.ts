@@ -1,4 +1,4 @@
-const HOSTS = new Set(['hey100.com', 'www.hey100.com']);
+const HOSTS = new Set(['htg.chat', 'www.htg.chat', 'hey100.com', 'www.hey100.com']);
 
 const RESERVED = new Set([
   'i',
@@ -17,7 +17,7 @@ const RESERVED = new Set([
 ]);
 
 /**
- * Universal links land as https://hey100.com/... . Rewrite them onto the
+ * Universal links land as https://htg.chat/... (or legacy hey100.com). Rewrite them onto the
  * screens the app already has, so a share from Messages opens the listing,
  * invite, or group instead of a 404.
  */
@@ -44,6 +44,6 @@ export function redirectSystemPath({ path }: { path: string; initial: boolean })
 function parse(path: string): URL | null {
   if (path.startsWith('hey100://')) return null;
   if (path.includes('://')) return new URL(path);
-  if (path.startsWith('/')) return new URL(path, 'https://hey100.com');
+  if (path.startsWith('/')) return new URL(path, 'https://htg.chat');
   return null;
 }

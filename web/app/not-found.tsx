@@ -4,12 +4,12 @@ export default function NotFound() {
   return (
     <div className="page">
       <a className="brand" href="/">
-        <mark>hey100</mark>
-        <span>talk to 100 people who want your app</span>
+        <mark>htg.chat</mark>
+        <span>how they grow</span>
       </a>
       <h1>Nothing here.</h1>
-      <p className="lede">This invite, listing, or group is gone — or the link is wrong.</p>
-      <OpenApp path="(tabs)/discover" label="Open hey100" />
+      <p className="lede">This invite or shared answer is gone, or the link is wrong.</p>
+      <OpenApp path="(tabs)/chats" />
     </div>
   );
 }

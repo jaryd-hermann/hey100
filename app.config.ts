@@ -3,7 +3,9 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
 import { version } from './package.json';
 
 const BUNDLE_ID = 'com.hey100.app';
-const DOMAIN = 'hey100.com';
+const DOMAIN = 'htg.chat';
+// Redirects to htg.chat but still serves the app-link file, so links from older builds open the app.
+const LEGACY_DOMAIN = 'hey100.com';
 const EAS_PROJECT_ID = '3eb6e463-d0f8-4949-93c1-f7b93dbb10b7';
 const BUILD_PROFILE = process.env.EAS_BUILD_PROFILE;
 const IS_DEV_CLIENT = BUILD_PROFILE === 'development' || BUILD_PROFILE === 'device';
@@ -42,7 +44,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     bundleIdentifier: BUNDLE_ID,
     appleTeamId: process.env.APPLE_TEAM_ID || '38NFF5BY78',
     usesAppleSignIn: true,
-    associatedDomains: [`applinks:${DOMAIN}`],
+    associatedDomains: [`applinks:${DOMAIN}`, `applinks:${LEGACY_DOMAIN}`],
     privacyManifests: {
       NSPrivacyAccessedAPITypes: [
         {
@@ -148,7 +150,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       {
         action: 'VIEW',
         autoVerify: true,
-        data: [{ scheme: 'https', host: DOMAIN }],
+        data: [
+          { scheme: 'https', host: DOMAIN },
+          { scheme: 'https', host: LEGACY_DOMAIN },
+        ],
         category: ['BROWSABLE', 'DEFAULT'],
       },
     ],

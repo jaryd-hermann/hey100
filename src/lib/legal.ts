@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 
-export const TERMS_URL = 'https://hey100.com/terms';
-export const PRIVACY_URL = 'https://hey100.com/privacy';
+export const TERMS_URL = 'https://htg.chat/terms';
+export const PRIVACY_URL = 'https://htg.chat/privacy';
 
 export type LegalPage = 'terms' | 'privacy';
 

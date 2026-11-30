@@ -11,6 +11,7 @@ const INK = '#111111';
 const MUTED = '#5B625C';
 const JARYD = require('../../../assets/images/jaryd.jpg');
 const JARYD_PHONE = '+19143836826';
+const JARYD_EMAIL = 'hermannjaryd@gmail.com';
 const ASK_JARYD = 'Hey Jaryd, could I get an invite code for htg.chat?';
 const ASK_SOCIAL =
   'Anyone on htg.chat with a spare invite code? I\u2019d love to join the founders answering one question a day. https://htg.chat';
@@ -92,6 +93,16 @@ export function NoCodeSheet({
                 )
               }
             />
+            <PillButton
+              label="Email Jaryd"
+              icon={<Ionicons name="mail-outline" size={18} color={INK} />}
+              onPress={() =>
+                void open(
+                  `mailto:${JARYD_EMAIL}?subject=${encodeURIComponent('htg.chat invite code')}&body=${encodeURIComponent(ASK_JARYD)}`,
+                  `Email ${JARYD_EMAIL} instead.`,
+                )
+              }
+            />
           </View>
         ) : (
           <PillButton
@@ -102,7 +113,7 @@ export function NoCodeSheet({
           />
         )}
         <PillButton
-          label="Share to social"
+          label="Ask for one on social"
           icon={<Ionicons name="share-outline" size={18} color={INK} />}
           onPress={() => void Share.share({ message: ASK_SOCIAL })}
         />

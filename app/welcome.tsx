@@ -245,6 +245,10 @@ export default function Welcome() {
         notice={notice}
         initialCode={params.code}
         onClose={() => setSigningIn(false)}
+        onNoCode={() => {
+          setSigningIn(false);
+          setTimeout(() => setNoCode(true), 350);
+        }}
         onSignedIn={async ({ userId, fullName }) => {
           // Apple shares the name only on the first authorization.
           if (fullName) {

@@ -53,6 +53,7 @@ export function SignInSheet({
   onSignedIn,
   notice,
   initialCode,
+  onNoCode,
 }: {
   visible: boolean;
   onClose: () => void;
@@ -61,6 +62,7 @@ export function SignInSheet({
   notice?: string | null;
   /** From an invite link. */
   initialCode?: string;
+  onNoCode?: () => void;
 }) {
   const [step, setStep] = useState<Step>('code');
   const [code, setCode] = useState(initialCode ?? '');
@@ -204,6 +206,19 @@ export function SignInSheet({
               >
                 I&rsquo;m already a member
               </Txt>
+              {onNoCode ? (
+                <Txt
+                  size={14}
+                  weight={600}
+                  color={LIGHT.muted}
+                  center
+                  accessibilityRole="button"
+                  onPress={onNoCode}
+                  style={{ padding: 8, paddingTop: 0 }}
+                >
+                  I don&rsquo;t have a code
+                </Txt>
+              ) : null}
             </View>
           ) : step === 'checking' ? (
             <View style={{ alignItems: 'center', gap: 14, paddingVertical: 48 }}>
@@ -347,29 +362,31 @@ export function SignInSheet({
             </>
           )}
 
-          <Txt size={11.5} color={LIGHT.muted} center lh={1.45} style={{ paddingTop: 4 }}>
-            By continuing you agree to the{' '}
-            <Txt
-              size={11.5}
-              color={LIGHT.muted}
-              accessibilityRole="link"
-              onPress={() => openLegal('terms')}
-              style={{ textDecorationLine: 'underline' }}
-            >
-              Terms
-            </Txt>{' '}
-            and{' '}
-            <Txt
-              size={11.5}
-              color={LIGHT.muted}
-              accessibilityRole="link"
-              onPress={() => openLegal('privacy')}
-              style={{ textDecorationLine: 'underline' }}
-            >
-              Privacy Policy
+          {step === 'code' ? null : (
+            <Txt size={11.5} color={LIGHT.muted} center lh={1.45} style={{ paddingTop: 4 }}>
+              By continuing you agree to the{' '}
+              <Txt
+                size={11.5}
+                color={LIGHT.muted}
+                accessibilityRole="link"
+                onPress={() => openLegal('terms')}
+                style={{ textDecorationLine: 'underline' }}
+              >
+                Terms
+              </Txt>{' '}
+              and{' '}
+              <Txt
+                size={11.5}
+                color={LIGHT.muted}
+                accessibilityRole="link"
+                onPress={() => openLegal('privacy')}
+                style={{ textDecorationLine: 'underline' }}
+              >
+                Privacy Policy
+              </Txt>
+              .
             </Txt>
-            .
-          </Txt>
+          )}
         </View>
       </ThemeOverride>
     </Sheet>

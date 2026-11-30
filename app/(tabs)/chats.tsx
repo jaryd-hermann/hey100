@@ -3,7 +3,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, View } from 'react-native';
 
-import { glyphs } from '@/components/brand/Glyph';
+import { Glyph, glyphs } from '@/components/brand/Glyph';
 import { Screen } from '@/components/layout/Screen';
 import { Avatar } from '@/components/ui/Avatar';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -517,16 +517,12 @@ function MeButton() {
         style={({ pressed }) => ({
           width: 36,
           height: 36,
-          borderRadius: 18,
-          borderWidth: 1.5,
-          borderColor: 'rgba(255,255,255,0.85)',
-          backgroundColor: '#232825',
           alignItems: 'center',
           justifyContent: 'center',
           opacity: pressed ? 0.7 : 1,
         })}
       >
-        <Ionicons name="add" size={22} color="#FFFFFF" />
+        <Glyph source={glyphs.userPlusSolid} size={26} color="#FFFFFF" />
       </Pressable>
       <Pressable
         onPress={() => router.push('/me')}

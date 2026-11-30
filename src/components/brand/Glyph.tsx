@@ -38,4 +38,5 @@ export const glyphs = {
   search: require('../../../assets/images/glyphs/search.png'),
   send: require('../../../assets/images/glyphs/arrow-circle-right.png'),
   sendSolid: require('../../../assets/images/glyphs/arrow-circle-right-solid.png'),
+  userPlusSolid: require('../../../assets/images/glyphs/user-plus-solid.png'),
 } as const;

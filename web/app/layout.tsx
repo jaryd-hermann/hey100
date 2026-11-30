@@ -9,7 +9,10 @@ export const metadata: Metadata = {
     'Verified founders, grouped by revenue, answering one question a day. See what founders earning more than you are talking about.',
   openGraph: { siteName: 'htg.chat', type: 'website' },
   icons: {
-    icon: [{ url: '/icons/htg-192.png', type: 'image/png' }],
+    icon: [
+      { url: '/icons/htg-32.png', type: 'image/png', sizes: '32x32' },
+      { url: '/icons/htg-192.png', type: 'image/png', sizes: '192x192' },
+    ],
     apple: '/icons/htg-180.png',
   },
 };

@@ -43,12 +43,30 @@ function cleanProduct(v: unknown) {
 const BANDS = ['Pre-revenue', '$0–1k', '$1–5k', '$5–10k', '$10–25k', '$25–50k', '$50k+'];
 const PHONES = ['ios', 'android'];
 
-function cleanSocial(v: unknown) {
+const SOCIAL_BASE: Record<string, string> = {
+  linkedin: 'https://www.linkedin.com/in/',
+  instagram: 'https://www.instagram.com/',
+  x: 'https://x.com/',
+};
+
+/** A pasted link is kept as is (platform read from its host); a bare handle becomes the platform's profile URL. */
+function cleanSocial(v: unknown, platformRaw: unknown) {
   const s = String(v || '')
     .trim()
-    .replace(/[\u0000-\u001f\u007f]/g, '')
+    .replace(/[\u0000-\u001f\u007f\s]/g, '')
     .slice(0, 200);
-  return s || null;
+  let platform = SOCIAL_BASE[String(platformRaw)] ? String(platformRaw) : 'linkedin';
+  if (!s) return { url: null, platform: null };
+  if (/^https?:\/\//i.test(s) || /^(www\.)?[a-z0-9-]+(\.[a-z0-9-]+)+\//i.test(s)) {
+    const url = /^https?:/i.test(s) ? s : `https://${s}`;
+    const host = (url.match(/^https?:\/\/(?:www\.)?([^/]+)/i)?.[1] || '').toLowerCase();
+    if (host.endsWith('linkedin.com')) platform = 'linkedin';
+    else if (host.endsWith('instagram.com')) platform = 'instagram';
+    else if (host === 'x.com' || host === 'twitter.com') platform = 'x';
+    return { url, platform };
+  }
+  const handle = s.replace(/^@+/, '').replace(/[^A-Za-z0-9._-]/g, '');
+  return handle ? { url: SOCIAL_BASE[platform] + handle, platform } : { url: null, platform: null };
 }
 
 type Sql = ReturnType<typeof db>;
@@ -161,17 +179,18 @@ export async function POST(req: Request) {
       return json(400, { error: 'Invalid submission.' });
     }
     const isSocial = step === 'social';
-    const social = isSocial ? cleanSocial(body.social) : null;
+    const social = isSocial ? cleanSocial(body.social, body.socialPlatform) : { url: null, platform: null };
 
     const [saved] = await sql`
       UPDATE waitlist SET
         product_url = coalesce(${productUrl}, product_url),
         revenue_band = coalesce(${band}, revenue_band),
         phone = coalesce(${phone}, phone),
-        social = CASE WHEN ${isSocial} THEN ${social} ELSE social END,
+        social = CASE WHEN ${isSocial} THEN ${social.url} ELSE social END,
+        social_platform = CASE WHEN ${isSocial} THEN ${social.platform} ELSE social_platform END,
         source = 'htg'
       WHERE id = ${row.id}
-      RETURNING product_url, revenue_band, phone, social, referred_by
+      RETURNING product_url, revenue_band, phone, social, social_platform, referred_by
     `;
 
     if (body.complete !== true) return json(200, { ok: true, code: row.code });
@@ -195,6 +214,7 @@ export async function POST(req: Request) {
       revenueBand: String(saved.revenue_band),
       phone: String(saved.phone),
       social: saved.social ? String(saved.social) : null,
+      socialPlatform: saved.social_platform ? String(saved.social_platform) : null,
       appliedAt: new Date(appliedAt as string | Date).getTime(),
       reapplied: Boolean(row.applied_at),
     });

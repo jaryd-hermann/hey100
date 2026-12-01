@@ -43,6 +43,7 @@ export async function notifySignup({
   revenueBand,
   phone,
   social,
+  socialPlatform,
   appliedAt,
   reapplied,
 }: {
@@ -56,6 +57,7 @@ export async function notifySignup({
   revenueBand: string;
   phone: string;
   social: string | null;
+  socialPlatform: string | null;
   appliedAt: number;
   reapplied: boolean;
 }) {
@@ -68,7 +70,7 @@ export async function notifySignup({
     `Product: ${productUrl}`,
     `Revenue: ${revenueBand}`,
     `Phone: ${phone === 'ios' ? 'iOS' : 'Android'}`,
-    `Social: ${social || '(none)'}`,
+    `Social: ${social ? `${social} (${{ linkedin: 'LinkedIn', instagram: 'Instagram', x: 'X' }[socialPlatform ?? ''] ?? 'link'})` : '(none)'}`,
     `Position: #${position} of ${count}`,
     `Referral code: ${code}`,
     referredBy ? `Referred by: ${referredBy}` : null,

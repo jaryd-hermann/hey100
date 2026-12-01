@@ -214,12 +214,11 @@ async function clean() {
 /* App Review account (plan §11.4)                                  */
 /* ---------------------------------------------------------------- */
 
-async function ensureReviewer() {
-  const password = env.REVIEW_PASSWORD || passwordFor(REVIEW_EMAIL);
-  let user = await findUser(REVIEW_EMAIL).catch(() => null);
+async function ensureReviewer({ email = REVIEW_EMAIL, password = env.REVIEW_PASSWORD || passwordFor(email), name = 'Alex Rivera', avatar = 33, product = ['Studiobook', 'Class booking for small yoga studios'] } = {}) {
+  let user = await findUser(email).catch(() => null);
   if (!user) {
     user = must(
-      await admin.auth.admin.createUser({ email: REVIEW_EMAIL, password, email_confirm: true, user_metadata: { full_name: 'Alex Rivera', review_fixture: true } }),
+      await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { full_name: name, review_fixture: true } }),
       'create reviewer',
     ).user;
   } else {
@@ -230,9 +229,9 @@ async function ensureReviewer() {
     await admin
       .from('profiles')
       .update({
-        name: 'Alex Rivera',
-        bio: 'Solo founder. Building a booking tool for yoga studios.',
-        avatar_path: (await uploadAvatar(user.id, 33)) ?? undefined,
+        name,
+        bio: `Solo founder. Building ${product[0]}.`,
+        avatar_path: (await uploadAvatar(user.id, avatar)) ?? undefined,
         plan: reviewPlan,
         terms_accepted_at: now,
         ai_consent_at: now,
@@ -244,7 +243,7 @@ async function ensureReviewer() {
   must(
     await admin
       .from('products')
-      .upsert({ user_id: user.id, name: 'Studiobook', one_liner: 'Class booking for small yoga studios', url: 'https://studiobook.example', category: 'saas' }, { onConflict: 'user_id' }),
+      .upsert({ user_id: user.id, name: product[0], one_liner: product[1], url: `https://${product[0].toLowerCase()}.example`, category: 'saas' }, { onConflict: 'user_id' }),
     'reviewer product',
   );
   // No p_secret: nothing to re-check monthly, and the fixture can't drift.
@@ -252,10 +251,10 @@ async function ensureReviewer() {
   must(await admin.from('revenue_secrets').delete().eq('user_id', user.id), 'reviewer key');
 
   const client = createClient(URL_BASE, ANON, { auth: { persistSession: false } });
-  must(await client.auth.signInWithPassword({ email: REVIEW_EMAIL, password }), 'reviewer sign in');
+  must(await client.auth.signInWithPassword({ email, password }), 'reviewer sign in');
   await rpc(client, 'place_me', {}, 'reviewer place');
   must(await admin.from('profiles').update({ onboarding_step: 'placed' }).eq('id', user.id), 'reviewer onboarding');
-  return { email: REVIEW_EMAIL, password: env.REVIEW_PASSWORD ? '(REVIEW_PASSWORD)' : password };
+  return { email, password: password === passwordFor(email) ? password : '(from .env.local)' };
 }
 
 /* ---------------------------------------------------------------- */
@@ -265,6 +264,16 @@ async function ensureReviewer() {
 async function seed() {
   await clean();
   const reviewer = review ? await ensureReviewer() : null;
+  // A second account App Review can delete without losing the main one.
+  const deleter = review
+    ? await ensureReviewer({
+        email: env.REVIEW_DELETE_EMAIL || 'review-delete@htg.chat',
+        password: env.REVIEW_DELETE_PASSWORD,
+        name: 'Sam Okafor',
+        avatar: 12,
+        product: ['Shiftly', 'Rota planning for small cafes'],
+      })
+    : null;
 
   const me = await findUser(meEmail);
   const meProfile = must(await admin.from('profiles').select('timezone').eq('id', me.id).single(), 'your profile');
@@ -431,6 +440,7 @@ async function seed() {
   console.log('Your group: 5 answers today (answer to unlock), threads, reactions, a question queue, 3 locked past days.');
   console.log('DMs: Tom (private, accepted) and Sara (request). Run `npm run seed:activity` for fresh replies.');
   if (reviewer) console.log(`\nApp Review sign-in: ${reviewer.email} / ${reviewer.password} (plan: ${reviewPlan})`);
+  if (deleter) console.log(`App Review deletion account: ${deleter.email} / ${deleter.password}`);
 }
 
 /* ---------------------------------------------------------------- */

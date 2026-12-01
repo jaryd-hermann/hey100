@@ -36,7 +36,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   orientation: 'portrait',
   userInterfaceStyle: 'dark',
   newArchEnabled: false,
-  icon: './assets/images/app-icons/htg-white.png',
+  icon: './assets/images/app-icons/htg-black.png',
   assetBundlePatterns: ['assets/**/*'],
 
   ios: {
@@ -143,8 +143,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     package: BUNDLE_ID,
     edgeToEdgeEnabled: true,
     adaptiveIcon: {
-      foregroundImage: './assets/images/app-icons/htg-white.png',
-      backgroundColor: '#FFFFFF',
+      foregroundImage: './assets/images/app-icons/htg-black.png',
+      backgroundColor: '#000000',
     },
     intentFilters: [
       {
@@ -229,9 +229,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     [
       'expo-alternate-app-icons',
       [
+        { name: 'White', ios: './assets/images/app-icons/htg-white.png', android: { foregroundImage: './assets/images/app-icons/htg-white.png', backgroundColor: '#FFFFFF' } },
         { name: 'Grey', ios: './assets/images/app-icons/htg-grey.png', android: { foregroundImage: './assets/images/app-icons/htg-grey.png', backgroundColor: '#3C3C3B' } },
         { name: 'BlackGrid', ios: './assets/images/app-icons/htg-black-grid.png', android: { foregroundImage: './assets/images/app-icons/htg-black-grid.png', backgroundColor: '#000000' } },
-        { name: 'Black', ios: './assets/images/app-icons/htg-black.png', android: { foregroundImage: './assets/images/app-icons/htg-black.png', backgroundColor: '#000000' } },
       ],
     ],
   ],

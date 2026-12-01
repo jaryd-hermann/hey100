@@ -846,12 +846,12 @@ a{color:var(--ink);text-underline-offset:3px}a:hover{color:var(--acT)}
 <sc-if value="{{ videoOnPage }}" hint-placeholder-val="{{ false }}"><div class="pitch-stage" style="position:relative;width:min(100%,320px);aspect-ratio:9/16;max-height:72vh;margin:12px auto 0;border-radius:36px;overflow:hidden;background:#000;box-shadow:0 0 0 6px #1E211F,0 24px 50px -18px rgba(0,0,0,.55)"><video src="/pitch.mp4" poster="149fb208-8380-4592-add9-d6a28440e4ef" playsinline="" muted="" preload="auto" sc-camel-on-play="{{ pitchPlayEvt }}" sc-camel-on-pause="{{ pitchPauseEvt }}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000"></video><div class="pitch-ctrls"><button type="button" sc-camel-on-click="{{ pitchPause }}" style="height:36px;padding:0 16px;border-radius:18px;border:none;background:#fff;color:#111;font:700 13px 'Inter';cursor:pointer">{{ pitchLabel }}</button><button type="button" sc-camel-on-click="{{ pitchRestart }}" style="height:36px;padding:0 16px;border-radius:18px;border:none;background:#00FF00;color:#111;font:700 13px 'Inter';cursor:pointer">Restart</button></div></div></sc-if>
 </section>
 
-<footer style="order:5;border-top:1px solid var(--ln);padding:36px {{ padX }} 110px;display:flex;flex-direction:column;gap:4px">
+<footer style="order:5;border-top:1px solid var(--ln);padding:36px {{ padX }} 110px;display:{{ deskFlex }};flex-direction:column;gap:4px">
 <span style="font:500 20px 'JetBrains Mono',monospace;letter-spacing:-.03em">See how they grow.</span><span style="font-size:13.5px;color:var(--mu)">© 2026 htg.chat · htg.chat</span>
 </footer>
 </div>
 
-<div style="position:fixed;right:{{ fabPos.r }};left:{{ fabPos.l }};bottom:{{ fabPos.b }};z-index:20;display:flex;justify-content:flex-end;gap:8px;align-items:center;opacity:{{ fab.o }};transform:{{ fab.t }};pointer-events:{{ fab.pe }};transition:all .45s cubic-bezier(.2,.9,.3,1.2)">
+<div style="position:fixed;right:{{ fabPos.r }};left:{{ fabPos.l }};bottom:{{ fabPos.b }};z-index:20;display:{{ deskFlex }};justify-content:flex-end;gap:8px;align-items:center;opacity:{{ fab.o }};transform:{{ fab.t }};pointer-events:{{ fab.pe }};transition:all .45s cubic-bezier(.2,.9,.3,1.2)">
 <button sc-camel-on-click="{{ toJoin }}" style="height:{{ fabPos.h }};padding:0 {{ fabPos.p }};white-space:nowrap;border-radius:28px;border:2px solid #111;background:#00FF00;color:#111;box-shadow:0 5px 0 #111;font:700 {{ fabPos.fs }} 'Inter',sans-serif;cursor:pointer;display:flex;align-items:center;gap:7px">Apply for access</button>
 </div>
 

@@ -40,6 +40,11 @@ export async function notifySignup({
   code,
   referredBy,
   productUrl,
+  revenueBand,
+  phone,
+  social,
+  appliedAt,
+  reapplied,
 }: {
   id: number;
   email: string;
@@ -48,6 +53,11 @@ export async function notifySignup({
   code: string;
   referredBy: string | null;
   productUrl: string;
+  revenueBand: string;
+  phone: string;
+  social: string | null;
+  appliedAt: number;
+  reapplied: boolean;
 }) {
   const key = process.env.NOTIFY_RESEND_KEY || process.env.RESEND_API_KEY;
   const to = process.env.NOTIFY_TO;
@@ -56,6 +66,9 @@ export async function notifySignup({
   const lines = [
     `Email: ${email}`,
     `Product: ${productUrl}`,
+    `Revenue: ${revenueBand}`,
+    `Phone: ${phone === 'ios' ? 'iOS' : 'Android'}`,
+    `Social: ${social || '(none)'}`,
     `Position: #${position} of ${count}`,
     `Referral code: ${code}`,
     referredBy ? `Referred by: ${referredBy}` : null,
@@ -67,13 +80,13 @@ export async function notifySignup({
       headers: {
         Authorization: `Bearer ${key}`,
         'Content-Type': 'application/json',
-        'Idempotency-Key': `waitlist-signup/${id}`,
+        'Idempotency-Key': `waitlist-apply/${id}/${appliedAt}`,
       },
       body: JSON.stringify({
         from: process.env.NOTIFY_FROM || SANDBOX_FROM,
         to: [to],
         reply_to: email,
-        subject: `htg.chat invite request #${position}: ${email}`,
+        subject: `htg.chat ${reapplied ? 'updated application' : 'application'} #${position}: ${email} · ${revenueBand}`,
         text: lines.join('\n'),
       }),
       signal: AbortSignal.timeout(TIMEOUT_MS),

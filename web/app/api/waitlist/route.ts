@@ -6,7 +6,7 @@ import { countAll, db, notifySignup, positionOf, REFERRAL_BOOST_MS, welcomeSignu
 export const runtime = 'nodejs';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const RATE_LIMIT_PER_MINUTE = 10;
+const RATE_LIMIT_PER_MINUTE = 20;
 
 function json(status: number, body: unknown) {
   return NextResponse.json(body, {
@@ -40,8 +40,171 @@ function cleanProduct(v: unknown) {
   return s;
 }
 
-function flag(v: unknown, fallback = true) {
-  return typeof v === 'boolean' ? v : fallback;
+const BANDS = ['Pre-revenue', '$0–1k', '$1–5k', '$5–10k', '$10–25k', '$25–50k', '$50k+'];
+const PHONES = ['ios', 'android'];
+
+function cleanSocial(v: unknown) {
+  const s = String(v || '')
+    .trim()
+    .replace(/[\u0000-\u001f\u007f]/g, '')
+    .slice(0, 200);
+  return s || null;
+}
+
+type Sql = ReturnType<typeof db>;
+type Row = { id: number; code: string; score: number };
+
+/** The applicant's row by email, created on first sight (crediting a valid referrer). */
+async function findOrCreate(sql: Sql, email: string, refRaw: unknown) {
+  const [existing] = await sql`SELECT id, code, score FROM waitlist WHERE email = ${email}`;
+  if (existing) {
+    return { row: { id: Number(existing.id), code: String(existing.code), score: Number(existing.score) } };
+  }
+
+  let referrer: { id: number } | null = null;
+  const ref = cleanCode(refRaw);
+  if (ref) {
+    const [r] = await sql`SELECT id, email FROM waitlist WHERE code = ${ref}`;
+    if (r && r.email !== email) referrer = { id: Number(r.id) };
+  }
+
+  const joinedAt = Date.now();
+  const base = (email.split('@')[0] || '').replace(/[^a-z0-9]/g, '').slice(0, 14) || 'you';
+  let row: Row | null = null;
+  for (let attempt = 0; attempt < 6 && !row; attempt++) {
+    const code = attempt === 0 ? base : attempt < 5 ? base.slice(0, 10) + random(4) : random(10);
+    try {
+      const rows = await sql`
+        INSERT INTO waitlist (email, code, referred_by, score, source)
+        VALUES (${email}, ${code}, ${referrer ? ref : null}, ${joinedAt}, 'htg')
+        ON CONFLICT (email) DO NOTHING
+        RETURNING id, code, score
+      `;
+      if (rows.length) {
+        row = { id: Number(rows[0].id), code: String(rows[0].code), score: Number(rows[0].score) };
+      } else {
+        const [dup] = await sql`SELECT id, code, score FROM waitlist WHERE email = ${email}`;
+        if (dup) row = { id: Number(dup.id), code: String(dup.code), score: Number(dup.score) };
+        referrer = null;
+      }
+    } catch (err) {
+      if (err && typeof err === 'object' && 'code' in err && err.code === '23505') continue;
+      throw err;
+    }
+  }
+  if (row && referrer) {
+    await sql`
+      UPDATE waitlist SET referrals = referrals + 1, score = score - ${REFERRAL_BOOST_MS}
+      WHERE id = ${referrer.id}
+    `;
+  }
+  return { row };
+}
+
+/**
+ * The landing page's apply flow posts once per step: `email` creates the row and returns its
+ * code; `product`, `revenue`, `phone` and `social` must send that code back to update it, and
+ * `complete` on the last step marks the application and emails Jaryd.
+ */
+export async function POST(req: Request) {
+  try {
+    const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+    if (body.website) return json(400, { error: 'Invalid submission.' });
+
+    const email = String(body.email || '')
+      .trim()
+      .toLowerCase();
+    if (email.length > 254 || !EMAIL_RE.test(email)) {
+      return json(400, { error: 'Enter a valid email address.' });
+    }
+    const step = String(body.step || 'email');
+
+    const sql = db();
+    const ip =
+      (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || 'unknown';
+    const [{ hits }] = await sql`
+      INSERT INTO waitlist_rate (ip, hits, window_start) VALUES (${ip}, 1, now())
+      ON CONFLICT (ip) DO UPDATE SET
+        hits = CASE WHEN waitlist_rate.window_start < now() - interval '1 minute' THEN 1 ELSE waitlist_rate.hits + 1 END,
+        window_start = CASE WHEN waitlist_rate.window_start < now() - interval '1 minute' THEN now() ELSE waitlist_rate.window_start END
+      RETURNING hits
+    `;
+    if (Number(hits) > RATE_LIMIT_PER_MINUTE) {
+      return json(429, { error: 'Too many attempts. Try again in a minute.' });
+    }
+
+    if (step === 'email') {
+      const { row } = await findOrCreate(sql, email, body.ref);
+      if (!row) return json(500, { error: 'Could not save your application. Please try again.' });
+      return json(200, { ok: true, code: row.code });
+    }
+
+    const code = cleanCode(body.code);
+    const [row] = code
+      ? await sql`SELECT id, code, score, applied_at FROM waitlist WHERE email = ${email} AND code = ${code}`
+      : [];
+    if (!row) return json(400, { error: 'Start again with your email.' });
+
+    let productUrl: string | null = null;
+    let band: string | null = null;
+    let phone: string | null = null;
+    if (step === 'product') {
+      productUrl = cleanProduct(body.productUrl);
+      if (!productUrl) return json(400, { error: 'Add a link to your product or App Store page.' });
+    } else if (step === 'revenue') {
+      band = BANDS.includes(String(body.revenueBand)) ? String(body.revenueBand) : null;
+      if (!band) return json(400, { error: 'Pick your revenue band.' });
+    } else if (step === 'phone') {
+      phone = PHONES.includes(String(body.phone)) ? String(body.phone) : null;
+      if (!phone) return json(400, { error: 'Pick iOS or Android.' });
+    } else if (step !== 'social') {
+      return json(400, { error: 'Invalid submission.' });
+    }
+    const isSocial = step === 'social';
+    const social = isSocial ? cleanSocial(body.social) : null;
+
+    const [saved] = await sql`
+      UPDATE waitlist SET
+        product_url = coalesce(${productUrl}, product_url),
+        revenue_band = coalesce(${band}, revenue_band),
+        phone = coalesce(${phone}, phone),
+        social = CASE WHEN ${isSocial} THEN ${social} ELSE social END,
+        source = 'htg'
+      WHERE id = ${row.id}
+      RETURNING product_url, revenue_band, phone, social, referred_by
+    `;
+
+    if (body.complete !== true) return json(200, { ok: true, code: row.code });
+    if (!saved.product_url || !saved.revenue_band || !saved.phone) {
+      return json(400, { error: 'Finish the earlier steps first.' });
+    }
+    const [{ applied_at: appliedAt }] = await sql`
+      UPDATE waitlist SET applied_at = now() WHERE id = ${row.id} RETURNING applied_at
+    `;
+
+    const position = await positionOf(sql, Number(row.score), Number(row.id));
+    const count = await countAll(sql);
+    await notifySignup({
+      id: Number(row.id),
+      email,
+      position,
+      count,
+      code: String(row.code),
+      referredBy: saved.referred_by ? String(saved.referred_by) : null,
+      productUrl: String(saved.product_url),
+      revenueBand: String(saved.revenue_band),
+      phone: String(saved.phone),
+      social: saved.social ? String(saved.social) : null,
+      appliedAt: new Date(appliedAt as string | Date).getTime(),
+      reapplied: Boolean(row.applied_at),
+    });
+    if (!row.applied_at) await welcomeSignup(email);
+
+    return json(200, { ok: true, code: row.code, position, count });
+  } catch (err) {
+    console.error('waitlist error', err);
+    return json(500, { error: 'Something went wrong. Please try again.' });
+  }
 }
 
 export async function GET(req: Request) {
@@ -60,119 +223,3 @@ export async function GET(req: Request) {
   }
 }
 
-export async function POST(req: Request) {
-  try {
-    const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
-    if (body.website) return json(400, { error: 'Invalid submission.' });
-
-    const email = String(body.email || '')
-      .trim()
-      .toLowerCase();
-    if (email.length > 254 || !EMAIL_RE.test(email)) {
-      return json(400, { error: 'Enter a valid email address.' });
-    }
-    const productUrl = cleanProduct(body.productUrl);
-    if (!productUrl) {
-      return json(400, { error: 'Add a link to your product or App Store page.' });
-    }
-    const okVideo = flag(body.okVideo);
-    const okNewsletter = flag(body.okNewsletter);
-
-    const sql = db();
-    const ip =
-      (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || 'unknown';
-    const [{ hits }] = await sql`
-      INSERT INTO waitlist_rate (ip, hits, window_start) VALUES (${ip}, 1, now())
-      ON CONFLICT (ip) DO UPDATE SET
-        hits = CASE WHEN waitlist_rate.window_start < now() - interval '1 minute' THEN 1 ELSE waitlist_rate.hits + 1 END,
-        window_start = CASE WHEN waitlist_rate.window_start < now() - interval '1 minute' THEN now() ELSE waitlist_rate.window_start END
-      RETURNING hits
-    `;
-    if (Number(hits) > RATE_LIMIT_PER_MINUTE) {
-      return json(429, { error: 'Too many attempts. Try again in a minute.' });
-    }
-
-    const [existing] = await sql`SELECT id, code, score FROM waitlist WHERE email = ${email}`;
-    if (existing) {
-      await sql`
-        UPDATE waitlist
-        SET product_url = ${productUrl}, ok_video = ${okVideo}, ok_newsletter = ${okNewsletter}
-        WHERE id = ${existing.id}
-      `;
-      return json(200, {
-        ok: true,
-        existing: true,
-        code: existing.code,
-        position: await positionOf(sql, Number(existing.score), Number(existing.id)),
-        count: await countAll(sql),
-      });
-    }
-
-    let referrer: { id: number; email: string } | null = null;
-    const ref = cleanCode(body.ref);
-    if (ref) {
-      const [row] = await sql`SELECT id, email FROM waitlist WHERE code = ${ref}`;
-      if (row && row.email !== email) referrer = { id: Number(row.id), email: String(row.email) };
-    }
-
-    const joinedAt = Date.now();
-    const base = (email.split('@')[0] || '').replace(/[^a-z0-9]/g, '').slice(0, 14) || 'you';
-    let row: { id: number; code: string; score: number } | null = null;
-    let created = false;
-    for (let attempt = 0; attempt < 6 && !row; attempt++) {
-      const code = attempt === 0 ? base : attempt < 5 ? base.slice(0, 10) + random(4) : random(10);
-      try {
-        const rows = await sql`
-          INSERT INTO waitlist (email, code, referred_by, score, product_url, ok_video, ok_newsletter)
-          VALUES (${email}, ${code}, ${referrer ? ref : null}, ${joinedAt}, ${productUrl}, ${okVideo}, ${okNewsletter})
-          ON CONFLICT (email) DO NOTHING
-          RETURNING id, code, score
-        `;
-        if (rows.length) {
-          row = { id: Number(rows[0].id), code: String(rows[0].code), score: Number(rows[0].score) };
-          created = true;
-        } else {
-          const [dup] = await sql`SELECT id, code, score FROM waitlist WHERE email = ${email}`;
-          if (dup) {
-            row = { id: Number(dup.id), code: String(dup.code), score: Number(dup.score) };
-            await sql`
-              UPDATE waitlist
-              SET product_url = ${productUrl}, ok_video = ${okVideo}, ok_newsletter = ${okNewsletter}
-              WHERE id = ${dup.id}
-            `;
-          }
-          referrer = null;
-        }
-      } catch (err) {
-        if (err && typeof err === 'object' && 'code' in err && err.code === '23505') continue;
-        throw err;
-      }
-    }
-    if (!row) return json(500, { error: 'Could not create your spot. Please try again.' });
-
-    if (referrer) {
-      await sql`
-        UPDATE waitlist SET referrals = referrals + 1, score = score - ${REFERRAL_BOOST_MS}
-        WHERE id = ${referrer.id}
-      `;
-    }
-
-    const position = await positionOf(sql, row.score, row.id);
-    const count = await countAll(sql);
-    await notifySignup({
-      id: row.id,
-      email,
-      position,
-      count,
-      code: row.code,
-      referredBy: referrer ? ref : null,
-      productUrl,
-    });
-    if (created) await welcomeSignup(email);
-
-    return json(200, { ok: true, code: row.code, position, count });
-  } catch (err) {
-    console.error('waitlist error', err);
-    return json(500, { error: 'Something went wrong. Please try again.' });
-  }
-}

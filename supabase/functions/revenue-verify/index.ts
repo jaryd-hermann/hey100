@@ -56,7 +56,27 @@ async function record(params: {
   return data as Record<string, unknown>;
 }
 
+function sameKey(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+/** App Review can't connect real revenue. While REVIEW_STRIPE_KEY is set, that
+ *  key verifies at a fixed $7.2k with nothing stored, so the monthly re-check
+ *  skips it. Unset the secret to turn this off. */
+async function verifyReviewFixture(userId: string) {
+  const { data } = await admin().auth.admin.getUserById(userId);
+  await admin().auth.admin.updateUserById(userId, {
+    user_metadata: { ...data.user?.user_metadata, review_fixture: true },
+  });
+  return record({ userId, provider: 'stripe', mrrCents: 720000, subscriptions: 96, sales30dCents: 760000 });
+}
+
 async function verifyStripe(userId: string, rawKey: string) {
+  const reviewKey = env('REVIEW_STRIPE_KEY');
+  if (reviewKey && sameKey(rawKey.trim(), reviewKey)) return verifyReviewFixture(userId);
   const key = checkStripeKey(rawKey);
   const measured = await measureStripe(key);
   return record({ userId, provider: 'stripe', ...measured, secret: { key } });

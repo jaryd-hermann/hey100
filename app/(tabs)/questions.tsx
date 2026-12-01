@@ -40,7 +40,7 @@ export default function PastQuestionsScreen() {
   const router = useRouter();
   const categories = usePastCategories();
   const [category, setCategory] = useState<string | undefined>();
-  const [sort, setSort] = useState<PastSort>('recent');
+  const [sort, setSort] = useState<PastSort>('power');
   const [sorting, setSorting] = useState(false);
 
   useEffect(() => {

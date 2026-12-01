@@ -14,6 +14,7 @@ const NAV = [
   ['/admin', 'Home'],
   ['/admin/reports', 'Reports'],
   ['/admin/blocks', 'Blocks'],
+  ['/admin/signups', 'Sign-ups'],
   ['/admin/users', 'Users'],
   ['/admin/questions', 'Questions'],
   ['/admin/groups', 'Groups'],

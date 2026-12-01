@@ -801,7 +801,7 @@ a{color:var(--ink);text-underline-offset:3px}a:hover{color:var(--acT)}
 
 <div style="flex:1;min-width:0;padding:0 clamp(24px,5vw,80px);display:{{ colDisplay }}">
 
-<section ref="{{ r0 }}" style="min-height:{{ heroH }};display:flex;flex-direction:column;justify-content:center;gap:24px;padding:72px {{ padX }} 48px;max-width:560px;order:0">
+<section ref="{{ r0 }}" style="min-height:{{ heroH }};display:flex;flex-direction:column;justify-content:center;gap:{{ heroGap }};padding:{{ heroPad }} {{ padX }} {{ heroPb }};max-width:560px;order:0">
 <img src="/icons/htg-wordmark.png" alt="htg.chat" width="431" height="56" style="align-self:flex-start;height:clamp(26px,2.4vw,34px);width:auto;max-width:100%;display:block">
 <h1 style="margin:0;font:500 clamp(30px,3.2vw,46px)/1.1 'JetBrains Mono',monospace;letter-spacing:-.05em;text-wrap:balance">Join the group chat and <span style="color:#FFFF00">learn from other revenue-generating founders</span></h1>
 <div style="display:flex;flex-direction:column;gap:12px">
@@ -818,7 +818,7 @@ a{color:var(--ink);text-underline-offset:3px}a:hover{color:var(--acT)}
 </div>
 </sc-if>
 <sc-if value="{{ joined }}" hint-placeholder-val="{{ false }}"><div style="margin-top:8px;padding:18px 22px;border-radius:24px;background:var(--sf);border:1.5px solid var(--ln);display:flex;flex-direction:column;gap:4px"><span style="font:500 18px 'JetBrains Mono',monospace;letter-spacing:-.03em">Application received.</span><span style="font-size:14.5px;color:var(--mu)">We'll email {{ email }} when your invite is ready.</span></div></sc-if>
-<div style="font-size:13.5px;line-height:1.6;color:var(--mu);display:flex;flex-wrap:wrap;column-gap:14px"><span>No waitlists. Invites-only from founders already in the chat</span></div>
+<div style="font-size:13.5px;line-height:1.6;color:var(--mu);display:flex;flex-wrap:wrap;column-gap:14px"><span>{{ inviteLine }}</span></div>
 </section>
 
 <sc-if value="{{ false }}" hint-placeholder-val="{{ false }}"><div style="order:1;position:sticky;top:0;height:36vh;z-index:3;background:var(--bg);transition:background-color .9s ease;opacity:{{ mob.o }};pointer-events:none">
@@ -1211,7 +1211,7 @@ class Component extends DCLogic {
       })),
       hero: { o: step === 0 ? 1 : 0 },
       tryMe: { o: step === 0 ? 1 : 0, b: narrow ? '14px' : '3%' },
-      deskOnly: narrow ? 'none' : 'block', deskFlex: narrow ? 'none' : 'flex', phoneTop: narrow ? 'calc(50% + 6px)' : '50%',
+      deskOnly: narrow ? 'none' : 'block', heroGap: narrow ? '20px' : '24px', heroPad: narrow ? '44px' : '72px', heroPb: narrow ? '4px' : '48px', inviteLine: (narrow ? '' : 'No waitlists. ') + 'Invites-only from founders already in the chat', deskFlex: narrow ? 'none' : 'flex', phoneTop: narrow ? 'calc(50% + 6px)' : '50%',
       ...this.demoVals(),
       community: [
         { x: '7%', y: '9%', logo: 'landing/logo-7.webp', avatar: 'landing/face-1.jpg' },

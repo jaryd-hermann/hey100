@@ -584,6 +584,7 @@ a{color:var(--ink);text-underline-offset:3px}a:hover{color:var(--acT)}
 .demo-scroll::-webkit-scrollbar{display:none}
 @keyframes try-me{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
 .try-me{animation:try-me 1.4s ease-in-out infinite}
+.email-pill:focus-within:not([data-err="1"]){border-color:#00FF00!important;box-shadow:0 0 0 3px rgba(0,255,0,.3)}
 .hero-chip{background:var(--sf);transition:background-color .18s ease}
 .hero-chip:hover{background:#3A3F3C}
 .pitch-ctrls{position:absolute;left:0;right:0;bottom:28px;display:flex;justify-content:center;gap:8px;z-index:2;opacity:0;transition:opacity .2s}
@@ -810,8 +811,8 @@ a{color:var(--ink);text-underline-offset:3px}a:hover{color:var(--acT)}
 </div>
 <sc-if value="{{ notJoined }}" hint-placeholder-val="{{ true }}">
 <div style="margin-top:8px;display:flex;flex-direction:column;gap:10px">
-<form sc-camel-on-submit="{{ startApply }}" sc-camel-no-validate="{{ true }}" style="display:flex;gap:8px;align-items:center;padding:6px;border-radius:34px;background:var(--sf);border:1.5px solid {{ wz.bd }};transition:border-color .3s">
-<input ref="{{ inputRef }}" type="email" autocomplete="email" value="{{ email }}" sc-camel-on-change="{{ onEmail }}" placeholder="Your email" style="flex:1;min-width:0;height:52px;border:none;background:transparent;color:var(--ink);padding:0 18px;font:16px 'Inter',sans-serif">
+<form class="email-pill" data-err="{{ wz.errAttr }}" sc-camel-on-submit="{{ startApply }}" sc-camel-no-validate="{{ true }}" style="display:flex;gap:8px;align-items:center;padding:6px;border-radius:34px;background:var(--sf);border:1.5px solid {{ wz.bd }};transition:border-color .2s,box-shadow .2s">
+<input ref="{{ inputRef }}" type="email" autocomplete="email" sc-camel-auto-focus="{{ heroAutoFocus }}" value="{{ email }}" sc-camel-on-change="{{ onEmail }}" placeholder="Your email" style="flex:1;min-width:0;height:52px;border:none;background:transparent;color:var(--ink);padding:0 18px;font:16px 'Inter',sans-serif">
 <button type="submit" style="height:52px;padding:0 22px;border-radius:26px;border:2px solid #111;background:#00FF00;color:#111;font:700 15.5px 'Inter',sans-serif;cursor:pointer;white-space:nowrap;flex:none">{{ heroCta }}</button>
 </form>
 <sc-if value="{{ wz.hasErr }}" hint-placeholder-val="{{ false }}"><span style="font-size:13px;padding-left:8px;color:var(--ink)">{{ wz.err }}</span></sc-if>
@@ -924,6 +925,14 @@ class Component extends DCLogic {
     window.addEventListener('freeze', this.onVis);
     this.setupAuto();
     this.syncPitch();
+    if (this.deskFocus()) requestAnimationFrame(() => {
+      const el = this.inputRef.current, a = document.activeElement;
+      if (el && (!a || a === document.body || a === el)) el.focus({ preventScroll: true });
+    });
+  }
+  deskFocus() {
+    if (this._deskFocus === undefined) this._deskFocus = typeof window !== 'undefined' && !this.narrow() && !(window.matchMedia && window.matchMedia('(pointer:coarse)').matches);
+    return this._deskFocus && !this.state.joined;
   }
   handleScroll() {
       const sc = window.scrollY > window.innerHeight * 0.7;
@@ -1308,7 +1317,8 @@ class Component extends DCLogic {
       socialPlatform: this.state.socialPlatform,
       link: this.state.link, social: this.state.social, inputRef: this.inputRef, apInputRef: this.apInputRef,
       heroCta: this.state.saving && !this.state.modal ? 'Saving…' : 'Apply for an invite',
-      wz: { bd: this.state.err ? '#E5484D' : 'var(--ln)', hasErr: !!this.state.err, err: this.state.err },
+      wz: { bd: this.state.err ? '#E5484D' : 'var(--ln)', hasErr: !!this.state.err, err: this.state.err, errAttr: this.state.err ? '1' : '0' },
+      heroAutoFocus: this.deskFocus(),
       startApply: (e) => this.startApply(e),
       apNext: (e) => this.apNext(e),
       apBack: () => { if (this.state.apStep > 1 && this.state.apStep < 5) { this.setState(s => ({ apStep: s.apStep - 1, apErr: '' })); this.focusApply(); } },

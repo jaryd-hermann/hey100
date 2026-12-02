@@ -1,4 +1,6 @@
 import { randomBytes } from 'node:crypto';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { waitUntil } from '@vercel/functions';
 import { NextResponse } from 'next/server';
 
 import {
@@ -8,10 +10,13 @@ import {
   notifySignup,
   positionOf,
   REFERRAL_BOOST_MS,
+  STARTED_ALERT_DELAY_MS,
   welcomeSignup,
 } from '@/lib/waitlist';
 
 export const runtime = 'nodejs';
+/** Must outlast STARTED_ALERT_DELAY_MS, which runs after the response inside waitUntil. */
+export const maxDuration = 300;
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const RATE_LIMIT_PER_MINUTE = 20;
@@ -133,6 +138,24 @@ async function findOrCreate(sql: Sql, email: string, refRaw: unknown) {
   return { row, created, referredBy: referrer ? ref : null };
 }
 
+/** Alerts Jaryd about a started application only if it is still unfinished after the delay; a completed one already sent the full email. */
+async function notifyStartedIfAbandoned(sql: Sql, row: Row, email: string, referredBy: string | null) {
+  try {
+    await sleep(STARTED_ALERT_DELAY_MS);
+    const [current] = await sql`SELECT applied_at FROM waitlist WHERE id = ${row.id}`;
+    if (!current || current.applied_at) return;
+    await notifyStarted({
+      id: row.id,
+      email,
+      position: await positionOf(sql, row.score, row.id),
+      count: await countAll(sql),
+      referredBy,
+    });
+  } catch (err) {
+    console.error('waitlist started alert error', err);
+  }
+}
+
 /**
  * The landing page's apply flow posts once per step: `email` creates the row and returns its
  * code; `product`, `revenue`, `phone` and `social` must send that code back to update it, and
@@ -168,15 +191,7 @@ export async function POST(req: Request) {
     if (step === 'email') {
       const { row, created, referredBy } = await findOrCreate(sql, email, body.ref);
       if (!row) return json(500, { error: 'Could not save your application. Please try again.' });
-      if (created) {
-        await notifyStarted({
-          id: row.id,
-          email,
-          position: await positionOf(sql, row.score, row.id),
-          count: await countAll(sql),
-          referredBy,
-        });
-      }
+      if (created) waitUntil(notifyStartedIfAbandoned(sql, row, email, referredBy));
       return json(200, { ok: true, code: row.code });
     }
 

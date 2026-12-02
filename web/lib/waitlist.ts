@@ -80,7 +80,10 @@ export async function notifySignup({
   });
 }
 
-/** Someone entered their email; the rest of the application may never come. */
+/** How long after the email step to wait for the full application before alerting that it was only started. */
+export const STARTED_ALERT_DELAY_MS = 3 * 60 * 1000;
+
+/** Someone entered their email and hasn't finished the application within STARTED_ALERT_DELAY_MS. */
 export async function notifyStarted({
   id,
   email,
@@ -102,7 +105,7 @@ export async function notifyStarted({
       `Email: ${email}`,
       `Position: #${position} of ${count}`,
       referredBy ? `Referred by: ${referredBy}` : null,
-      'Application not finished yet. You get a second email if they complete it.',
+      `Still not finished ${STARTED_ALERT_DELAY_MS / 60000} minutes after entering their email. You get a second email if they complete it.`,
     ].filter(Boolean) as string[],
   });
 }

@@ -5,8 +5,8 @@
 
 import { CORS, env, json } from '../_shared/push.ts';
 
-const SUBJECT = "You're on the list";
-const PREHEADER = "We'll email you when your wave opens.";
+const SUBJECT = "You're on the htg.chat list";
+const PREHEADER = "We'll email you when your invite is ready.";
 
 function authorized(req: Request): boolean {
   const secret = env('WAITLIST_WELCOME_SECRET');
@@ -54,7 +54,7 @@ Deno.serve(async (req) => {
       email_subject: SUBJECT,
       email_preheader: PREHEADER,
       email_body:
-        '<p>You\'re on the list.</p><p>We\'ll email you when your wave opens.</p><p>— Jaryd</p>',
+        '<p>Thanks for applying to htg.chat. You\'re on the list.</p><p>We\'ll email you when your invite is ready.</p><p>— Jaryd</p>',
       include_unsubscribed: true,
       disable_email_click_tracking: true,
       name: 'Waitlist welcome',

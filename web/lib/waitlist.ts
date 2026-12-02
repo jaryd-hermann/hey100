@@ -61,10 +61,6 @@ export async function notifySignup({
   appliedAt: number;
   reapplied: boolean;
 }) {
-  const key = process.env.NOTIFY_RESEND_KEY || process.env.RESEND_API_KEY;
-  const to = process.env.NOTIFY_TO;
-  if (!key || !to) return;
-
   const lines = [
     `Email: ${email}`,
     `Product: ${productUrl}`,
@@ -74,7 +70,57 @@ export async function notifySignup({
     `Position: #${position} of ${count}`,
     `Referral code: ${code}`,
     referredBy ? `Referred by: ${referredBy}` : null,
-  ].filter(Boolean);
+  ].filter(Boolean) as string[];
+
+  await sendNotify({
+    idempotencyKey: `waitlist-apply/${id}/${appliedAt}`,
+    replyTo: email,
+    subject: `htg.chat ${reapplied ? 'updated application' : 'application'} #${position}: ${email} · ${revenueBand}`,
+    lines,
+  });
+}
+
+/** Someone entered their email; the rest of the application may never come. */
+export async function notifyStarted({
+  id,
+  email,
+  position,
+  count,
+  referredBy,
+}: {
+  id: number;
+  email: string;
+  position: number;
+  count: number;
+  referredBy: string | null;
+}) {
+  await sendNotify({
+    idempotencyKey: `waitlist-start/${id}`,
+    replyTo: email,
+    subject: `htg.chat sign-up #${position}: ${email}`,
+    lines: [
+      `Email: ${email}`,
+      `Position: #${position} of ${count}`,
+      referredBy ? `Referred by: ${referredBy}` : null,
+      'Application not finished yet. You get a second email if they complete it.',
+    ].filter(Boolean) as string[],
+  });
+}
+
+async function sendNotify({
+  idempotencyKey,
+  replyTo,
+  subject,
+  lines,
+}: {
+  idempotencyKey: string;
+  replyTo: string;
+  subject: string;
+  lines: string[];
+}) {
+  const key = process.env.NOTIFY_RESEND_KEY || process.env.RESEND_API_KEY;
+  const to = process.env.NOTIFY_TO;
+  if (!key || !to) return;
 
   try {
     const res = await fetch(ENDPOINT, {
@@ -82,13 +128,13 @@ export async function notifySignup({
       headers: {
         Authorization: `Bearer ${key}`,
         'Content-Type': 'application/json',
-        'Idempotency-Key': `waitlist-apply/${id}/${appliedAt}`,
+        'Idempotency-Key': idempotencyKey,
       },
       body: JSON.stringify({
         from: process.env.NOTIFY_FROM || SANDBOX_FROM,
         to: [to],
-        reply_to: email,
-        subject: `htg.chat ${reapplied ? 'updated application' : 'application'} #${position}: ${email} · ${revenueBand}`,
+        reply_to: replyTo,
+        subject,
         text: lines.join('\n'),
       }),
       signal: AbortSignal.timeout(TIMEOUT_MS),

@@ -1,7 +1,15 @@
 import { randomBytes } from 'node:crypto';
 import { NextResponse } from 'next/server';
 
-import { countAll, db, notifySignup, positionOf, REFERRAL_BOOST_MS, welcomeSignup } from '@/lib/waitlist';
+import {
+  countAll,
+  db,
+  notifyStarted,
+  notifySignup,
+  positionOf,
+  REFERRAL_BOOST_MS,
+  welcomeSignup,
+} from '@/lib/waitlist';
 
 export const runtime = 'nodejs';
 
@@ -76,7 +84,11 @@ type Row = { id: number; code: string; score: number };
 async function findOrCreate(sql: Sql, email: string, refRaw: unknown) {
   const [existing] = await sql`SELECT id, code, score FROM waitlist WHERE email = ${email}`;
   if (existing) {
-    return { row: { id: Number(existing.id), code: String(existing.code), score: Number(existing.score) } };
+    return {
+      row: { id: Number(existing.id), code: String(existing.code), score: Number(existing.score) },
+      created: false,
+      referredBy: null,
+    };
   }
 
   let referrer: { id: number } | null = null;
@@ -89,6 +101,7 @@ async function findOrCreate(sql: Sql, email: string, refRaw: unknown) {
   const joinedAt = Date.now();
   const base = (email.split('@')[0] || '').replace(/[^a-z0-9]/g, '').slice(0, 14) || 'you';
   let row: Row | null = null;
+  let created = false;
   for (let attempt = 0; attempt < 6 && !row; attempt++) {
     const code = attempt === 0 ? base : attempt < 5 ? base.slice(0, 10) + random(4) : random(10);
     try {
@@ -100,6 +113,7 @@ async function findOrCreate(sql: Sql, email: string, refRaw: unknown) {
       `;
       if (rows.length) {
         row = { id: Number(rows[0].id), code: String(rows[0].code), score: Number(rows[0].score) };
+        created = true;
       } else {
         const [dup] = await sql`SELECT id, code, score FROM waitlist WHERE email = ${email}`;
         if (dup) row = { id: Number(dup.id), code: String(dup.code), score: Number(dup.score) };
@@ -116,7 +130,7 @@ async function findOrCreate(sql: Sql, email: string, refRaw: unknown) {
       WHERE id = ${referrer.id}
     `;
   }
-  return { row };
+  return { row, created, referredBy: referrer ? ref : null };
 }
 
 /**
@@ -152,8 +166,17 @@ export async function POST(req: Request) {
     }
 
     if (step === 'email') {
-      const { row } = await findOrCreate(sql, email, body.ref);
+      const { row, created, referredBy } = await findOrCreate(sql, email, body.ref);
       if (!row) return json(500, { error: 'Could not save your application. Please try again.' });
+      if (created) {
+        await notifyStarted({
+          id: row.id,
+          email,
+          position: await positionOf(sql, row.score, row.id),
+          count: await countAll(sql),
+          referredBy,
+        });
+      }
       return json(200, { ok: true, code: row.code });
     }
 

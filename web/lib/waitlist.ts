@@ -107,19 +107,23 @@ export async function notifyStarted({
   });
 }
 
+/** Sends one email through Resend. Never throws; skips silently without a key or recipient. */
 async function sendNotify({
   idempotencyKey,
+  to = process.env.NOTIFY_TO,
   replyTo,
   subject,
   lines,
+  html,
 }: {
   idempotencyKey: string;
-  replyTo: string;
+  to?: string;
+  replyTo?: string;
   subject: string;
   lines: string[];
+  html?: string;
 }) {
   const key = process.env.NOTIFY_RESEND_KEY || process.env.RESEND_API_KEY;
-  const to = process.env.NOTIFY_TO;
   if (!key || !to) return;
 
   try {
@@ -133,9 +137,10 @@ async function sendNotify({
       body: JSON.stringify({
         from: process.env.NOTIFY_FROM || SANDBOX_FROM,
         to: [to],
-        reply_to: replyTo,
+        ...(replyTo ? { reply_to: replyTo } : {}),
         subject,
         text: lines.join('\n'),
+        ...(html ? { html } : {}),
       }),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
@@ -147,24 +152,17 @@ async function sendNotify({
 
 /** Confirmation to the person who just joined. A failure must not undo the signup. */
 export async function welcomeSignup(email: string) {
-  const base = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
-  const secret = process.env.WAITLIST_WELCOME_SECRET;
-  const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY;
-  if (!base || !secret) return;
-
-  try {
-    const res = await fetch(`${base}/functions/v1/waitlist-welcome`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-welcome-secret': secret,
-        ...(anon ? { apikey: anon, Authorization: `Bearer ${anon}` } : {}),
-      },
-      body: JSON.stringify({ email }),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
-    if (!res.ok) console.error('welcome failed', res.status, await res.text().catch(() => ''));
-  } catch (err) {
-    console.error('welcome error', err);
-  }
+  const lines = [
+    "Thanks for applying to htg.chat. You're on the list.",
+    "We'll email you when your invite is ready.",
+    '— Jaryd',
+  ];
+  await sendNotify({
+    idempotencyKey: `waitlist-welcome/${email}`,
+    to: email,
+    replyTo: process.env.NOTIFY_TO,
+    subject: "You're on the htg.chat list",
+    lines,
+    html: lines.map((line) => `<p>${line}</p>`).join(''),
+  });
 }

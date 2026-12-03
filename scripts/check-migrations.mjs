@@ -786,6 +786,110 @@ check('a placed, paying member can invite', (await status(tomCode)) === true
   && (await as(tom, `select public.my_invites() as i`))[0].i.blocker === null);
 check('DEMOHTG still works', (await status('DEMOHTG')) === true);
 
+// Parallel drains must not claim the same outbox rows.
+const pendingBefore = Number((await one(`select count(*) as n from app.push_outbox where status = 'pending'`)).n);
+const firstClaim = (await asService(`select public.admin_claim_push_batch(80) as b`)).b;
+const secondClaim = (await asService(`select public.admin_claim_push_batch(80) as b`)).b;
+check('a push drain claims pending rows once', pendingBefore > 0
+  && firstClaim.length === Math.min(pendingBefore, 80)
+  && firstClaim.every((row) => row.status === 'sending')
+  && !secondClaim.some((row) => firstClaim.some((claimed) => claimed.id === row.id)));
+await db.exec(`update app.push_outbox set claimed_at = now() - interval '6 minutes' where id = '${firstClaim[0].id}'`);
+check('a stalled claim is retried', (await asService(`select public.admin_claim_push_batch(80) as b`)).b.some((row) => row.id === firstClaim[0].id));
+
+// D44 attachments + D45 polls, in a fresh group.
+const mkUser = async (email, name) => (await one(`insert into auth.users (email, raw_user_meta_data) values ('${email}', '{"full_name":"${name}"}') returning id`)).id;
+const ava = await mkUser('ava@test.dev', 'Ava');
+const bo = await mkUser('bo@test.dev', 'Bo');
+const cy = await mkUser('cy@test.dev', 'Cy');
+const dot = await mkUser('dot@test.dev', 'Dot');
+const gp = (await one(`insert into groups (band_id, cohort) values ('b1_5k', 7) returning id`)).id;
+await db.exec(`
+  insert into revenue_connections (user_id, provider, status, band_id, mrr_cents, verified_at) values
+    ('${ava}', 'stripe', 'verified', 'b1_5k', 200000, now()), ('${bo}', 'stripe', 'verified', 'b1_5k', 300000, now()),
+    ('${cy}', 'stripe', 'verified', 'b1_5k', 250000, now()), ('${dot}', 'stripe', 'verified', 'b1_5k', 260000, now());
+  update profiles set plan = 'member' where id in ('${ava}', '${bo}', '${cy}', '${dot}');
+  insert into memberships (user_id, group_id, is_primary) values ('${ava}', '${gp}', true), ('${bo}', '${gp}', true), ('${cy}', '${gp}', true);
+`);
+const dayP = (await as(ava, `select public.group_state('${gp}') as s`))[0].s.today.id;
+check('a poll needs today\'s answer first', (await errorOf(as(ava, `select public.create_poll('${gp}', 'Best channel?', array['SEO','Ads'])`))) === 'answer_first');
+await as(ava, `select public.post_answer('${dayP}', 'Ava answer')`);
+await as(bo, `select public.post_answer('${dayP}', 'Bo answer')`);
+
+const video = JSON.stringify([{ kind: 'video', path: `${gp}/${ava}/v.mp4`, poster_path: `${gp}/${ava}/v.jpg`, mime: 'video/mp4', size_bytes: 900000000, duration_ms: 12000, width: 1080, height: 1920 }]);
+const vid = (await as(ava, `select public.post_message('${gp}', '', '${video}') as id`))[0].id;
+check('video attachments keep kind, size, duration and poster', (await one(`select kind = 'video' and size_bytes = 900000000 and duration_ms = 12000 and poster_path like '%v.jpg' as ok from message_media where message_id = '${vid}'`)).ok);
+check('a poster outside your folder is refused', (await errorOf(as(ava, `select public.post_message('${gp}', '', '[{"kind":"video","path":"${gp}/${ava}/w.mp4","poster_path":"${gp}/${bo}/w.jpg"}]')`))) === 'bad_media_path');
+check('files over 1 GB are refused', (await errorOf(as(ava, `select public.post_message('${gp}', '', '[{"kind":"file","path":"${gp}/${ava}/big.zip","size_bytes":2000000000}]')`))) === 'file_too_large');
+check('GIFs must come from GIPHY', (await errorOf(as(ava, `select public.post_message('${gp}', '', '[{"kind":"gif","giphy_id":"abc","url":"https://evil.example/x.gif"}]')`))) === 'bad_gif');
+const gifMsg = (await as(bo, `select public.post_message('${gp}', '', '[{"kind":"gif","giphy_id":"3o7TKz","url":"https://media2.giphy.com/media/v1.Y2lk/3o7TKz/giphy.gif?cid=1&rid=giphy.gif","width":480,"height":270}]') as id`))[0].id;
+check('a GIPHY GIF is stored by URL, no file', (await one(`select path is null and giphy_id = '3o7TKz' as ok from message_media where message_id = '${gifMsg}'`)).ok);
+check('a file keeps its name', !!(await as(bo, `select public.post_message('${gp}', 'deck', '[{"kind":"file","path":"${gp}/${bo}/deck.pdf","mime":"application/pdf","name":"Q3 deck.pdf","size_bytes":4200000}]') as id`))[0].id);
+check('5 attachments are refused', (await errorOf(as(bo, `select public.post_message('${gp}', '', '[${Array(5).fill(`{"kind":"gif","giphy_id":"a","url":"https://i.giphy.com/a.gif"}`).join(',')}]')`))) === 'too_many_images');
+await db.exec(`grant select on storage.objects to authenticated; insert into storage.objects (bucket_id, name) values ('message-media', '${gp}/${ava}/v.mp4'), ('message-media', '${gp}/${ava}/v.jpg')`);
+check('a member who answered can read the video and its poster', (await as(bo, `select name from storage.objects where bucket_id = 'message-media' and name like '${gp}/${ava}/%'`)).length === 2);
+check('a member who hasn\'t answered cannot read the video or poster', (await as(cy, `select name from storage.objects where bucket_id = 'message-media' and name like '${gp}/${ava}/%'`)).length === 0);
+check('outsiders cannot read the video or poster', (await as(dot, `select name from storage.objects where bucket_id = 'message-media' and name like '${gp}/${ava}/%'`)).length === 0);
+const vidPaths = (await as(ava, `select public.delete_message('${vid}') as p`))[0].p;
+check('deleting a video returns the file and its poster', vidPaths.length === 2 && vidPaths.includes(`${gp}/${ava}/v.jpg`));
+
+const dmP = (await as(ava, `select public.open_dm('${bo}') as t`))[0].t;
+const dmFile = (await as(ava, `select public.send_dm('${dmP}', '', '[{"kind":"video","path":"${dmP}/${ava}/c.mov","poster_path":"${dmP}/${ava}/c.jpg","mime":"video/quicktime"},{"kind":"gif","giphy_id":"xyz","url":"https://i.giphy.com/xyz.gif"}]') as id`))[0].id;
+check('DMs carry videos and GIFs', Number((await one(`select count(*) as n from dm_media where dm_message_id = '${dmFile}'`)).n) === 2);
+check('DM media must still sit in your own thread folder', (await errorOf(as(ava, `select public.send_dm('${dmP}', '', '[{"kind":"file","path":"${gp}/${ava}/x.pdf"}]')`))) === 'bad_media_path');
+check('deleting a DM video returns file + poster, never the GIF', JSON.stringify((await as(ava, `select public.delete_dm('${dmFile}') as p`))[0].p.sort()) === JSON.stringify([`${dmP}/${ava}/c.jpg`, `${dmP}/${ava}/c.mov`]));
+check('polls are group-only (no DM poll RPC)', !!(await errorOf(as(ava, `select public.create_poll('${dmP}', 'x', array['a','b'])`))));
+
+check('a poll needs at least two distinct options', (await errorOf(as(ava, `select public.create_poll('${gp}', 'Best channel?', array['SEO', ' seo '])`))) === 'poll_options');
+check('a poll end time must be in the future', (await errorOf(as(ava, `select public.create_poll('${gp}', 'Best channel?', array['SEO','Ads'], p_ends_at => now() - interval '1 hour')`))) === 'bad_end_time');
+check('poll text goes through the filter', (await errorOf(as(ava, `select public.create_poll('${gp}', 'kys', array['SEO','Ads'])`))) === 'blocked_content');
+const pollMsg = (await as(ava, `select public.create_poll('${gp}', 'Best channel?', array['SEO','Ads','SEO'], p_hide_voters => true) as id`))[0].id;
+const pollId = (await one(`select id from polls where message_id = '${pollMsg}'`)).id;
+const optIds = (await db.query(`select id from poll_options where poll_id = '${pollId}' order by sort`)).rows.map((r) => r.id);
+check('create_poll posts a chat message and dedupes options', optIds.length === 2 && (await one(`select kind = 'chat' and body = 'Best channel?' as ok from messages where id = '${pollMsg}'`)).ok);
+check('a member who hasn\'t answered can\'t see the poll', (await as(cy, `select id from polls where id = '${pollId}'`)).length === 0
+  && (await as(cy, `select public.poll_results(array['${pollMsg}'::uuid]) as r`))[0].r.length === 0);
+check('outsiders can\'t see or vote', (await as(dot, `select public.poll_results(array['${pollMsg}'::uuid]) as r`))[0].r.length === 0
+  && (await errorOf(as(dot, `select public.vote_poll('${pollId}', array['${optIds[0]}'::uuid])`))) === 'cannot_vote');
+check('single-choice polls take one option', (await errorOf(as(bo, `select public.vote_poll('${pollId}', array['${optIds[0]}'::uuid, '${optIds[1]}'::uuid])`))) === 'single_choice');
+const v1 = (await as(bo, `select public.vote_poll('${pollId}', array['${optIds[0]}'::uuid]) as r`))[0].r;
+check('voting returns counts and your vote', v1.options[0].votes === 1 && v1.my_votes[0] === optIds[0] && v1.voters_total === 1);
+const v2 = (await as(bo, `select public.vote_poll('${pollId}', array['${optIds[1]}'::uuid]) as r`))[0].r;
+check('voting again moves a single-choice vote', v2.options[0].votes === 0 && v2.options[1].votes === 1);
+await as(ava, `select public.vote_poll('${pollId}', array['${optIds[1]}'::uuid])`);
+const hidden = (await as(ava, `select public.poll_results(array['${pollMsg}'::uuid]) as r`))[0].r[0];
+check('hidden voters are never returned, not even to the author', hidden.options.every((o) => o.voters === null) && hidden.options[1].votes === 2);
+check('other people\'s votes are not readable directly', (await as(ava, `select user_id from poll_votes where poll_id = '${pollId}'`)).every((r) => r.user_id === ava));
+check('a vote bumps the poll version for Realtime', Number((await one(`select version from polls where id = '${pollId}'`)).version) === 3);
+check('only the author adds options unless allowed', (await errorOf(as(bo, `select public.add_poll_option('${pollId}', 'Referrals')`))) === 'no_new_options'
+  && !!(await as(ava, `select public.add_poll_option('${pollId}', 'Referrals') as id`))[0].id);
+check('duplicate options are refused', (await errorOf(as(ava, `select public.add_poll_option('${pollId}', 'referrals')`))) === 'duplicate_option');
+check('a poll question can\'t be edited', (await errorOf(as(ava, `select public.edit_message('${pollMsg}', 'Worst channel?')`))) === 'cannot_edit_poll');
+check('only the author closes a poll', (await errorOf(as(bo, `select public.close_poll('${pollId}')`))) === 'not_yours');
+await as(ava, `select public.close_poll('${pollId}')`);
+check('a closed poll takes no votes', (await errorOf(as(bo, `select public.vote_poll('${pollId}', array['${optIds[0]}'::uuid])`))) === 'poll_closed');
+
+const openMsg = (await as(bo, `select public.create_poll('${gp}', 'Ship Friday?', array['Yes','No'], true, true, false, now() + interval '1 day') as id`))[0].id;
+const openId = (await one(`select id from polls where message_id = '${openMsg}'`)).id;
+const openOpts = (await db.query(`select id from poll_options where poll_id = '${openId}' order by sort`)).rows.map((r) => r.id);
+await as(ava, `select public.vote_poll('${openId}', array['${openOpts[0]}'::uuid, '${openOpts[1]}'::uuid])`);
+check('multi-choice polls take several options', (await as(ava, `select public.poll_results(array['${openMsg}'::uuid]) as r`))[0].r[0].my_votes.length === 2);
+check('anyone can add an option when allowed', !!(await as(ava, `select public.add_poll_option('${openId}', 'Monday') as id`))[0].id);
+const faces = (await as(bo, `select public.poll_results(array['${openMsg}'::uuid]) as r`))[0].r[0].options[0].voters;
+check('open polls show voter faces', faces.length === 1 && faces[0].id === ava && faces[0].name === 'Ava');
+await as(bo, `select public.block_user('${ava}')`);
+check('blocked people drop out of voter faces, counts stay', (await as(bo, `select public.poll_results(array['${openMsg}'::uuid]) as r`))[0].r[0].options[0].voters.length === 0
+  && (await as(bo, `select public.poll_results(array['${openMsg}'::uuid]) as r`))[0].r[0].options[0].votes === 1);
+await as(bo, `select public.unblock_user('${ava}')`);
+check('a poll message is reportable like any message', !!(await as(ava, `select public.report('message', '${openMsg}', 'spam') as id`))[0].id
+  && (await one(`select subject_user_id = '${bo}' as ok from reports where target_id = '${openMsg}'`)).ok);
+await db.exec(`update polls set ends_at = now() - interval '1 minute' where id = '${openId}'`);
+check('the end time is enforced server-side', (await errorOf(as(ava, `select public.vote_poll('${openId}', array['${openOpts[0]}'::uuid])`))) === 'poll_closed'
+  && (await as(ava, `select public.poll_results(array['${openMsg}'::uuid]) as r`))[0].r[0].closed === true);
+await db.exec(`update messages set hidden_at = now() where id = '${openMsg}'`);
+check('a hidden poll message hides the poll', (await as(ava, `select public.poll_results(array['${openMsg}'::uuid]) as r`))[0].r.length === 0);
+check('clients cannot write polls or votes directly', !!(await errorOf(as(ava, `insert into poll_votes (poll_id, option_id, user_id) values ('${pollId}', '${optIds[0]}', '${ava}')`))));
+
 if (failures) {
   console.error(`\n${failures} check(s) failed`);
   process.exit(1);

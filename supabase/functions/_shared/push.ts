@@ -138,7 +138,10 @@ export function decideSend(
   return { action: 'send' };
 }
 
-export async function sendOneSignal(row: OutboxRow, sendAfter?: string): Promise<{ ok: boolean; reason?: string }> {
+export async function sendOneSignal(
+  row: OutboxRow,
+  sendAfter?: string,
+): Promise<{ ok: boolean; reason?: string; id?: string }> {
   const appId = env('ONESIGNAL_APP_ID');
   const apiKey = env('ONESIGNAL_REST_API_KEY');
   if (!appId || !apiKey) return { ok: false, reason: 'onesignal_unconfigured' };
@@ -171,9 +174,70 @@ export async function sendOneSignal(row: OutboxRow, sendAfter?: string): Promise
     return { ok: false, reason: `onesignal_${res.status}:${text.slice(0, 180)}` };
   }
 
-  const payload = (await res.json()) as { id?: string };
-  if (!payload.id) return { ok: false, reason: 'onesignal_no_audience' };
-  return { ok: true };
+  const payload = (await res.json()) as { id?: string; errors?: unknown };
+  if (!payload.id) {
+    const detail = payload.errors ? `:${JSON.stringify(payload.errors).slice(0, 160)}` : '';
+    return { ok: false, reason: `onesignal_no_audience${detail}` };
+  }
+  return { ok: true, id: payload.id };
+}
+
+/** Service-role debugging: delivery counts for a sent notification. */
+export async function inspectNotification(id: string): Promise<Record<string, unknown>> {
+  const appId = env('ONESIGNAL_APP_ID');
+  const apiKey = env('ONESIGNAL_REST_API_KEY');
+  if (!appId || !apiKey) return { error: 'onesignal_unconfigured' };
+
+  const res = await fetch(
+    `https://api.onesignal.com/notifications/${encodeURIComponent(id)}?app_id=${appId}`,
+    { headers: { Authorization: `Key ${apiKey}`, Accept: 'application/json' } },
+  );
+  if (!res.ok) return { status: res.status, error: (await res.text()).slice(0, 200) };
+
+  const n = (await res.json()) as Record<string, unknown>;
+  return {
+    status: res.status,
+    successful: n.successful,
+    failed: n.failed,
+    errored: n.errored,
+    remaining: n.remaining,
+    converted: n.converted,
+    completed_at: n.completed_at,
+    platform_delivery_stats: n.platform_delivery_stats,
+  };
+}
+
+/** Service-role debugging: which push subscriptions OneSignal holds for a user (no tokens). */
+export async function inspectOneSignal(userId: string): Promise<Record<string, unknown>> {
+  const appId = env('ONESIGNAL_APP_ID');
+  const apiKey = env('ONESIGNAL_REST_API_KEY');
+  if (!appId || !apiKey) return { error: 'onesignal_unconfigured' };
+
+  const res = await fetch(
+    `https://api.onesignal.com/apps/${appId}/users/by/external_id/${encodeURIComponent(userId)}`,
+    { headers: { Authorization: `Key ${apiKey}`, Accept: 'application/json' } },
+  );
+  if (!res.ok) return { status: res.status, error: (await res.text()).slice(0, 200) };
+
+  const user = (await res.json()) as {
+    identity?: Record<string, unknown>;
+    subscriptions?: Array<Record<string, unknown>>;
+  };
+  return {
+    status: res.status,
+    identity: Object.keys(user.identity ?? {}),
+    subscriptions: (user.subscriptions ?? []).map((sub) => ({
+      id: sub.id,
+      type: sub.type,
+      enabled: sub.enabled,
+      notification_types: sub.notification_types,
+      test_type: sub.test_type,
+      app_version: sub.app_version,
+      device_model: sub.device_model,
+      sdk: sub.sdk,
+      token_tail: typeof sub.token === 'string' ? sub.token.slice(-6) : null,
+    })),
+  };
 }
 
 export async function drain(db: SupabaseClient, limit = 40): Promise<{ sent: number; skipped: number; failed: number }> {
@@ -198,7 +262,10 @@ export async function drain(db: SupabaseClient, limit = 40): Promise<{ sent: num
 
     const result = await sendOneSignal(row, decision.sendAfter);
     if (result.ok) {
-      await db.rpc('admin_mark_push', { p_id: row.id, p_status: 'sent', p_reason: decision.sendAfter ? 'delayed' : null });
+      const reason = [decision.sendAfter ? 'delayed' : null, result.id ? `onesignal:${result.id}` : null]
+        .filter(Boolean)
+        .join(' ');
+      await db.rpc('admin_mark_push', { p_id: row.id, p_status: 'sent', p_reason: reason || null });
       sent += 1;
     } else {
       await db.rpc('admin_mark_push', { p_id: row.id, p_status: 'failed', p_reason: result.reason });

@@ -5,12 +5,16 @@
  * Auth is the service role key or PUSH_DRAIN_SECRET — never a user JWT.
  */
 
-import { admin, authorized, CORS, drain, json } from '../_shared/push.ts';
+import { admin, authorized, CORS, drain, inspectNotification, inspectOneSignal, json } from '../_shared/push.ts';
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   if (req.method !== 'POST') return json({ error: 'method' }, 405);
   if (!authorized(req)) return json({ error: 'unauthorized' }, 401);
+
+  const body = (await req.json().catch(() => ({}))) as { inspect?: unknown; notification?: unknown };
+  if (typeof body.inspect === 'string') return json(await inspectOneSignal(body.inspect));
+  if (typeof body.notification === 'string') return json(await inspectNotification(body.notification));
 
   try {
     const stats = await drain(admin());

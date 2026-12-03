@@ -9,6 +9,8 @@ export type QueueItem = {
   author_id: string | null;
   author_name: string | null;
   mine: boolean;
+  /** Runner-up from today's vote, carried into tomorrow's queue (D47). */
+  carried?: boolean;
   votes: number;
   voted: boolean;
   created_at: string;

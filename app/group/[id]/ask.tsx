@@ -288,13 +288,14 @@ function QueueRow({
   onLongPress: () => void;
 }) {
   const { c } = useTheme();
-  const byline = item.mine
+  const who = item.mine
     ? 'You'
     : item.source === 'ai'
       ? 'Suggested'
       : item.source === 'admin'
         ? 'htg.chat'
         : (item.author_name ?? 'A member');
+  const byline = item.carried ? `${who} · from yesterday` : who;
   return (
     <Pressable
       onLongPress={onLongPress}

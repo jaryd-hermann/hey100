@@ -5,7 +5,6 @@ import { Pressable, View } from 'react-native';
 
 import { useToast } from '@/components/ui/Toast';
 import { Txt } from '@/components/ui/Txt';
-import { htg } from '@/theme/tokens';
 
 import {
   getGroupNotify,
@@ -79,7 +78,7 @@ export function NotifyModeCard({ groupId }: { groupId: string }) {
                 padding: 14,
                 borderRadius: 16,
                 borderWidth: 1.5,
-                borderColor: on ? htg.yours : 'rgba(232,236,231,0.12)',
+                borderColor: on ? '#FFFFFF' : 'rgba(232,236,231,0.12)',
                 backgroundColor: pressed ? '#1C201E' : '#0E100F',
               })}
             >
@@ -88,7 +87,7 @@ export function NotifyModeCard({ groupId }: { groupId: string }) {
                   width: 40,
                   height: 40,
                   borderRadius: 12,
-                  backgroundColor: on ? htg.yours : '#232825',
+                  backgroundColor: on ? '#FFFFFF' : '#232825',
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}
@@ -125,14 +124,14 @@ export function NotifyModeCard({ groupId }: { groupId: string }) {
                   height: 22,
                   borderRadius: 11,
                   borderWidth: 2,
-                  borderColor: on ? htg.yours : '#5E655F',
+                  borderColor: on ? '#FFFFFF' : '#5E655F',
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}
               >
                 {on ? (
                   <View
-                    style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: htg.yours }}
+                    style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: '#FFFFFF' }}
                   />
                 ) : null}
               </View>

@@ -47,9 +47,15 @@ const kenji = (await one(`insert into auth.users (email, raw_user_meta_data) val
 
 check('founder flagged official + admin', (await one(`select is_official and is_admin as ok from profiles where id = '${jaryd}'`)).ok);
 check('every user gets an invite code', Number((await one(`select count(*) as n from invite_codes`)).n) === 4);
+const welcome = (
+  await db.query(
+    `select m.body from dm_messages m join dm_threads t on t.id = m.thread_id where t.is_official and (t.user_a = '${tom}' or t.user_b = '${tom}') order by m.created_at`,
+  )
+).rows.map((r) => r.body);
+check('new users get the Jaryd thread with 3 welcome messages', welcome.length === 3);
 check(
-  'new users get the Jaryd thread with 4 welcome messages',
-  Number((await one(`select count(*) as n from dm_messages m join dm_threads t on t.id = m.thread_id where t.is_official and (t.user_a = '${tom}' or t.user_b = '${tom}')`)).n) === 4,
+  'welcome messages arrive in order',
+  welcome[0]?.startsWith('Yoo!') && welcome[1]?.startsWith('This is a direct line') && welcome[2]?.startsWith('Two tips'),
 );
 
 await db.exec(`

@@ -66,6 +66,9 @@ const ERRORS: Record<string, string> = {
   already_closed: 'That candidate is already picked or expired.',
   cannot_dm: 'Can’t message this person.',
   empty: 'Write something first.',
+  bad_bounty: 'Bounties need a reward and an end date.',
+  bad_action: 'Unknown action.',
+  not_found: 'Not found.',
 };
 
 export function Flash({ error }: { error?: string }) {

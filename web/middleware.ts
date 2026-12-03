@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 
 import { supabaseAnonKey, supabaseUrl } from './lib/env';
 
-/** Refreshes the Supabase session cookie for the admin pages. */
+/** Refreshes the Supabase session cookie for the admin and earnings pages. */
 async function refreshSession(req: NextRequest) {
   let res = NextResponse.next({ request: req });
   const db = createServerClient(supabaseUrl(), supabaseAnonKey(), {
@@ -23,7 +23,11 @@ async function refreshSession(req: NextRequest) {
 /** Serve the static marketing and legal pages. Invite routes stay in the App Router. */
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
-  if (pathname.startsWith('/admin')) {
+  if (
+    pathname.startsWith('/admin') ||
+    pathname.startsWith('/earnings') ||
+    pathname.startsWith('/api/payouts')
+  ) {
     return refreshSession(req);
   }
   if (pathname === '/' || pathname.startsWith('/w/')) {
@@ -36,5 +40,13 @@ export async function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/', '/w/:code*', '/privacy', '/terms', '/admin/:path*'],
+  matcher: [
+    '/',
+    '/w/:code*',
+    '/privacy',
+    '/terms',
+    '/admin/:path*',
+    '/earnings/:path*',
+    '/api/payouts/:path*',
+  ],
 };

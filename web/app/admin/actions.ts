@@ -124,6 +124,46 @@ export async function dismissSplit(form: FormData) {
   await run(form, () => adminRpc('admin_dismiss_split', { p_proposal: text(form, 'proposal') }));
 }
 
+export async function upsertBounty(form: FormData) {
+  await run(form, () => {
+    const dollars = Number(text(form, 'reward'));
+    const ends = text(form, 'ends');
+    if (!Number.isFinite(dollars) || !ends) throw new Error('bad_bounty');
+    return adminRpc('admin_upsert_bounty', {
+      p_id: text(form, 'id'),
+      p_band: text(form, 'band'),
+      p_category: text(form, 'category'),
+      p_reward_cents: Math.round(dollars * 100),
+      p_slots: Number(text(form, 'slots')),
+      p_ends_at: `${ends}T23:59:59Z`,
+      p_status: text(form, 'status'),
+    });
+  });
+}
+
+export async function bountyClaim(form: FormData) {
+  await run(form, () =>
+    adminRpc('admin_bounty_claim', {
+      p_claim: text(form, 'claim'),
+      p_action: text(form, 'action'),
+      p_note: text(form, 'note'),
+    }),
+  );
+}
+
+export async function recordManualPayout(form: FormData) {
+  await run(form, () =>
+    adminRpc('admin_record_bounty_payout', {
+      p_user: text(form, 'user'),
+      p_claims: (text(form, 'claims') ?? '').split(',').filter(Boolean),
+      p_amount: Number(text(form, 'amount')),
+      p_method: 'manual',
+      p_transfer: text(form, 'reference'),
+      p_error: null,
+    }),
+  );
+}
+
 export async function replyDm(form: FormData) {
   await run(form, async () => {
     const body = text(form, 'body');

@@ -1,0 +1,39 @@
+/* [B4] earnings: the cyan bounty theme from htg.chat Bounties.html */
+.earn-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.earn-link { background: none; border: 0; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; }
+.earn-flash { padding: 10px 14px; border-radius: 12px; background: rgba(255, 107, 97, 0.14); color: #ff6b61; font-size: 14px; }
+.earn-note { padding: 10px 14px; border-radius: 12px; background: #0e3a3a; color: #00ffff; font-size: 14px; }
+
+.earn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 14px; }
+.earn-stat { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; gap: 2px; }
+.earn-stat .label { margin: 0; }
+.earn-stat b { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 24px; font-weight: 600; }
+.earn-hero { grid-column: 1 / -1; background: #00ffff; color: #0e100f; border-color: #00ffff; }
+.earn-hero .label, .earn-hero .small { color: #0e100f; opacity: 0.7; }
+.earn-hero b { font-size: 40px; }
+
+.earn-payouts { display: grid; gap: 12px; margin: 0 0 22px; }
+.earn-payouts .label, .earn-payouts p { margin: 0; }
+.earn-setup { display: grid; gap: 12px; }
+.earn-signin { display: grid; gap: 12px; }
+.earn-input {
+  height: 48px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--raised);
+  color: var(--ink);
+  padding: 0 14px;
+  font: inherit;
+  font-size: 16px;
+}
+.earn-cta { background: #00ffff; color: #0e100f; border-color: var(--ink); cursor: pointer; width: 100%; font: inherit; font-weight: 600; }
+.earn-cta:disabled { opacity: 0.5; }
+.earn-payouts .btn.surface { width: 100%; cursor: pointer; font: inherit; font-weight: 600; }
+
+.earn-history-label { margin-top: 4px; }
+.earn-history { list-style: none; margin: 0; padding: 0; }
+.earn-history li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.earn-history li.void { opacity: 0.5; }
+.earn-amount { font-size: 15px; }
+.earn-amount.payable, .earn-amount.paid { color: #00ffff; }
+.earn-amount.void { text-decoration: line-through; }

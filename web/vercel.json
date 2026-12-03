@@ -25,6 +25,14 @@
     {
       "path": "/api/cron/revenue-recheck",
       "schedule": "0 6 * * *"
+    },
+    {
+      "path": "/api/cron/bounty-waitlist",
+      "schedule": "20 * * * *"
+    },
+    {
+      "path": "/api/cron/bounty-payouts",
+      "schedule": "0 15 * * 1"
     }
   ],
   "rewrites": [

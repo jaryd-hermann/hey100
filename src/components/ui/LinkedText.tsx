@@ -1,7 +1,7 @@
 import React from 'react';
-import { useRouter } from 'expo-router';
 
 import { afterTouch, claimTouch, touchClaimed } from '@/lib/afterTouch';
+import { openLink } from '@/lib/openLink';
 
 import { Txt } from './Txt';
 
@@ -29,7 +29,6 @@ export function LinkedText({
   color?: string;
   lh?: number;
 }) {
-  const router = useRouter();
   const parts = text.split(LINK);
 
   return (
@@ -48,7 +47,7 @@ export function LinkedText({
             onPress={() =>
               afterTouch(() => {
                 touchClaimed();
-                router.push({ pathname: '/browser', params: { kind: 'Web', value: href } });
+                void openLink(href);
               })
             }
             style={{ textDecorationLine: 'underline' }}

@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
-import { ActionSheetIOS, ActivityIndicator, Alert, Linking, Pressable, ScrollView, Share, View } from 'react-native';
+import { ActionSheetIOS, ActivityIndicator, Alert, Pressable, ScrollView, Share, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Crown } from '@/components/brand/Crown';
@@ -18,6 +18,7 @@ import { useActivity, useProfileAnswers, useProfileQuestions } from '@/features/
 import { socialLabel, socialUrl } from '@/features/profile/socials';
 import { formatMrr } from '@/features/revenue/api';
 import { ReportSheet } from '@/features/safety/ReportSheet';
+import { openLink } from '@/lib/openLink';
 import { getSupabase, publicUrl } from '@/lib/supabase';
 import { useTheme } from '@/theme/ThemeProvider';
 import { htg } from '@/theme/tokens';
@@ -163,7 +164,7 @@ export default function MemberProfile() {
           {p.product_name ? (
             <Pressable
               disabled={!p.product_url}
-              onPress={() => p.product_url && void Linking.openURL(p.product_url)}
+              onPress={() => p.product_url && void openLink(p.product_url)}
               style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 16, backgroundColor: '#171A18', borderWidth: 1, borderColor: 'rgba(232,236,231,0.1)' }}
             >
               {p.product_icon_path ? (
@@ -194,7 +195,7 @@ export default function MemberProfile() {
           {socials.length ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {socials.map(([key, handle]) => (
-                <SocialTile key={key} id={key} onPress={() => void Linking.openURL(socialUrl(key, handle))} />
+                <SocialTile key={key} id={key} onPress={() => void openLink(socialUrl(key, handle))} />
               ))}
             </View>
           ) : null}

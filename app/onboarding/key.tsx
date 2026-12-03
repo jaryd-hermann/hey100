@@ -1,6 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
-import * as WebBrowser from 'expo-web-browser';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -10,6 +9,7 @@ import { Txt } from '@/components/ui/Txt';
 import { useRefreshMe } from '@/features/account/useMe';
 import { StepButton, StepScreen, StickerCard } from '@/features/onboarding/StepScreen';
 import { revenueCatProjects, RevenueError, verifyRevenueCat, verifyStripe } from '@/features/revenue/api';
+import { openLink } from '@/lib/openLink';
 
 const INK = '#111111';
 
@@ -195,7 +195,7 @@ export default function Key() {
           weight={700}
           color="#0020A1"
           accessibilityRole="link"
-          onPress={() => void WebBrowser.openBrowserAsync(guide.link)}
+          onPress={() => void openLink(guide.link)}
           style={{ paddingTop: 2 }}
         >
           Open {guide.name} ↗

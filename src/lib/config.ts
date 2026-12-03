@@ -24,6 +24,8 @@ export const config = {
   revenueCatAppleKey: read('EXPO_PUBLIC_REVENUECAT_APPLE_KEY'),
   /** htg.chat web app (Ask streaming). Unset → Ask uses the SQL-only answer. */
   webUrl: read('EXPO_PUBLIC_WEB_URL')?.replace(/\/$/, ''),
+  /** GIPHY API key (client-side by design). Unset → the GIF tile is hidden. */
+  giphyKey: read('EXPO_PUBLIC_GIPHY_KEY'),
 };
 
 export const isSupabaseConfigured = Boolean(config.supabaseUrl && config.supabaseAnonKey);

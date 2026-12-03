@@ -126,11 +126,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       UIBackgroundModes: ['remote-notification'],
       ITSAppUsesNonExemptEncryption: false,
       NSPhotoLibraryUsageDescription:
-        'htg.chat uses your photos so you can set a profile picture and product icon, and attach images to answers and messages.',
+        'htg.chat uses your photos so you can set a profile picture and product icon, and attach photos and videos to answers and messages.',
       NSCameraUsageDescription:
-        'htg.chat uses the camera so you can take a profile photo or attach a photo to an answer.',
+        'htg.chat uses the camera so you can take a profile photo, or take a photo or video to send in a chat.',
       NSMicrophoneUsageDescription:
-        'htg.chat uses the microphone to turn your voice into a written answer. Audio stays on your phone.',
+        'htg.chat uses the microphone to turn your voice into a written answer (that audio stays on your phone) and to record sound for videos you send.',
       NSSpeechRecognitionUsageDescription:
         'htg.chat transcribes your voice into a written answer you can edit before posting. Audio is never stored.',
       // OneSignal's SDK links location APIs even with disableLocation; the app never requests it.
@@ -187,12 +187,21 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-web-browser',
     'expo-video',
     [
+      'expo-media-library',
+      {
+        photosPermission:
+          'htg.chat uses your photos so you can set a profile picture and product icon, and attach photos and videos to answers and messages.',
+        savePhotosPermission: false,
+        isAccessMediaLocationEnabled: false,
+      },
+    ],
+    [
       'expo-camera',
       {
         cameraPermission:
-          'htg.chat uses the camera so you can take a profile photo or attach a photo to an answer.',
+          'htg.chat uses the camera so you can take a profile photo, or take a photo or video to send in a chat.',
         microphonePermission:
-          'htg.chat uses the microphone to turn your voice into a written answer. Audio stays on your phone.',
+          'htg.chat uses the microphone to turn your voice into a written answer (that audio stays on your phone) and to record sound for videos you send.',
         recordAudioAndroid: true,
       },
     ],
@@ -200,7 +209,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       'expo-speech-recognition',
       {
         microphonePermission:
-          'htg.chat uses the microphone to turn your voice into a written answer. Audio stays on your phone.',
+          'htg.chat uses the microphone to turn your voice into a written answer (that audio stays on your phone) and to record sound for videos you send.',
         speechRecognitionPermission:
           'htg.chat transcribes your voice into a written answer you can edit before posting. Audio is never stored.',
       },
@@ -260,5 +269,6 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     EXPO_PUBLIC_ONESIGNAL_APP_ID: process.env.EXPO_PUBLIC_ONESIGNAL_APP_ID,
     EXPO_PUBLIC_REVENUECAT_APPLE_KEY: process.env.EXPO_PUBLIC_REVENUECAT_APPLE_KEY,
     EXPO_PUBLIC_WEB_URL: process.env.EXPO_PUBLIC_WEB_URL,
+    EXPO_PUBLIC_GIPHY_KEY: process.env.EXPO_PUBLIC_GIPHY_KEY,
   },
 });

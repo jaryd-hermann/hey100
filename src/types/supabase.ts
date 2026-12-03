@@ -22,6 +22,7 @@ export type Database = {
           show_identity: boolean
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -69,6 +70,7 @@ export type Database = {
           min_cents: number
           sort: number
         }
+        ComputedFields: never
         Insert: {
           id: string
           label: string
@@ -93,15 +95,16 @@ export type Database = {
           group_id: string | null
           id: string
           message_id: string | null
-          snapshot: Json
+          snapshot: NonNullable<Json>
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           group_id?: string | null
           id?: string
           message_id?: string | null
-          snapshot: Json
+          snapshot: NonNullable<Json>
           user_id: string
         }
         Update: {
@@ -109,7 +112,7 @@ export type Database = {
           group_id?: string | null
           id?: string
           message_id?: string | null
-          snapshot?: Json
+          snapshot?: NonNullable<Json>
           user_id?: string
         }
         Relationships: [
@@ -158,6 +161,7 @@ export type Database = {
           slug: string
           sort: number
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           label: string
@@ -182,6 +186,7 @@ export type Database = {
           to_category: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           from_category?: string | null
@@ -240,6 +245,7 @@ export type Database = {
           text: string
           theme: string | null
         }
+        ComputedFields: never
         Insert: {
           asked_by_user_id?: string | null
           candidate_id?: string | null
@@ -317,9 +323,10 @@ export type Database = {
           dm_thread_ids: string[]
           group_ids: string[]
           id: string
-          stats: Json
+          stats: NonNullable<Json>
           user_ids: string[]
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -327,7 +334,7 @@ export type Database = {
           dm_thread_ids?: string[]
           group_ids?: string[]
           id: string
-          stats?: Json
+          stats?: NonNullable<Json>
           user_ids?: string[]
         }
         Update: {
@@ -337,7 +344,7 @@ export type Database = {
           dm_thread_ids?: string[]
           group_ids?: string[]
           id?: string
-          stats?: Json
+          stats?: NonNullable<Json>
           user_ids?: string[]
         }
         Relationships: [
@@ -360,29 +367,54 @@ export type Database = {
       dm_media: {
         Row: {
           dm_message_id: string
+          duration_ms: number | null
+          giphy_id: string | null
           height: number | null
           id: string
+          kind: string
           mime: string
-          path: string
+          name: string | null
+          path: string | null
+          poster_path: string | null
+          preview_url: string | null
+          size_bytes: number | null
           sort: number
+          url: string | null
           width: number | null
         }
+        ComputedFields: never
         Insert: {
           dm_message_id: string
+          duration_ms?: number | null
+          giphy_id?: string | null
           height?: number | null
           id?: string
+          kind?: string
           mime?: string
-          path: string
+          name?: string | null
+          path?: string | null
+          poster_path?: string | null
+          preview_url?: string | null
+          size_bytes?: number | null
           sort?: number
+          url?: string | null
           width?: number | null
         }
         Update: {
           dm_message_id?: string
+          duration_ms?: number | null
+          giphy_id?: string | null
           height?: number | null
           id?: string
+          kind?: string
           mime?: string
-          path?: string
+          name?: string | null
+          path?: string | null
+          poster_path?: string | null
+          preview_url?: string | null
+          size_bytes?: number | null
           sort?: number
+          url?: string | null
           width?: number | null
         }
         Relationships: [
@@ -410,6 +442,7 @@ export type Database = {
           sender_id: string | null
           thread_id: string
         }
+        ComputedFields: never
         Insert: {
           body?: string
           created_at?: string
@@ -485,6 +518,7 @@ export type Database = {
           thread_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           accepted_at?: string | null
           hidden?: boolean
@@ -532,6 +566,7 @@ export type Database = {
           emoji: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           dm_message_id: string
@@ -579,6 +614,7 @@ export type Database = {
           user_a: string
           user_b: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -652,6 +688,7 @@ export type Database = {
           in_tldr: boolean
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           alerts?: boolean
           created_at?: string
@@ -702,16 +739,17 @@ export type Database = {
           band_id: string
           created_at: string
           id: string
-          plan: Json
+          plan: NonNullable<Json>
           resolved_at: string | null
           source_group_id: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           band_id: string
           created_at?: string
           id?: string
-          plan: Json
+          plan: NonNullable<Json>
           resolved_at?: string | null
           source_group_id: string
           status?: string
@@ -720,7 +758,7 @@ export type Database = {
           band_id?: string
           created_at?: string
           id?: string
-          plan?: Json
+          plan?: NonNullable<Json>
           resolved_at?: string | null
           source_group_id?: string
           status?: string
@@ -762,6 +800,7 @@ export type Database = {
           status: string
           timezone: string
         }
+        ComputedFields: never
         Insert: {
           band_id: string
           category?: string | null
@@ -823,6 +862,7 @@ export type Database = {
           created_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -860,6 +900,7 @@ export type Database = {
           joined_at: string | null
           redeemed_at: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           credits_granted?: number
@@ -927,6 +968,7 @@ export type Database = {
           muted: boolean
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           group_id: string
           is_primary?: boolean
@@ -985,6 +1027,7 @@ export type Database = {
           message_id: string
           model: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           embedding: string
@@ -1009,30 +1052,55 @@ export type Database = {
       }
       message_media: {
         Row: {
+          duration_ms: number | null
+          giphy_id: string | null
           height: number | null
           id: string
+          kind: string
           message_id: string
           mime: string
-          path: string
+          name: string | null
+          path: string | null
+          poster_path: string | null
+          preview_url: string | null
+          size_bytes: number | null
           sort: number
+          url: string | null
           width: number | null
         }
+        ComputedFields: never
         Insert: {
+          duration_ms?: number | null
+          giphy_id?: string | null
           height?: number | null
           id?: string
+          kind?: string
           message_id: string
           mime?: string
-          path: string
+          name?: string | null
+          path?: string | null
+          poster_path?: string | null
+          preview_url?: string | null
+          size_bytes?: number | null
           sort?: number
+          url?: string | null
           width?: number | null
         }
         Update: {
+          duration_ms?: number | null
+          giphy_id?: string | null
           height?: number | null
           id?: string
+          kind?: string
           message_id?: string
           mime?: string
-          path?: string
+          name?: string | null
+          path?: string | null
+          poster_path?: string | null
+          preview_url?: string | null
+          size_bytes?: number | null
           sort?: number
+          url?: string | null
           width?: number | null
         }
         Relationships: [
@@ -1053,6 +1121,7 @@ export type Database = {
           subtopic: string | null
           theme: string
         }
+        ComputedFields: never
         Insert: {
           confidence?: number | null
           created_at?: string
@@ -1102,6 +1171,7 @@ export type Database = {
           parent_id: string | null
           quoted_message_id: string | null
         }
+        ComputedFields: never
         Insert: {
           also_in_group?: boolean
           answered_late?: boolean
@@ -1213,6 +1283,7 @@ export type Database = {
           target_id: string
           target_type: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           admin_id?: string | null
@@ -1267,6 +1338,7 @@ export type Database = {
           reason: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           delta: number
@@ -1325,6 +1397,7 @@ export type Database = {
           source: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           group_id: string
@@ -1372,6 +1445,186 @@ export type Database = {
           },
         ]
       }
+      poll_options: {
+        Row: {
+          added_by: string | null
+          body: string
+          created_at: string
+          id: string
+          poll_id: string
+          sort: number
+        }
+        ComputedFields: never
+        Insert: {
+          added_by?: string | null
+          body: string
+          created_at?: string
+          id?: string
+          poll_id: string
+          sort?: number
+        }
+        Update: {
+          added_by?: string | null
+          body?: string
+          created_at?: string
+          id?: string
+          poll_id?: string
+          sort?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "poll_options_added_by_fkey"
+            columns: ["added_by"]
+            isOneToOne: false
+            referencedRelation: "profile_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "poll_options_added_by_fkey"
+            columns: ["added_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "poll_options_poll_id_fkey"
+            columns: ["poll_id"]
+            isOneToOne: false
+            referencedRelation: "polls"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      poll_votes: {
+        Row: {
+          created_at: string
+          option_id: string
+          poll_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          option_id: string
+          poll_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          option_id?: string
+          poll_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "poll_votes_option_id_fkey"
+            columns: ["option_id"]
+            isOneToOne: false
+            referencedRelation: "poll_options"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "poll_votes_poll_id_fkey"
+            columns: ["poll_id"]
+            isOneToOne: false
+            referencedRelation: "polls"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "poll_votes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profile_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "poll_votes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      polls: {
+        Row: {
+          allow_add_options: boolean
+          allow_multiple: boolean
+          author_id: string | null
+          closed_at: string | null
+          created_at: string
+          ends_at: string | null
+          group_id: string
+          hide_voters: boolean
+          id: string
+          message_id: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          allow_add_options?: boolean
+          allow_multiple?: boolean
+          author_id?: string | null
+          closed_at?: string | null
+          created_at?: string
+          ends_at?: string | null
+          group_id: string
+          hide_voters?: boolean
+          id?: string
+          message_id: string
+          version?: number
+        }
+        Update: {
+          allow_add_options?: boolean
+          allow_multiple?: boolean
+          author_id?: string | null
+          closed_at?: string | null
+          created_at?: string
+          ends_at?: string | null
+          group_id?: string
+          hide_voters?: boolean
+          id?: string
+          message_id?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "polls_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profile_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "polls_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "polls_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "group_stats"
+            referencedColumns: ["group_id"]
+          },
+          {
+            foreignKeyName: "polls_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "polls_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: true
+            referencedRelation: "messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       products: {
         Row: {
           category: string
@@ -1385,6 +1638,7 @@ export type Database = {
           url: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           category: string
           category_2?: string | null
@@ -1453,18 +1707,19 @@ export type Database = {
           is_official: boolean
           last_active_at: string | null
           name: string
-          notification_prefs: Json
+          notification_prefs: NonNullable<Json>
           onboarded_at: string | null
           onboarding_step: string
           plan: string
           plan_expires_at: string | null
           primary_category: string | null
           show_exact_mrr: boolean
-          socials: Json
+          socials: NonNullable<Json>
           terms_accepted_at: string | null
           timezone: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           access_granted_at?: string | null
           ai_consent_at?: string | null
@@ -1477,14 +1732,14 @@ export type Database = {
           is_official?: boolean
           last_active_at?: string | null
           name?: string
-          notification_prefs?: Json
+          notification_prefs?: NonNullable<Json>
           onboarded_at?: string | null
           onboarding_step?: string
           plan?: string
           plan_expires_at?: string | null
           primary_category?: string | null
           show_exact_mrr?: boolean
-          socials?: Json
+          socials?: NonNullable<Json>
           terms_accepted_at?: string | null
           timezone?: string
           updated_at?: string
@@ -1501,14 +1756,14 @@ export type Database = {
           is_official?: boolean
           last_active_at?: string | null
           name?: string
-          notification_prefs?: Json
+          notification_prefs?: NonNullable<Json>
           onboarded_at?: string | null
           onboarding_step?: string
           plan?: string
           plan_expires_at?: string | null
           primary_category?: string | null
           show_exact_mrr?: boolean
-          socials?: Json
+          socials?: NonNullable<Json>
           terms_accepted_at?: string | null
           timezone?: string
           updated_at?: string
@@ -1534,6 +1789,7 @@ export type Database = {
           theme: string
           used_count: number
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           categories?: string[] | null
@@ -1595,6 +1851,7 @@ export type Database = {
           text: string
           theme: string | null
         }
+        ComputedFields: never
         Insert: {
           ai_rank?: number | null
           ai_rationale?: string | null
@@ -1672,6 +1929,7 @@ export type Database = {
           embedding: string
           model: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           daily_question_id: string
@@ -1700,6 +1958,7 @@ export type Database = {
           created_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           candidate_id: string
           created_at?: string
@@ -1741,6 +2000,7 @@ export type Database = {
           message_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           emoji: string
@@ -1792,6 +2052,7 @@ export type Database = {
           target_id: string
           target_type: string
         }
+        ComputedFields: never
         Insert: {
           action?: string | null
           created_at?: string
@@ -1875,6 +2136,7 @@ export type Database = {
           sales_30d_cents: number | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           band_id?: string | null
           checked_at?: string
@@ -1938,6 +2200,7 @@ export type Database = {
           user_id: string
           verified_at: string | null
         }
+        ComputedFields: never
         Insert: {
           band_change?: Json | null
           band_id?: string | null
@@ -2009,6 +2272,7 @@ export type Database = {
           state: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           provider: string
@@ -2040,19 +2304,20 @@ export type Database = {
       }
       revenue_secrets: {
         Row: {
-          payload: Json
+          payload: NonNullable<Json>
           provider: string
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          payload: Json
+          payload: NonNullable<Json>
           provider: string
           updated_at?: string
           user_id: string
         }
         Update: {
-          payload?: Json
+          payload?: NonNullable<Json>
           provider?: string
           updated_at?: string
           user_id?: string
@@ -2084,6 +2349,7 @@ export type Database = {
           period_start: string
           theme: string
         }
+        ComputedFields: never
         Insert: {
           answer_count?: number
           group_count?: number
@@ -2120,6 +2386,7 @@ export type Database = {
           slug: string
           sort: number
         }
+        ComputedFields: never
         Insert: {
           blurb: string
           color: string
@@ -2139,32 +2406,33 @@ export type Database = {
       tldr_asks: {
         Row: {
           answer: string | null
-          citations: Json
+          citations: NonNullable<Json>
           conversation_id: string
           created_at: string
           id: string
           question: string
-          suggestions: Json
+          suggestions: NonNullable<Json>
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           answer?: string | null
-          citations?: Json
+          citations?: NonNullable<Json>
           conversation_id: string
           created_at?: string
           id?: string
           question: string
-          suggestions?: Json
+          suggestions?: NonNullable<Json>
           user_id: string
         }
         Update: {
           answer?: string | null
-          citations?: Json
+          citations?: NonNullable<Json>
           conversation_id?: string
           created_at?: string
           id?: string
           question?: string
-          suggestions?: Json
+          suggestions?: NonNullable<Json>
           user_id?: string
         }
         Relationships: [
@@ -2198,6 +2466,7 @@ export type Database = {
           title: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -2247,6 +2516,7 @@ export type Database = {
           text: string
           theme: string | null
         }
+        ComputedFields: never
         Insert: {
           answer_count?: number
           created_at?: string
@@ -2329,6 +2599,7 @@ export type Database = {
           blocker_id: string
           created_at: string
         }
+        ComputedFields: never
         Insert: {
           blocked_id: string
           blocker_id: string
@@ -2381,6 +2652,7 @@ export type Database = {
           member_count: number | null
           peeks_today: number | null
         }
+        ComputedFields: never
         Relationships: []
       }
       profile_cards: {
@@ -2403,6 +2675,7 @@ export type Database = {
           revenue_provider: string | null
           socials: Json | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "products_category_2_fkey"
@@ -2430,8 +2703,12 @@ export type Database = {
     }
     Functions: {
       accept_dm: { Args: { p_thread: string }; Returns: undefined }
-      accept_terms: { Args: never; Returns: undefined }
-      ack_band_change: { Args: never; Returns: undefined }
+      accept_terms: { Args: Record<PropertyKey, never>; Returns: undefined }
+      ack_band_change: { Args: Record<PropertyKey, never>; Returns: undefined }
+      add_poll_option: {
+        Args: { p_body: string; p_poll: string }
+        Returns: string
+      }
       admin_add_ai_candidates: {
         Args: { p_group: string; p_items: Json; p_run: string }
         Returns: number
@@ -2441,7 +2718,10 @@ export type Database = {
         Returns: string
       }
       admin_agent_context: { Args: { p_group: string }; Returns: Json }
-      admin_agent_groups: { Args: never; Returns: string[] }
+      admin_agent_groups: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
       admin_apply_split: { Args: { p_proposal: string }; Returns: Json }
       admin_ban_user: {
         Args: { p_note?: string; p_report?: string; p_user: string }
@@ -2464,7 +2744,7 @@ export type Database = {
         Args: { p_day: string; p_text: string }
         Returns: undefined
       }
-      admin_groups: { Args: never; Returns: Json }
+      admin_groups: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_log_ai_run: {
         Args: {
           p_error?: string
@@ -2483,9 +2763,9 @@ export type Database = {
         Returns: undefined
       }
       admin_moderation_log: { Args: { p_limit?: number }; Returns: Json }
-      admin_overview: { Args: never; Returns: Json }
+      admin_overview: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_profile_for_push: { Args: { p_user_id: string }; Returns: Json }
-      admin_question_board: { Args: never; Returns: Json }
+      admin_question_board: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_recheck_revenue: {
         Args: {
           p_commits_90d?: number
@@ -2532,7 +2812,7 @@ export type Database = {
         Args: { p_note?: string; p_user: string }
         Returns: undefined
       }
-      admin_run_splits: { Args: never; Returns: number }
+      admin_run_splits: { Args: Record<PropertyKey, never>; Returns: number }
       admin_save_oauth_state: {
         Args: { p_provider: string; p_state: string; p_user: string }
         Returns: undefined
@@ -2557,8 +2837,11 @@ export type Database = {
         Returns: undefined
       }
       admin_take_oauth_state: { Args: { p_state: string }; Returns: Json }
-      admin_tldr_hot: { Args: never; Returns: Json }
-      admin_tldr_insight_inputs: { Args: never; Returns: Json }
+      admin_tldr_hot: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_tldr_insight_inputs: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       admin_tldr_save_embeddings: {
         Args: { p_model: string; p_rows: Json }
         Returns: number
@@ -2583,8 +2866,21 @@ export type Database = {
       answer_share_preview: { Args: { p_message: string }; Returns: Json }
       block_user: { Args: { p_user: string }; Returns: undefined }
       change_primary_category: { Args: { p_category: string }; Returns: Json }
+      close_poll: { Args: { p_poll: string }; Returns: undefined }
       create_answer_share: {
         Args: { p_message: string; p_show_identity?: boolean }
+        Returns: string
+      }
+      create_poll: {
+        Args: {
+          p_allow_add_options?: boolean
+          p_allow_multiple?: boolean
+          p_ends_at?: string
+          p_group: string
+          p_hide_voters?: boolean
+          p_options: string[]
+          p_question: string
+        }
         Returns: string
       }
       crowned_users: {
@@ -2593,10 +2889,13 @@ export type Database = {
       }
       delete_dm: { Args: { p_message: string }; Returns: Json }
       delete_message: { Args: { p_message: string }; Returns: Json }
-      dev_clear_my_answer_today: { Args: never; Returns: undefined }
+      dev_clear_my_answer_today: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       dev_reset_peeks: { Args: { p_credits?: number }; Returns: undefined }
       dev_set_my_plan: { Args: { p_plan: string }; Returns: undefined }
-      disconnect_revenue: { Args: never; Returns: string }
+      disconnect_revenue: { Args: Record<PropertyKey, never>; Returns: string }
       edit_message: {
         Args: { p_body: string; p_message: string }
         Returns: undefined
@@ -2613,21 +2912,24 @@ export type Database = {
       group_state: { Args: { p_group: string }; Returns: Json }
       invite_code_status: { Args: { p_code: string }; Returns: Json }
       join_category_group: { Args: { p_group: string }; Returns: undefined }
-      joinable_groups: { Args: never; Returns: Json }
+      joinable_groups: { Args: Record<PropertyKey, never>; Returns: Json }
       leave_group: { Args: { p_group: string }; Returns: undefined }
-      me: { Args: never; Returns: Json }
-      my_band_change: { Args: never; Returns: Json }
-      my_bookmarks: { Args: never; Returns: Json }
-      my_eavesdrops: { Args: never; Returns: Json }
-      my_entitlements: { Args: never; Returns: Json }
-      my_groups: { Args: never; Returns: Json }
-      my_invites: { Args: never; Returns: Json }
-      my_ladder: { Args: never; Returns: Json }
-      my_placement: { Args: never; Returns: Json }
-      my_threads: { Args: never; Returns: Json }
+      me: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_band_change: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_bookmarks: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_eavesdrops: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_entitlements: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_groups: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_invites: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_ladder: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_placement: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_threads: { Args: Record<PropertyKey, never>; Returns: Json }
       open_dm: { Args: { p_user: string }; Returns: string }
-      open_jaryd_dm: { Args: never; Returns: string }
-      past_question_categories: { Args: never; Returns: Json }
+      open_jaryd_dm: { Args: Record<PropertyKey, never>; Returns: string }
+      past_question_categories: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       past_questions: {
         Args: {
           p_category: string
@@ -2637,7 +2939,8 @@ export type Database = {
         }
         Returns: Json
       }
-      place_me: { Args: never; Returns: Json }
+      place_me: { Args: Record<PropertyKey, never>; Returns: Json }
+      poll_results: { Args: { p_messages: string[] }; Returns: Json }
       post_answer: {
         Args: { p_body: string; p_day: string; p_media?: Json }
         Returns: string
@@ -2719,12 +3022,16 @@ export type Database = {
       }
       tldr_search: { Args: { p_query: string }; Returns: Json }
       tldr_themes: { Args: { p_period?: string }; Returns: Json }
-      tldr_usage: { Args: never; Returns: Json }
+      tldr_usage: { Args: Record<PropertyKey, never>; Returns: Json }
       toggle_bookmark: { Args: { p_message: string }; Returns: boolean }
       touch_presence: { Args: { p_timezone?: string }; Returns: undefined }
       unblock_user: { Args: { p_user: string }; Returns: undefined }
       update_eavesdrop: {
         Args: { p_alerts?: boolean; p_group: string; p_in_tldr?: boolean }
+        Returns: Json
+      }
+      vote_poll: {
+        Args: { p_options: string[]; p_poll: string }
         Returns: Json
       }
       vote_question: { Args: { p_candidate: string }; Returns: Json }

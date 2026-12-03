@@ -39,4 +39,9 @@ export const glyphs = {
   send: require('../../../assets/images/glyphs/arrow-circle-right.png'),
   sendSolid: require('../../../assets/images/glyphs/arrow-circle-right-solid.png'),
   userPlusSolid: require('../../../assets/images/glyphs/user-plus-solid.png'),
+  camera: require('../../../assets/images/glyphs/camera.png'),
+  image: require('../../../assets/images/glyphs/image.png'),
+  fileImport: require('../../../assets/images/glyphs/file-import-solid.png'),
+  file: require('../../../assets/images/glyphs/file.png'),
+  poll: require('../../../assets/images/glyphs/poll.png'),
 } as const;

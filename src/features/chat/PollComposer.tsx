@@ -49,6 +49,7 @@ export function PollComposer({ visible, onClose, onSubmit }: Props) {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const inputs = useRef<(TextInput | null)[]>([]);
+  const questionRef = useRef<TextInput>(null);
 
   useEffect(() => {
     if (!visible) return;
@@ -121,7 +122,10 @@ export function PollComposer({ visible, onClose, onSubmit }: Props) {
   };
 
   return (
-    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
+    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet"
+      onRequestClose={onClose}
+      onShow={() => questionRef.current?.focus()}
+    >
       <KeyboardAvoidingView
         style={{ flex: 1, backgroundColor: '#0E100F' }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -142,6 +146,7 @@ export function PollComposer({ visible, onClose, onSubmit }: Props) {
           <View style={{ gap: 8 }}>
             <Label>QUESTION</Label>
             <TextInput
+              ref={questionRef}
               value={question}
               onChangeText={(v) => {
                 setQuestion(v);
@@ -151,7 +156,6 @@ export function PollComposer({ visible, onClose, onSubmit }: Props) {
               placeholderTextColor="#5E655F"
               maxLength={300}
               multiline
-              autoFocus
               style={{ ...field, minHeight: 50 }}
             />
           </View>

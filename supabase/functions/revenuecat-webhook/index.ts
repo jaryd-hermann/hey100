@@ -10,7 +10,7 @@
  */
 
 import { higher, planFromId, setPlan, syncPlanFromRevenueCat, type Plan } from '../_shared/plan.ts';
-import { CORS, env, json } from '../_shared/push.ts';
+import { admin, CORS, env, json } from '../_shared/push.ts';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -37,7 +37,22 @@ type Event = {
   new_product_id?: string;
   transferred_from?: string[];
   transferred_to?: string[];
+  event_timestamp_ms?: number;
 };
+
+/** Bounties (D48) pay after the first renewal and void on refund or expiry. */
+const BOUNTY_EVENTS = new Set(['RENEWAL', 'REFUND', 'EXPIRATION', 'CANCELLATION']);
+
+async function recordForBounties(userId: string, type: string, event: Event): Promise<void> {
+  const at = event.event_timestamp_ms ? new Date(event.event_timestamp_ms).toISOString() : null;
+  const { error } = await admin().rpc('admin_record_subscription_event', {
+    p_user: userId,
+    p_type: type,
+    p_product: event.product_id ?? null,
+    p_at: at,
+  });
+  if (error) console.error('[revenuecat] bounty event', error.message);
+}
 
 function authorized(req: Request): boolean {
   const secret = env('REVENUECAT_WEBHOOK_SECRET');
@@ -103,6 +118,7 @@ Deno.serve(async (req) => {
     if (!userId) return json({ ok: true, skipped: 'anonymous' });
 
     const plan = await sync(userId, type, event);
+    if (BOUNTY_EVENTS.has(type)) await recordForBounties(userId, type, event);
     return json({ ok: true, type, plan });
   } catch (error) {
     return json({ error: error instanceof Error ? error.message : 'update_failed' }, 500);

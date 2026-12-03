@@ -153,6 +153,313 @@ export type Database = {
           },
         ]
       }
+      bounties: {
+        Row: {
+          band_id: string
+          category: string | null
+          created_at: string
+          created_by: string | null
+          ends_at: string
+          id: string
+          reward_cents: number
+          slots: number
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          band_id: string
+          category?: string | null
+          created_at?: string
+          created_by?: string | null
+          ends_at: string
+          id?: string
+          reward_cents: number
+          slots: number
+          status?: string
+        }
+        Update: {
+          band_id?: string
+          category?: string | null
+          created_at?: string
+          created_by?: string | null
+          ends_at?: string
+          id?: string
+          reward_cents?: number
+          slots?: number
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bounties_band_id_fkey"
+            columns: ["band_id"]
+            isOneToOne: false
+            referencedRelation: "bands"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bounties_category_fkey"
+            columns: ["category"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["slug"]
+          },
+          {
+            foreignKeyName: "bounties_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profile_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bounties_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bounty_accepts: {
+        Row: {
+          accepted_at: string
+          bounty_id: string
+          id: string
+          price_cents: number
+          show_on_board: boolean
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string
+          bounty_id: string
+          id?: string
+          price_cents: number
+          show_on_board?: boolean
+          status?: string
+          user_id: string
+        }
+        Update: {
+          accepted_at?: string
+          bounty_id?: string
+          id?: string
+          price_cents?: number
+          show_on_board?: boolean
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bounty_accepts_bounty_id_fkey"
+            columns: ["bounty_id"]
+            isOneToOne: false
+            referencedRelation: "bounties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bounty_accepts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profile_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bounty_accepts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bounty_claims: {
+        Row: {
+          accept_id: string
+          amount_cents: number
+          answer_deadline: string
+          answers: number
+          bounty_id: string
+          id: string
+          invitee_id: string
+          inviter_id: string
+          paid_at: string | null
+          payable_at: string | null
+          payout_id: string | null
+          plan: string
+          qualified_at: string | null
+          redemption_id: string | null
+          renewed_at: string | null
+          reserved_at: string
+          review: boolean
+          review_reasons: string[]
+          status: string
+          updated_at: string
+          void_reason: string | null
+          voided_at: string | null
+          waitlist_checked_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          accept_id: string
+          amount_cents: number
+          answer_deadline: string
+          answers?: number
+          bounty_id: string
+          id?: string
+          invitee_id: string
+          inviter_id: string
+          paid_at?: string | null
+          payable_at?: string | null
+          payout_id?: string | null
+          plan: string
+          qualified_at?: string | null
+          redemption_id?: string | null
+          renewed_at?: string | null
+          reserved_at?: string
+          review?: boolean
+          review_reasons?: string[]
+          status?: string
+          updated_at?: string
+          void_reason?: string | null
+          voided_at?: string | null
+          waitlist_checked_at?: string | null
+        }
+        Update: {
+          accept_id?: string
+          amount_cents?: number
+          answer_deadline?: string
+          answers?: number
+          bounty_id?: string
+          id?: string
+          invitee_id?: string
+          inviter_id?: string
+          paid_at?: string | null
+          payable_at?: string | null
+          payout_id?: string | null
+          plan?: string
+          qualified_at?: string | null
+          redemption_id?: string | null
+          renewed_at?: string | null
+          reserved_at?: string
+          review?: boolean
+          review_reasons?: string[]
+          status?: string
+          updated_at?: string
+          void_reason?: string | null
+          voided_at?: string | null
+          waitlist_checked_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bounty_claims_accept_id_fkey"
+            columns: ["accept_id"]
+            isOneToOne: false
+            referencedRelation: "bounty_accepts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bounty_claims_bounty_id_fkey"
+            columns: ["bounty_id"]
+            isOneToOne: false
+            referencedRelation: "bounties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bounty_claims_invitee_id_fkey"
+            columns: ["invitee_id"]
+            isOneToOne: true
+            referencedRelation: "profile_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bounty_claims_invitee_id_fkey"
+            columns: ["invitee_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bounty_claims_inviter_id_fkey"
+            columns: ["inviter_id"]
+            isOneToOne: false
+            referencedRelation: "profile_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bounty_claims_inviter_id_fkey"
+            columns: ["inviter_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bounty_claims_payout_fkey"
+            columns: ["payout_id"]
+            isOneToOne: false
+            referencedRelation: "bounty_payouts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bounty_claims_redemption_id_fkey"
+            columns: ["redemption_id"]
+            isOneToOne: false
+            referencedRelation: "invite_redemptions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bounty_payouts: {
+        Row: {
+          amount_cents: number
+          created_at: string
+          error: string | null
+          id: string
+          method: string
+          paid_at: string | null
+          status: string
+          stripe_transfer_id: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_cents: number
+          created_at?: string
+          error?: string | null
+          id?: string
+          method?: string
+          paid_at?: string | null
+          status?: string
+          stripe_transfer_id?: string | null
+          user_id: string
+        }
+        Update: {
+          amount_cents?: number
+          created_at?: string
+          error?: string | null
+          id?: string
+          method?: string
+          paid_at?: string | null
+          status?: string
+          stripe_transfer_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bounty_payouts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profile_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bounty_payouts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       categories: {
         Row: {
           active: boolean
@@ -1846,6 +2153,8 @@ export type Database = {
           ai_rationale: string | null
           ai_run_id: string | null
           author_user_id: string | null
+          carried_from: string | null
+          carry_over: boolean
           created_at: string
           for_date: string
           group_id: string
@@ -1863,6 +2172,8 @@ export type Database = {
           ai_rationale?: string | null
           ai_run_id?: string | null
           author_user_id?: string | null
+          carried_from?: string | null
+          carry_over?: boolean
           created_at?: string
           for_date: string
           group_id: string
@@ -1879,6 +2190,8 @@ export type Database = {
           ai_rationale?: string | null
           ai_run_id?: string | null
           author_user_id?: string | null
+          carried_from?: string | null
+          carry_over?: boolean
           created_at?: string
           for_date?: string
           group_id?: string
@@ -1903,6 +2216,13 @@ export type Database = {
             columns: ["author_user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "question_candidates_carried_from_fkey"
+            columns: ["carried_from"]
+            isOneToOne: false
+            referencedRelation: "question_candidates"
             referencedColumns: ["id"]
           },
           {
@@ -2708,6 +3028,10 @@ export type Database = {
       }
     }
     Functions: {
+      accept_bounty: {
+        Args: { p_agree: boolean; p_bounty: string; p_show: boolean }
+        Returns: Json
+      }
       accept_dm: { Args: { p_thread: string }; Returns: undefined }
       accept_terms: { Args: Record<PropertyKey, never>; Returns: undefined }
       ack_band_change: { Args: Record<PropertyKey, never>; Returns: undefined }
@@ -2734,6 +3058,23 @@ export type Database = {
         Returns: undefined
       }
       admin_block_signals: { Args: { p_limit?: number }; Returns: Json }
+      admin_bounties: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_bounty_claim: {
+        Args: { p_action: string; p_claim: string; p_note?: string }
+        Returns: undefined
+      }
+      admin_bounty_payouts_due: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      admin_bounty_waitlist_queue: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      admin_bounty_waitlist_result: {
+        Args: { p_claim: string; p_on_waitlist: boolean; p_since: string }
+        Returns: undefined
+      }
       admin_claim_push_batch: { Args: { p_limit?: number }; Returns: Json }
       admin_dismiss_split: { Args: { p_proposal: string }; Returns: undefined }
       admin_due_rechecks: {
@@ -2770,6 +3111,7 @@ export type Database = {
       }
       admin_moderation_log: { Args: { p_limit?: number }; Returns: Json }
       admin_overview: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_payout_account: { Args: { p_user: string }; Returns: Json }
       admin_profile_for_push: { Args: { p_user_id: string }; Returns: Json }
       admin_question_board: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_recheck_revenue: {
@@ -2782,6 +3124,17 @@ export type Database = {
           p_user: string
         }
         Returns: Json
+      }
+      admin_record_bounty_payout: {
+        Args: {
+          p_amount: number
+          p_claims: string[]
+          p_error: string
+          p_method: string
+          p_transfer: string
+          p_user: string
+        }
+        Returns: string
       }
       admin_record_revenue: {
         Args: {
@@ -2796,6 +3149,15 @@ export type Database = {
           p_user: string
         }
         Returns: Json
+      }
+      admin_record_subscription_event: {
+        Args: {
+          p_at: string
+          p_product: string
+          p_type: string
+          p_user: string
+        }
+        Returns: undefined
       }
       admin_remove_from_group: {
         Args: {
@@ -2834,6 +3196,25 @@ export type Database = {
         }
         Returns: undefined
       }
+      admin_set_payout_account: {
+        Args: {
+          p_account: string
+          p_country: string
+          p_details: boolean
+          p_enabled: boolean
+          p_user: string
+        }
+        Returns: undefined
+      }
+      admin_set_payout_status_by_account: {
+        Args: {
+          p_account: string
+          p_country: string
+          p_details: boolean
+          p_enabled: boolean
+        }
+        Returns: undefined
+      }
       admin_set_plan: {
         Args: { p_expires?: string; p_plan: string; p_user: string }
         Returns: string
@@ -2864,6 +3245,18 @@ export type Database = {
         Args: { p_action: string; p_candidate: string; p_text?: string }
         Returns: undefined
       }
+      admin_upsert_bounty: {
+        Args: {
+          p_band: string
+          p_category: string
+          p_ends_at: string
+          p_id: string
+          p_reward_cents: number
+          p_slots: number
+          p_status: string
+        }
+        Returns: string
+      }
       admin_users: {
         Args: { p_limit?: number; p_query?: string }
         Returns: Json
@@ -2871,6 +3264,7 @@ export type Database = {
       answer_share: { Args: { p_id: string }; Returns: Json }
       answer_share_preview: { Args: { p_message: string }; Returns: Json }
       block_user: { Args: { p_user: string }; Returns: undefined }
+      bounties_board: { Args: Record<PropertyKey, never>; Returns: Json }
       change_primary_category: { Args: { p_category: string }; Returns: Json }
       close_poll: { Args: { p_poll: string }; Returns: undefined }
       create_answer_share: {
@@ -2924,6 +3318,8 @@ export type Database = {
       me: { Args: Record<PropertyKey, never>; Returns: Json }
       my_band_change: { Args: Record<PropertyKey, never>; Returns: Json }
       my_bookmarks: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_bounties: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_earnings: { Args: Record<PropertyKey, never>; Returns: Json }
       my_eavesdrops: { Args: Record<PropertyKey, never>; Returns: Json }
       my_entitlements: { Args: Record<PropertyKey, never>; Returns: Json }
       my_groups: { Args: Record<PropertyKey, never>; Returns: Json }
@@ -2993,6 +3389,10 @@ export type Database = {
         Returns: string
       }
       set_ai_consent: { Args: { p_consent: boolean }; Returns: undefined }
+      set_bounty_visibility: {
+        Args: { p_bounty: string; p_show: boolean }
+        Returns: undefined
+      }
       set_eavesdrop: {
         Args: { p_alerts?: boolean; p_group: string; p_on: boolean }
         Returns: Json

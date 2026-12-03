@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 
 import { useAuth } from '@/features/auth/AuthProvider';
+import { setFlagProperties } from '@/lib/flags';
 import { getSupabase } from '@/lib/supabase';
 import type { Tables } from '@/types/supabase';
 
@@ -60,7 +61,9 @@ export function useMe() {
       if (!db) return null;
       const { data, error } = await db.rpc('me');
       if (error) throw error;
-      return data as unknown as Me | null;
+      const me = data as unknown as Me | null;
+      if (me) setFlagProperties({ is_admin: me.profile.is_admin, plan: me.plan });
+      return me;
     },
   });
 }

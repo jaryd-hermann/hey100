@@ -59,10 +59,13 @@ const PREF: Record<string, string> = {
   dm_request: 'dms',
   eavesdrop: 'eavesdrop',
   weekly_digest: 'digest',
+  group_activity: 'groups',
+  group_poll: 'groups',
+  group_digest: 'groups',
 };
 
 /** Dropped during quiet hours rather than held until morning. */
-const ENGAGEMENT = new Set(['eavesdrop', 'weekly_digest']);
+const ENGAGEMENT = new Set(['eavesdrop', 'weekly_digest', 'group_activity', 'group_poll', 'group_digest']);
 /** Moderation alerts to admins: no prefs, no quiet hours (Apple 1.2, act within 24h). */
 const ASAP = new Set(['admin_report']);
 

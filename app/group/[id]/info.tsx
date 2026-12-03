@@ -9,7 +9,15 @@ import { useToast } from '@/components/ui/Toast';
 import { Txt } from '@/components/ui/Txt';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { getSupabase } from '@/lib/supabase';
-import { groupKey, setEavesdrop, setMuted, useGroupDays, useGroupState } from '@/features/chat/api';
+import {
+  groupKey,
+  groupNotifyKey,
+  setEavesdrop,
+  setMuted,
+  useGroupDays,
+  useGroupState,
+} from '@/features/chat/api';
+import { NotifyModeCard } from '@/features/chat/NotifyModeCard';
 import { EAVESDROPS_KEY } from '@/features/peek/useEavesdrops';
 import { MemberRow, useMembers } from '@/features/chat/members';
 import { QuestionRow } from '@/features/chat/QuestionRow';
@@ -104,8 +112,11 @@ export default function GroupInfo() {
     if (!userId || !s) return;
     try {
       await setMuted(groupId, userId, !s.muted);
-      await queryClient.invalidateQueries({ queryKey: groupKey(groupId) });
-      toast(s.muted ? 'Notifications on' : 'Muted. You\u2019ll still get today\u2019s question.');
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: groupKey(groupId) }),
+        queryClient.invalidateQueries({ queryKey: groupNotifyKey(groupId) }),
+      ]);
+      toast(s.muted ? 'Notifications on' : 'Muted. No pushes from this group.');
     } catch {
       toast('Could not update. Try again.');
     }
@@ -157,6 +168,8 @@ export default function GroupInfo() {
             <Glyph source={glyphs.search} size={17} color="#FFFFFF" />
           </Pressable>
         </View>
+
+        {s?.is_member ? <NotifyModeCard groupId={groupId} /> : null}
 
         <View
           style={{

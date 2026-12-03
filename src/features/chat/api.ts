@@ -519,6 +519,22 @@ export async function setMuted(groupId: string, userId: string, muted: boolean) 
   if (error) throw error;
 }
 
+export type NotifyMode = 'stream' | 'digest';
+export type GroupNotify = { mode: NotifyMode; recommended: NotifyMode; chosen: boolean; muted: boolean };
+
+export const groupNotifyKey = (groupId: string) => ['group-notify', groupId] as const;
+
+export async function getGroupNotify(groupId: string): Promise<GroupNotify | null> {
+  const { data, error } = await need().rpc('group_notify', { p_group: groupId });
+  if (error) throw error;
+  return (data ?? null) as GroupNotify | null;
+}
+
+export async function setGroupNotify(groupId: string, mode: NotifyMode) {
+  const { error } = await need().rpc('set_group_notify', { p_group: groupId, p_mode: mode });
+  if (error) throw error;
+}
+
 /* ---------------------------------------------------------------- */
 /* Writes                                                           */
 /* ---------------------------------------------------------------- */

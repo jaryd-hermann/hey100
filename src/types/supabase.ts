@@ -962,10 +962,12 @@ export type Database = {
           group_id: string
           is_primary: boolean
           joined_at: string
+          last_digest_at: string | null
           last_read_at: string | null
           left_at: string | null
           left_reason: string | null
           muted: boolean
+          notify_mode: string | null
           user_id: string
         }
         ComputedFields: never
@@ -973,20 +975,24 @@ export type Database = {
           group_id: string
           is_primary?: boolean
           joined_at?: string
+          last_digest_at?: string | null
           last_read_at?: string | null
           left_at?: string | null
           left_reason?: string | null
           muted?: boolean
+          notify_mode?: string | null
           user_id: string
         }
         Update: {
           group_id?: string
           is_primary?: boolean
           joined_at?: string
+          last_digest_at?: string | null
           last_read_at?: string | null
           left_at?: string | null
           left_reason?: string | null
           muted?: boolean
+          notify_mode?: string | null
           user_id?: string
         }
         Relationships: [
@@ -2905,6 +2911,7 @@ export type Database = {
         Returns: Json
       }
       group_member_order: { Args: { p_group: string }; Returns: string[] }
+      group_notify: { Args: { p_group: string }; Returns: Json }
       group_search: {
         Args: { p_group: string; p_query: string }
         Returns: Json
@@ -2989,6 +2996,10 @@ export type Database = {
       set_eavesdrop: {
         Args: { p_alerts?: boolean; p_group: string; p_on: boolean }
         Returns: Json
+      }
+      set_group_notify: {
+        Args: { p_group: string; p_mode: string }
+        Returns: undefined
       }
       start_peek: { Args: { p_group: string }; Returns: Json }
       submit_question: {

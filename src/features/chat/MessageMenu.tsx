@@ -55,7 +55,7 @@ export function MessageMenu({
   if (!message) return null;
 
   const editable =
-    mine && Date.now() - new Date(message.created_at).getTime() < EDIT_MINUTES * 60_000;
+    mine && !message.poll && Date.now() - new Date(message.created_at).getTime() < EDIT_MINUTES * 60_000;
   const name = message.author?.name || 'them';
   const act = (action: MenuAction) => {
     onClose();

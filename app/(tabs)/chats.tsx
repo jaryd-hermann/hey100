@@ -322,7 +322,7 @@ function ThreadItem({ thread: t, onPress }: { thread: ThreadRow; onPress: () => 
   const preview = t.last
     ? t.last.deleted
       ? 'Message removed'
-      : t.last.body || (t.last.has_media ? 'Photo' : '')
+      : t.last.body || (t.last.has_media ? 'Attachment' : '')
     : t.awaiting_reply
       ? 'Waiting for a reply'
       : '';

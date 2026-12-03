@@ -1,7 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
-import { Image } from 'expo-image';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -14,7 +13,9 @@ import { useToast } from '@/components/ui/Toast';
 import { Txt } from '@/components/ui/Txt';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { BLOCKS_KEY, blockUser, type ReportTarget } from '@/features/chat/api';
+import type { UploadControl } from '@/features/chat/attachments';
 import { Composer } from '@/features/chat/Composer';
+import { MediaGrid, mediaLabel } from '@/features/chat/MediaView';
 import { ReactionBar } from '@/features/chat/ReactionBar';
 import {
   acceptDm,
@@ -69,10 +70,10 @@ export default function DmScreen() {
   const other = thread?.other;
   const nameOf = (senderId: string | null) => (senderId === userId ? 'You' : other?.name || 'Member');
 
-  const send = async (body: string, files: Parameters<typeof sendDm>[3]) => {
+  const send = async (body: string, files: Parameters<typeof sendDm>[3], upload: UploadControl) => {
     if (!userId) return;
     try {
-      await sendDm(threadId, userId, body, files, quoted?.id, replyTo?.id);
+      await sendDm(threadId, userId, body, files, quoted?.id, replyTo?.id, upload);
       setQuoted(null);
       setReplyTo(null);
       await Promise.all([refresh(), queryClient.invalidateQueries({ queryKey: THREADS_KEY })]);
@@ -184,12 +185,12 @@ export default function DmScreen() {
           mode="dm"
           context={
             replyTo
-              ? { label: `REPLYING TO ${nameOf(replyTo.sender_id).toUpperCase()}`, text: replyTo.body || 'Photo', onClear: () => setReplyTo(null) }
+              ? { label: `REPLYING TO ${nameOf(replyTo.sender_id).toUpperCase()}`, text: replyTo.body || mediaLabel(replyTo.media[0]?.kind), onClear: () => setReplyTo(null) }
               : quoted
                 ? { label: 'QUOTING AN ANSWER', text: quoted.text, onClear: () => setQuoted(null) }
                 : null
           }
-          onSend={(body, files) => send(body, files)}
+          onSend={(body, files, opts) => send(body, files, opts.upload)}
         />
       )}
 
@@ -336,7 +337,7 @@ function Bubble({
                   {replyName}
                 </Txt>
                 <Txt size={13} color={mine ? '#555' : '#C9CEC8'} numberOfLines={2}>
-                  {m.reply_snapshot.body || (m.reply_snapshot.has_media ? 'Photo' : 'Message')}
+                  {m.reply_snapshot.body || (m.reply_snapshot.has_media ? mediaLabel(m.reply_snapshot.media_kind) : 'Message')}
                 </Txt>
               </View>
             ) : null}
@@ -350,9 +351,7 @@ function Bubble({
                 </Txt>
               </View>
             ) : null}
-            {m.media.map((item) => (
-              <Image key={item.path} source={item.url ? { uri: item.url } : undefined} contentFit="cover" style={{ width: 220, height: 220, borderRadius: 12, backgroundColor: '#3C3C3B' }} />
-            ))}
+            {m.media.length ? <MediaGrid media={m.media} mine={mine} /> : null}
             {m.body ? (
               <Txt size={15.5} lh={1.4} color={mine ? htg.mineInk : '#FFFFFF'} selectable>
                 {m.body}

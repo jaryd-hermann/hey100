@@ -34,11 +34,14 @@ import {
   useReportedIds,
   type ChatMessage,
   type GroupDay,
+  type UploadControl,
 } from '@/features/chat/api';
 import { Composer } from '@/features/chat/Composer';
 import { LockedRoom } from '@/features/chat/LockedRoom';
 import { DayDivider, dayLabel, NewDivider, TodayCard } from '@/features/chat/DayDivider';
 import { MessageRow } from '@/features/chat/MessageRow';
+import { PollComposer } from '@/features/chat/PollComposer';
+import { createPoll, type NewPoll } from '@/features/chat/polls';
 import { useMessageActions } from '@/features/chat/useMessageActions';
 import { AboveYouCarousel, answeredAbove } from '@/features/peek/AboveYouCarousel';
 import { PeekScreen } from '@/features/peek/PeekScreen';
@@ -187,6 +190,7 @@ export default function GroupScreen() {
   );
   // Info and Ask are native form sheets; blur the room behind them until we're focused again.
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [polling, setPolling] = useState(false);
   useFocusEffect(useCallback(() => setSheetOpen(false), []));
   const openThread = (messageId: string) =>
     router.push({ pathname: '/group/[id]/thread/[messageId]', params: { id: groupId, messageId } });
@@ -254,18 +258,19 @@ export default function GroupScreen() {
   const send = async (
     body: string,
     files: Parameters<typeof postAnswer>[4],
-    opts: { alsoInGroup: boolean },
+    opts: { alsoInGroup: boolean; upload: UploadControl },
   ) => {
     if (!userId) return;
     try {
       if (answering) {
-        await postAnswer(groupId, userId, answering.id, body, files);
+        await postAnswer(groupId, userId, answering.id, body, files, opts.upload);
         setAnswerDay(null);
         void queryClient.invalidateQueries({ queryKey: LADDER_KEY });
       } else {
         await postMessage(groupId, userId, body, files, {
           quotedId: quote?.id ?? null,
           alsoInGroup: opts.alsoInGroup,
+          upload: opts.upload,
         });
         setQuote(null);
       }
@@ -274,6 +279,16 @@ export default function GroupScreen() {
     } catch (e) {
       throw new Error(chatError(e instanceof Error ? e.message : null));
     }
+  };
+
+  const submitPoll = async (poll: NewPoll) => {
+    try {
+      await createPoll(groupId, poll);
+    } catch (e) {
+      throw new Error(chatError(e instanceof Error ? e.message : null));
+    }
+    await refresh();
+    list.current?.scrollToOffset({ offset: 0, animated: true });
   };
 
   return (
@@ -538,6 +553,7 @@ export default function GroupScreen() {
                 : null
           }
           onSend={send}
+          onCreatePoll={answering ? undefined : () => setPolling(true)}
           footer={
             late
               ? null
@@ -567,6 +583,7 @@ export default function GroupScreen() {
       )}
 
       {actions.sheets}
+      <PollComposer visible={polling} onClose={() => setPolling(false)} onSubmit={submitPoll} />
       {sheetOpen ? (
         <BlurView
           intensity={40}

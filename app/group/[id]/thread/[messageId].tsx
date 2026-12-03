@@ -7,7 +7,16 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Txt } from '@/components/ui/Txt';
 import { useAuth } from '@/features/auth/AuthProvider';
-import { chatError, groupKey, postMessage, useBlockedIds, useGroupRealtime, useGroupState, useThread } from '@/features/chat/api';
+import {
+  chatError,
+  groupKey,
+  postMessage,
+  useBlockedIds,
+  useGroupRealtime,
+  useGroupState,
+  useThread,
+  type UploadControl,
+} from '@/features/chat/api';
 import { Composer } from '@/features/chat/Composer';
 import { MessageRow } from '@/features/chat/MessageRow';
 import { useMessageActions } from '@/features/chat/useMessageActions';
@@ -30,10 +39,10 @@ export default function ThreadScreen() {
   const parent = thread.data?.parent;
   const replies = (thread.data?.replies ?? []).filter((m) => !m.author_id || m.author_id === userId || !blocked.has(m.author_id));
 
-  const send = async (body: string, files: Parameters<typeof postMessage>[3], opts: { alsoInGroup: boolean }) => {
+  const send = async (body: string, files: Parameters<typeof postMessage>[3], opts: { alsoInGroup: boolean; upload: UploadControl }) => {
     if (!userId) return;
     try {
-      await postMessage(groupId, userId, body, files, { parentId, alsoInGroup: opts.alsoInGroup });
+      await postMessage(groupId, userId, body, files, { parentId, alsoInGroup: opts.alsoInGroup, upload: opts.upload });
       await queryClient.invalidateQueries({ queryKey: groupKey(groupId) });
     } catch (e) {
       throw new Error(chatError(e instanceof Error ? e.message : null));

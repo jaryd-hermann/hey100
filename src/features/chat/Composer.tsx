@@ -1,9 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
-import * as ImageManipulator from 'expo-image-manipulator';
-import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Glyph, glyphs } from '@/components/brand/Glyph';
@@ -12,10 +10,15 @@ import { captureEvent } from '@/lib/analytics';
 import { blockedPhrase } from '@/lib/contentFilter';
 import { htg } from '@/theme/tokens';
 
-import type { Attachment } from './api';
+import { AttachDrawer, type PickLoader } from './AttachDrawer';
+import {
+  attachmentError,
+  formatDuration,
+  MAX_ATTACHMENTS,
+  type Attachment,
+  type UploadControl,
+} from './attachments';
 import { useDictation } from './useDictation';
-
-const MAX_IMAGES = 4;
 
 export type ComposerMode = 'answer' | 'chat' | 'thread' | 'dm';
 
@@ -23,7 +26,13 @@ export type ComposerProps = {
   mode: ComposerMode;
   /** Shown above the input: the question being answered, or the quoted message. */
   context?: { label: string; text: string; onClear?: () => void } | null;
-  onSend: (body: string, files: Attachment[], opts: { alsoInGroup: boolean }) => Promise<void>;
+  onSend: (
+    body: string,
+    files: Attachment[],
+    opts: { alsoInGroup: boolean; upload: UploadControl },
+  ) => Promise<void>;
+  /** Adds Poll to the + drawer (group chat only, D45). */
+  onCreatePoll?: () => void;
   /** Left of the input in chat mode: opens Ask the group [R7]. */
   onIdea?: () => void;
   /** Focused "YOUR ANSWER" sheet (answering a past day): yellow top edge, autofocus, close. */
@@ -39,32 +48,12 @@ const PLACEHOLDER: Record<ComposerMode, string> = {
   dm: 'Message\u2026',
 };
 
-async function pickImages(room: number): Promise<Attachment[]> {
-  const result = await ImagePicker.launchImageLibraryAsync({
-    mediaTypes: ['images'],
-    allowsMultipleSelection: true,
-    selectionLimit: room,
-    quality: 1,
-  });
-  if (result.canceled) return [];
-  const out: Attachment[] = [];
-  for (const asset of result.assets.slice(0, room)) {
-    const wide = (asset.width ?? 0) >= (asset.height ?? 0);
-    const resized = await ImageManipulator.manipulateAsync(
-      asset.uri,
-      [{ resize: wide ? { width: 1600 } : { height: 1600 } }],
-      {
-        compress: 0.8,
-        format: ImageManipulator.SaveFormat.JPEG,
-      },
-    );
-    out.push({ uri: resized.uri, width: resized.width, height: resized.height });
-  }
-  return out;
+function attachmentKey(a: Attachment): string {
+  return a.kind === 'gif' ? a.giphyId : a.uri;
 }
 
 /** [G1]/[G2] answer field and the [R5]/[G6] chat composer. */
-export function Composer({ mode, context, onSend, onIdea, panel, footer }: ComposerProps) {
+export function Composer({ mode, context, onSend, onIdea, onCreatePoll, panel, footer }: ComposerProps) {
   const insets = useSafeAreaInsets();
   const [text, setText] = useState('');
   const [files, setFiles] = useState<Attachment[]>([]);
@@ -72,49 +61,87 @@ export function Composer({ mode, context, onSend, onIdea, panel, footer }: Compo
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
+  const [drawer, setDrawer] = useState(false);
+  const [preparing, setPreparing] = useState(false);
+  const [progress, setProgress] = useState<number | null>(null);
+  const abort = useRef<AbortController | null>(null);
   const answering = mode === 'answer';
   const dictation = useDictation(text, setText);
   const usedVoice = useRef(false);
   useEffect(() => {
     if (dictation.listening) usedVoice.current = true;
   }, [dictation.listening]);
-  const ready = (text.trim().length > 0 || files.length > 0) && !sending && !dictation.listening;
+  const ready =
+    (text.trim().length > 0 || files.length > 0) && !sending && !preparing && !dictation.listening;
 
-  const attach = async () => {
-    const room = MAX_IMAGES - files.length;
-    if (room <= 0) return;
-    const picked = await pickImages(room);
-    if (picked.length) setFiles((prev) => [...prev, ...picked].slice(0, MAX_IMAGES));
+  const pick = async (load: PickLoader) => {
+    setPreparing(true);
+    setError(null);
+    try {
+      const picked = await load();
+      if (picked.length) setFiles((prev) => [...prev, ...picked].slice(0, MAX_ATTACHMENTS));
+    } catch (e) {
+      const message = e instanceof Error ? e.message : '';
+      setError(attachmentError(message) ?? 'Couldn\u2019t add that. Try again.');
+    } finally {
+      setPreparing(false);
+    }
   };
 
-  const send = async () => {
-    if (!ready) return;
-    if (blockedPhrase(text)) {
+  const deliver = async (body: string, items: Attachment[], clear: boolean) => {
+    if (blockedPhrase(body)) {
       setError('That message has words we don\u2019t allow here.');
       return;
     }
+    const controller = new AbortController();
+    abort.current = controller;
     setSending(true);
     setError(null);
     setFailed(false);
+    const uploading = items.some((f) => f.kind !== 'gif');
+    if (uploading) setProgress(0);
     try {
-      await onSend(text.trim(), files, { alsoInGroup });
+      await onSend(body, items, {
+        alsoInGroup,
+        upload: { signal: controller.signal, onProgress: uploading ? setProgress : undefined },
+      });
       captureEvent(answering ? 'answer_posted' : 'message_sent', {
         mode,
         voice: usedVoice.current,
-        media: files.length,
+        media: items.length,
+        media_kinds: [...new Set(items.map((f) => f.kind))].join(',') || undefined,
       });
-      usedVoice.current = false;
-      setText('');
-      setFiles([]);
-      setAlsoInGroup(true);
+      if (clear) {
+        usedVoice.current = false;
+        setText('');
+        setFiles([]);
+        setAlsoInGroup(true);
+      }
     } catch (e) {
       const message = e instanceof Error ? e.message : '';
-      const offline = !message || /network|fetch|timed? ?out|offline|abort/i.test(message);
-      setError(offline ? 'Not sent. Check your connection.' : message);
-      setFailed(true);
+      if (controller.signal.aborted) {
+        setError(attachmentError('upload_cancelled'));
+      } else {
+        const offline = !message || /network|fetch|timed? ?out|offline|abort/i.test(message);
+        setError(offline ? 'Not sent. Check your connection.' : message);
+        setFailed(clear);
+      }
     } finally {
+      abort.current = null;
+      setProgress(null);
       setSending(false);
     }
+  };
+
+  const send = () => (ready ? deliver(text.trim(), files, true) : Promise.resolve());
+
+  /** Outside an answer, a GIF goes straight out on its own, like WhatsApp. */
+  const gif = (item: Attachment) => {
+    if (answering || sending) {
+      setFiles((prev) => [...prev, item].slice(0, MAX_ATTACHMENTS));
+      return;
+    }
+    void deliver('', [item], false);
   };
 
   return (
@@ -201,33 +228,79 @@ export function Composer({ mode, context, onSend, onIdea, panel, footer }: Compo
         </View>
       ) : null}
 
-      {files.length ? (
-        <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 4 }}>
+      {files.length || preparing ? (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ gap: 10, paddingHorizontal: 4, paddingTop: 6 }}
+        >
           {files.map((file, i) => (
-            <View key={file.uri}>
-              <Image
-                source={{ uri: file.uri }}
-                style={{ width: 58, height: 58, borderRadius: 10 }}
-              />
-              <Pressable
-                onPress={() => setFiles((prev) => prev.filter((_, j) => j !== i))}
-                accessibilityLabel="Remove image"
-                style={{
-                  position: 'absolute',
-                  top: -6,
-                  right: -6,
-                  width: 20,
-                  height: 20,
-                  borderRadius: 10,
-                  backgroundColor: '#000',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <Ionicons name="close" size={12} color="#fff" />
-              </Pressable>
+            <View key={attachmentKey(file)}>
+              <AttachmentThumb item={file} />
+              {!sending ? (
+                <Pressable
+                  onPress={() => setFiles((prev) => prev.filter((_, j) => j !== i))}
+                  accessibilityLabel="Remove attachment"
+                  hitSlop={6}
+                  style={{
+                    position: 'absolute',
+                    top: -6,
+                    right: -6,
+                    width: 20,
+                    height: 20,
+                    borderRadius: 10,
+                    backgroundColor: '#000',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Ionicons name="close" size={12} color="#fff" />
+                </Pressable>
+              ) : null}
             </View>
           ))}
+          {preparing ? (
+            <View
+              style={{
+                width: 58,
+                height: 58,
+                borderRadius: 10,
+                backgroundColor: '#232825',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <ActivityIndicator color="#FFFFFF" />
+            </View>
+          ) : null}
+        </ScrollView>
+      ) : null}
+
+      {progress !== null ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 4 }}>
+          <View style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: '#232825' }}>
+            <View
+              style={{
+                width: `${Math.round(progress * 100)}%`,
+                height: 4,
+                borderRadius: 2,
+                backgroundColor: htg.yours,
+              }}
+            />
+          </View>
+          <Txt font="mono" size={11} weight={700} color="#8E968F">
+            {Math.round(progress * 100)}%
+          </Txt>
+          <Pressable
+            onPress={() => abort.current?.abort()}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Cancel upload"
+          >
+            <Txt size={13} weight={700} color={htg.yours}>
+              Cancel
+            </Txt>
+          </Pressable>
         </View>
       ) : null}
 
@@ -249,8 +322,9 @@ export function Composer({ mode, context, onSend, onIdea, panel, footer }: Compo
           </Pressable>
         ) : null}
         <Pressable
-          onPress={() => void attach()}
-          accessibilityLabel="Add photos"
+          onPress={() => setDrawer(true)}
+          disabled={sending}
+          accessibilityLabel="Add attachment"
           style={{
             width: 38,
             height: 38,
@@ -379,6 +453,64 @@ export function Composer({ mode, context, onSend, onIdea, panel, footer }: Compo
               Retry
             </Txt>
           ) : null}
+        </View>
+      ) : null}
+      <AttachDrawer
+        visible={drawer}
+        onClose={() => setDrawer(false)}
+        room={MAX_ATTACHMENTS - files.length}
+        onPick={(load) => void pick(load)}
+        onGif={gif}
+        onPoll={onCreatePoll}
+      />
+    </View>
+  );
+}
+
+function AttachmentThumb({ item }: { item: Attachment }) {
+  if (item.kind === 'file') {
+    return (
+      <View
+        style={{
+          width: 150,
+          height: 58,
+          borderRadius: 10,
+          backgroundColor: '#232825',
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 8,
+          paddingHorizontal: 10,
+        }}
+      >
+        <Glyph source={glyphs.file} size={22} color="#FFFFFF" />
+        <Txt size={12.5} color="#FFFFFF" numberOfLines={2} style={{ flex: 1 }}>
+          {item.name}
+        </Txt>
+      </View>
+    );
+  }
+  const uri = item.kind === 'gif' ? item.previewUrl : item.kind === 'video' ? item.posterUri : item.uri;
+  return (
+    <View style={{ width: 58, height: 58, borderRadius: 10, overflow: 'hidden', backgroundColor: '#232825' }}>
+      {uri ? <Image source={{ uri }} autoplay style={{ width: 58, height: 58 }} /> : null}
+      {item.kind !== 'image' ? (
+        <View
+          style={{
+            position: 'absolute',
+            left: 3,
+            bottom: 3,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 2,
+            paddingHorizontal: 3,
+            borderRadius: 4,
+            backgroundColor: 'rgba(0,0,0,0.6)',
+          }}
+        >
+          {item.kind === 'video' ? <Ionicons name="videocam" size={10} color="#FFFFFF" /> : null}
+          <Txt font="mono" size={9.5} weight={700} color="#FFFFFF">
+            {item.kind === 'gif' ? 'GIF' : formatDuration(item.durationMs)}
+          </Txt>
         </View>
       ) : null}
     </View>

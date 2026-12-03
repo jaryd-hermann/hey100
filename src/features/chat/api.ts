@@ -4,6 +4,20 @@ import { useEffect, useMemo, useRef } from 'react';
 import { captureEvent } from '@/lib/analytics';
 import { getSupabase, type Db } from '@/lib/supabase';
 
+import {
+  attachmentError,
+  MEDIA_COLUMNS,
+  signMedia,
+  uploadAttachments,
+  type Attachment,
+  type Media,
+  type MediaRow,
+  type UploadControl,
+} from './attachments';
+import type { Poll } from './polls';
+
+export type { Attachment, Media, UploadControl };
+
 export type GroupState = {
   group_id: string;
   label: string;
@@ -83,13 +97,6 @@ export type Author = {
   crowned?: boolean;
 };
 
-export type Media = {
-  path: string;
-  url: string | null;
-  width: number | null;
-  height: number | null;
-};
-
 export type ChatMessage = {
   id: string;
   group_id: string;
@@ -110,6 +117,8 @@ export type ChatMessage = {
   reactions: Record<string, string[]>;
   reply_count: number;
   quoted: (Pick<ChatMessage, 'id' | 'body' | 'deleted_at'> & { author_name: string | null }) | null;
+  /** Set when the message is a poll (D45); the body is its question. */
+  poll: Poll | null;
 };
 
 export const groupKey = (groupId: string) => ['group', groupId] as const;
@@ -135,12 +144,16 @@ export function chatError(message?: string | null): string {
       return 'Edits close 15 minutes after posting.';
     case 'locked':
       return 'Answer that day\u2019s question to reply.';
-    case 'too_many_images':
-      return 'Up to 4 images per message.';
     case 'empty':
       return 'Write something first.';
+    case 'poll_options':
+      return 'A poll needs 2 to 12 different options.';
+    case 'bad_end_time':
+      return 'Pick an end time in the future.';
+    case 'too_long':
+      return 'That\u2019s too long.';
     default:
-      return 'Something went wrong. Try again.';
+      return attachmentError(message) ?? 'Something went wrong. Try again.';
   }
 }
 
@@ -244,7 +257,7 @@ export function useGroupSearch(groupId: string, query: string) {
 const MESSAGE_COLUMNS =
   'id, group_id, author_id, day_question_id, kind, parent_id, also_in_group, quoted_message_id, body, answered_late, created_at, edited_at, deleted_at';
 
-type Row = Omit<ChatMessage, 'author' | 'media' | 'reactions' | 'reply_count' | 'quoted'>;
+type Row = Omit<ChatMessage, 'author' | 'media' | 'reactions' | 'reply_count' | 'quoted' | 'poll'>;
 
 /** Authors, media, reactions and reply counts for a page of rows. */
 async function hydrate(
@@ -260,7 +273,7 @@ async function hydrate(
     r.quoted_message_id ?? (parentQuotes && r.kind === 'thread_reply' ? r.parent_id : null);
   const quotedIds = [...new Set(rows.map(quoteOf).filter((v): v is string => !!v))];
 
-  const [quotedRes, mediaRes, reactionRes] = await Promise.all([
+  const [quotedRes, mediaRes, reactionRes, pollRes] = await Promise.all([
     quotedIds.length
       ? db.from('messages').select('id, body, deleted_at, author_id').in('id', quotedIds)
       : Promise.resolve({
@@ -274,7 +287,7 @@ async function hydrate(
         }),
     db
       .from('message_media')
-      .select('message_id, path, width, height, sort')
+      .select(`message_id, ${MEDIA_COLUMNS}`)
       .in('message_id', ids)
       .order('sort'),
     db
@@ -282,7 +295,11 @@ async function hydrate(
       .select('message_id, user_id, emoji')
       .in('message_id', ids)
       .order('created_at'),
+    rows.some((r) => r.kind === 'chat')
+      ? db.rpc('poll_results', { p_messages: ids })
+      : Promise.resolve({ data: [] }),
   ]);
+  const polls = new Map(((pollRes.data ?? []) as Poll[]).map((p) => [p.message_id, p]));
 
   const authorIds = [
     ...new Set(
@@ -308,16 +325,12 @@ async function hydrate(
     ]),
   );
 
-  const paths = (mediaRes.data ?? []).map((m) => m.path);
-  const signed = paths.length
-    ? ((await db.storage.from('message-media').createSignedUrls(paths, 60 * 60)).data ?? [])
-    : [];
-  const urlFor = new Map(signed.map((s) => [s.path ?? '', s.signedUrl]));
-
+  const mediaRows = (mediaRes.data ?? []) as unknown as (MediaRow & { message_id: string })[];
+  const toMedia = await signMedia(db, 'message-media', mediaRows);
   const media = new Map<string, Media[]>();
-  for (const m of mediaRes.data ?? []) {
+  for (const m of mediaRows) {
     const list = media.get(m.message_id) ?? [];
-    list.push({ path: m.path, url: urlFor.get(m.path) ?? null, width: m.width, height: m.height });
+    list.push(toMedia(m));
     media.set(m.message_id, list);
   }
 
@@ -343,6 +356,7 @@ async function hydrate(
       media: media.get(r.id) ?? [],
       reactions: reactions.get(r.id) ?? {},
       reply_count: replies.get(r.id) ?? 0,
+      poll: polls.get(r.id) ?? null,
       quoted: q
         ? {
             id: q.id,
@@ -467,6 +481,11 @@ export function useGroupRealtime(groupId: string, enabled: boolean) {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'reactions' }, refresh)
       .on(
         'postgres_changes',
+        { event: '*', schema: 'public', table: 'polls', filter: `group_id=eq.${groupId}` },
+        refresh,
+      )
+      .on(
+        'postgres_changes',
         {
           event: '*',
           schema: 'public',
@@ -504,22 +523,8 @@ export async function setMuted(groupId: string, userId: string, muted: boolean) 
 /* Writes                                                           */
 /* ---------------------------------------------------------------- */
 
-export type Attachment = { uri: string; width: number; height: number };
-
-async function uploadMedia(groupId: string, userId: string, files: Attachment[]) {
-  const db = need();
-  const out: { path: string; mime: string; width: number; height: number }[] = [];
-  for (const file of files) {
-    const path = `${groupId}/${userId}/${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}.jpg`;
-    const body = await (await fetch(file.uri)).arrayBuffer();
-    const { error } = await db.storage
-      .from('message-media')
-      .upload(path, body, { contentType: 'image/jpeg' });
-    if (error) throw error;
-    out.push({ path, mime: 'image/jpeg', width: file.width, height: file.height });
-  }
-  return out;
-}
+const uploadMedia = (groupId: string, userId: string, files: Attachment[], upload?: UploadControl) =>
+  uploadAttachments('message-media', `${groupId}/${userId}`, files, upload);
 
 async function call<T>(fn: string, args: Record<string, unknown>): Promise<T> {
   const { data, error } = await (
@@ -538,8 +543,9 @@ export async function postAnswer(
   dayId: string,
   body: string,
   files: Attachment[],
+  upload?: UploadControl,
 ) {
-  const media = await uploadMedia(groupId, userId, files);
+  const media = await uploadMedia(groupId, userId, files, upload);
   return call<string>('post_answer', { p_day: dayId, p_body: body, p_media: media });
 }
 
@@ -548,9 +554,9 @@ export async function postMessage(
   userId: string,
   body: string,
   files: Attachment[],
-  opts: { parentId?: string | null; alsoInGroup?: boolean; quotedId?: string | null } = {},
+  opts: { parentId?: string | null; alsoInGroup?: boolean; quotedId?: string | null; upload?: UploadControl } = {},
 ) {
-  const media = await uploadMedia(groupId, userId, files);
+  const media = await uploadMedia(groupId, userId, files, opts.upload);
   return call<string>('post_message', {
     p_group: groupId,
     p_body: body,

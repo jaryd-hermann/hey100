@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Image } from 'expo-image';
 import React, { memo } from 'react';
 import { Pressable, View } from 'react-native';
 
@@ -12,6 +11,8 @@ import { formatMrr } from '@/features/revenue/api';
 import { htg } from '@/theme/tokens';
 
 import { useMyBookmarks, type ChatMessage } from './api';
+import { MediaGrid } from './MediaView';
+import { PollCard } from './PollCard';
 
 const MUTED = '#8E968F';
 
@@ -178,8 +179,15 @@ export const MessageRow = memo(function MessageRow({
                     </Txt>
                   </Pressable>
                 ) : null}
-                {m.media.length ? <MediaGrid media={m.media} /> : null}
-                {m.body ? (
+                {m.media.length ? <MediaGrid media={m.media} mine={mine} /> : null}
+                {m.poll ? (
+                  <PollCard
+                    poll={m.poll}
+                    question={m.body}
+                    mine={mine}
+                    onLongPress={onLongPress ? () => onLongPress(m) : undefined}
+                  />
+                ) : m.body ? (
                   <Txt size={15.5} lh={1.4} color={mine ? htg.mineInk : '#FFFFFF'} selectable>
                     {m.body}
                   </Txt>
@@ -272,26 +280,3 @@ export const MessageRow = memo(function MessageRow({
     </View>
   );
 });
-
-function MediaGrid({ media }: { media: ChatMessage['media'] }) {
-  const single = media.length === 1;
-  return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4 }}>
-      {media.map((item) => (
-        <Image
-          key={item.path}
-          source={item.url ? { uri: item.url } : undefined}
-          contentFit="cover"
-          style={{
-            width: single ? 220 : 108,
-            height: single
-              ? Math.round(220 * Math.min(1.4, (item.height ?? 1) / (item.width ?? 1)))
-              : 108,
-            borderRadius: 12,
-            backgroundColor: '#3C3C3B',
-          }}
-        />
-      ))}
-    </View>
-  );
-}

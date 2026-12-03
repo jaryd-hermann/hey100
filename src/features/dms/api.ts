@@ -1,7 +1,16 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 
-import type { Attachment } from '@/features/chat/api';
+import {
+  attachmentError,
+  MEDIA_COLUMNS,
+  signMedia,
+  uploadAttachments,
+  type Attachment,
+  type Media,
+  type MediaRow,
+  type UploadControl,
+} from '@/features/chat/attachments';
 import { getSupabase, type Db } from '@/lib/supabase';
 
 export type ThreadRow = {
@@ -27,10 +36,10 @@ export type DmMessage = {
   body: string;
   quote_snapshot: { body: string; author_name: string | null; question: string; group_label: string } | null;
   reply_to_id: string | null;
-  reply_snapshot: { body: string; sender_id: string | null; sender_name: string | null; has_media: boolean } | null;
+  reply_snapshot: { body: string; sender_id: string | null; sender_name: string | null; has_media: boolean; media_kind?: Media['kind'] | null } | null;
   created_at: string;
   deleted_at: string | null;
-  media: { path: string; url: string | null; width: number | null; height: number | null }[];
+  media: Media[];
   reactions: Record<string, string[]>;
 };
 
@@ -71,12 +80,11 @@ export function useDmMessages(threadId: string) {
       const ids = (data ?? []).map((m) => m.id);
       if (!ids.length) return [];
       const [media, reactions] = await Promise.all([
-        db.from('dm_media').select('dm_message_id, path, width, height, sort').in('dm_message_id', ids).order('sort'),
+        db.from('dm_media').select(`dm_message_id, ${MEDIA_COLUMNS}`).in('dm_message_id', ids).order('sort'),
         db.from('dm_reactions').select('dm_message_id, user_id, emoji').in('dm_message_id', ids),
       ]);
-      const paths = (media.data ?? []).map((m) => m.path);
-      const signed = paths.length ? (await db.storage.from('dm-media').createSignedUrls(paths, 3600)).data ?? [] : [];
-      const urlFor = new Map(signed.map((s) => [s.path ?? '', s.signedUrl]));
+      const mediaRows = (media.data ?? []) as unknown as (MediaRow & { dm_message_id: string })[];
+      const toMedia = await signMedia(db, 'dm-media', mediaRows);
       return (data ?? []).map((m) => {
         const r: Record<string, string[]> = {};
         for (const x of reactions.data ?? []) if (x.dm_message_id === m.id) (r[x.emoji] ??= []).push(x.user_id);
@@ -84,9 +92,7 @@ export function useDmMessages(threadId: string) {
           ...m,
           quote_snapshot: m.quote_snapshot as DmMessage['quote_snapshot'],
           reply_snapshot: m.reply_snapshot as DmMessage['reply_snapshot'],
-          media: (media.data ?? [])
-            .filter((x) => x.dm_message_id === m.id)
-            .map((x) => ({ path: x.path, url: urlFor.get(x.path) ?? null, width: x.width, height: x.height })),
+          media: mediaRows.filter((x) => x.dm_message_id === m.id).map(toMedia),
           reactions: r,
         };
       });
@@ -128,16 +134,16 @@ export async function deleteDm(id: string) {
   if (paths?.length) await need().storage.from('dm-media').remove(paths);
 }
 
-export async function sendDm(threadId: string, userId: string, body: string, files: Attachment[], quotedId?: string | null, replyToId?: string | null) {
-  const db = need();
-  const media: { path: string; mime: string; width: number; height: number }[] = [];
-  for (const file of files) {
-    const path = `${threadId}/${userId}/${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}.jpg`;
-    const bytes = await (await fetch(file.uri)).arrayBuffer();
-    const { error } = await db.storage.from('dm-media').upload(path, bytes, { contentType: 'image/jpeg' });
-    if (error) throw error;
-    media.push({ path, mime: 'image/jpeg', width: file.width, height: file.height });
-  }
+export async function sendDm(
+  threadId: string,
+  userId: string,
+  body: string,
+  files: Attachment[],
+  quotedId?: string | null,
+  replyToId?: string | null,
+  upload?: UploadControl,
+) {
+  const media = await uploadAttachments('dm-media', `${threadId}/${userId}`, files, upload);
   return call<string>('send_dm', { p_thread: threadId, p_body: body, p_media: media, p_quoted: quotedId ?? null, p_reply_to: replyToId ?? null });
 }
 
@@ -160,9 +166,7 @@ export function dmError(message?: string | null): string {
       return 'That message can\u2019t be replied to.';
     case 'bad_quote':
       return 'That answer can\u2019t be quoted.';
-    case 'too_many_images':
-      return 'Up to 4 images per message.';
     default:
-      return 'Something went wrong. Try again.';
+      return attachmentError(message) ?? 'Something went wrong. Try again.';
   }
 }

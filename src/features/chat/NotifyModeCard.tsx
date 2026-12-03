@@ -7,9 +7,20 @@ import { useToast } from '@/components/ui/Toast';
 import { Txt } from '@/components/ui/Txt';
 import { htg } from '@/theme/tokens';
 
-import { getGroupNotify, groupNotifyKey, setGroupNotify, type GroupNotify, type NotifyMode } from './api';
+import {
+  getGroupNotify,
+  groupNotifyKey,
+  setGroupNotify,
+  type GroupNotify,
+  type NotifyMode,
+} from './api';
 
-const OPTIONS: { mode: NotifyMode; title: string; body: string; icon: keyof typeof Ionicons.glyphMap }[] = [
+const OPTIONS: {
+  mode: NotifyMode;
+  title: string;
+  body: string;
+  icon: keyof typeof Ionicons.glyphMap;
+}[] = [
   {
     mode: 'stream',
     title: 'Streaming',
@@ -91,7 +102,12 @@ export function NotifyModeCard({ groupId }: { groupId: string }) {
                   </Txt>
                   {n.recommended === o.mode ? (
                     <View
-                      style={{ paddingHorizontal: 7, paddingVertical: 2, borderRadius: 7, backgroundColor: '#00FF00' }}
+                      style={{
+                        paddingHorizontal: 7,
+                        paddingVertical: 2,
+                        borderRadius: 7,
+                        backgroundColor: '#00FF00',
+                      }}
                     >
                       <Txt font="mono" size={9} weight={700} color="#0020A1">
                         RECOMMENDED
@@ -114,7 +130,11 @@ export function NotifyModeCard({ groupId }: { groupId: string }) {
                   justifyContent: 'center',
                 }}
               >
-                {on ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: htg.yours }} /> : null}
+                {on ? (
+                  <View
+                    style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: htg.yours }}
+                  />
+                ) : null}
               </View>
             </Pressable>
           );

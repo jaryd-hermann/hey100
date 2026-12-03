@@ -169,8 +169,6 @@ export default function GroupInfo() {
           </Pressable>
         </View>
 
-        {s?.is_member ? <NotifyModeCard groupId={groupId} /> : null}
-
         <View
           style={{
             backgroundColor: '#0E100F',
@@ -212,6 +210,8 @@ export default function GroupInfo() {
             <Stat label="answered today" value={String(s?.answers_today ?? 0)} />
           </View>
         </View>
+
+        {s?.is_member ? <NotifyModeCard groupId={groupId} /> : null}
 
         {list.length ? (
           <View

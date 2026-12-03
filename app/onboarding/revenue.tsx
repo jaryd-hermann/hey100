@@ -130,14 +130,14 @@ export default function Revenue() {
         <InfoChip label="Why revenue?" onPress={() => setSheet('why')} />
       </View>
 
-      <Sheet visible={sheet !== null} onClose={() => setSheet(null)}>
+      <Sheet visible={sheet !== null} onClose={() => setSheet(null)} light>
         {explainer ? (
           <View style={{ gap: 14, paddingBottom: 8 }}>
-            <Txt font="mono" size={22} weight={500} tracking={-0.8}>
+            <Txt font="mono" size={22} weight={500} color={INK} tracking={-0.8} style={{ paddingTop: 6 }}>
               {explainer.title}
             </Txt>
             {explainer.body.map((line) => (
-              <Txt key={line} size={15.5} lh={1.45}>
+              <Txt key={line} size={15.5} lh={1.45} color={INK}>
                 {line}
               </Txt>
             ))}

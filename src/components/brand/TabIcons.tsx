@@ -31,3 +31,7 @@ export function QuestionsIcon(props: TabIconProps) {
 export function TldrIcon(props: TabIconProps) {
   return <TabGlyph {...props} source={require('../../../assets/images/glyphs/sparkles.png')} />;
 }
+
+export function BountiesIcon(props: TabIconProps) {
+  return <TabGlyph {...props} source={require('../../../assets/images/glyphs/coin.png')} />;
+}

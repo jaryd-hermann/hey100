@@ -5,22 +5,31 @@ import React, { useEffect, useRef } from 'react';
 import { Animated, PanResponder, Pressable, View } from 'react-native';
 
 import { BootScreen } from '@/components/brand/BootScreen';
-import { ChatsIcon, QuestionsIcon, TldrIcon, type TabIconProps } from '@/components/brand/TabIcons';
+import {
+  BountiesIcon,
+  ChatsIcon,
+  QuestionsIcon,
+  TldrIcon,
+  type TabIconProps,
+} from '@/components/brand/TabIcons';
 import { Glass } from '@/components/ui/Glass';
 import { nextRoute, useMe } from '@/features/account/useMe';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { useFlag } from '@/lib/flags';
 import { layout } from '@/theme/tokens';
 
 const TABS: { name: string; label: string; Icon: React.FC<TabIconProps> }[] = [
   { name: 'chats', label: 'Chats', Icon: ChatsIcon },
   { name: 'questions', label: 'History', Icon: QuestionsIcon },
   { name: 'tldr', label: 'TLDR', Icon: TldrIcon },
+  { name: 'bounties', label: 'Bounties', Icon: BountiesIcon },
 ];
 
 /** Signed in, onboarded and on a plan; anything else goes back through the gates. */
 export default function TabsLayout() {
   const { session, restoring } = useAuth();
   const me = useMe();
+  const bounties = useFlag('bounties');
 
   if (restoring) return <BootScreen />;
   if (!session) return <Redirect href="/welcome" />;
@@ -31,7 +40,10 @@ export default function TabsLayout() {
   if (gate !== '/(tabs)/chats') return <Redirect href={gate} />;
 
   return (
-    <Tabs tabBar={(props) => <TabBar {...props} />} screenOptions={{ headerShown: false }}>
+    <Tabs
+      tabBar={(props) => <TabBar {...props} hidden={bounties ? [] : ['bounties']} />}
+      screenOptions={{ headerShown: false }}
+    >
       {TABS.map((tab) => (
         <Tabs.Screen key={tab.name} name={tab.name} options={{ title: tab.label }} />
       ))}
@@ -46,16 +58,24 @@ const TILE_H = 40;
 const SPRING = { useNativeDriver: true, damping: 18, stiffness: 190, mass: 0.9 } as const;
 
 /** Floating glass pill (as on Hey100) with a yellow tile that slides between tabs; swipe or tap. */
-function TabBar({ state, navigation }: BottomTabBarProps) {
-  const slide = useRef(new Animated.Value(state.index)).current;
+function TabBar({ state, navigation, hidden }: BottomTabBarProps & { hidden: string[] }) {
+  const routes = state.routes.filter(
+    (r) => !hidden.includes(r.name) && TABS.some((t) => t.name === r.name),
+  );
+  const focusedKey = state.routes[state.index]?.key;
+  const index = Math.max(
+    0,
+    routes.findIndex((r) => r.key === focusedKey),
+  );
+  const slide = useRef(new Animated.Value(index)).current;
   const navRef = useRef(navigation);
-  const routesRef = useRef(state.routes);
+  const routesRef = useRef(routes);
   navRef.current = navigation;
-  routesRef.current = state.routes;
+  routesRef.current = routes;
 
   useEffect(() => {
-    Animated.spring(slide, { toValue: state.index, ...SPRING }).start();
-  }, [slide, state.index]);
+    Animated.spring(slide, { toValue: index, ...SPRING }).start();
+  }, [slide, index]);
 
   const pan = useRef(
     PanResponder.create({
@@ -117,10 +137,10 @@ function TabBar({ state, navigation }: BottomTabBarProps) {
               transform: [{ translateX: Animated.multiply(slide, SLOT) }],
             }}
           />
-          {state.routes.map((route, index) => {
+          {routes.map((route) => {
             const tab = TABS.find((t) => t.name === route.name);
             if (!tab) return null;
-            const focused = state.index === index;
+            const focused = route.key === focusedKey;
             return (
               <Pressable
                 key={route.key}

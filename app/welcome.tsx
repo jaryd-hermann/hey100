@@ -34,7 +34,7 @@ const sticker: ViewStyle = {
 };
 
 const NEEDS_CODE =
-  'You need an invite code to create an account. Enter one to continue, or tap \u201cI\u2019m already a member\u201d to log in.';
+  'You need an invite code to create an account. Enter one to continue, or tap \u201cLogin, I\u2019m already a member\u201d.';
 
 /** [O1] Splash. Signed-out entry; Continue opens the invite code + sign-in drawer [O1b]. */
 export default function Welcome() {

@@ -195,17 +195,7 @@ export function SignInSheet({
                 disabled={!code.trim()}
                 onPress={() => void submitCode()}
               />
-              <Txt
-                size={14}
-                weight={600}
-                color={INK}
-                center
-                accessibilityRole="button"
-                onPress={alreadyMember}
-                style={{ padding: 8 }}
-              >
-                I&rsquo;m already a member
-              </Txt>
+              <PillButton label={'Login, I\u2019m already a member'} onPress={alreadyMember} />
               {onNoCode ? (
                 <Txt
                   size={14}
@@ -476,7 +466,7 @@ function InviterCard({
         onPress={onAlreadyMember}
         style={{ padding: 4 }}
       >
-        I&rsquo;m already a member
+        Login, I&rsquo;m already a member
       </Txt>
     </View>
   );
@@ -498,6 +488,7 @@ export function PillButton({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={label}
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => ({

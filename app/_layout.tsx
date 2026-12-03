@@ -106,8 +106,26 @@ function Shell() {
         <Stack.Screen name="paywall" options={{ animation: 'fade', gestureEnabled: false }} />
         <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
         <Stack.Screen name="band-change" options={{ animation: 'fade', gestureEnabled: false }} />
-        <Stack.Screen name="group/[id]/info" options={{ presentation: 'formSheet', sheetGrabberVisible: true, sheetAllowedDetents: [0.92] }} />
-        <Stack.Screen name="group/[id]/ask" options={{ presentation: 'formSheet', sheetGrabberVisible: true, sheetAllowedDetents: 'fitToContents' }} />
+        <Stack.Screen
+          name="group/[id]/info"
+          options={{
+            presentation: 'formSheet',
+            sheetGrabberVisible: true,
+            sheetAllowedDetents: [0.92],
+          }}
+        />
+        <Stack.Screen
+          name="group/[id]/ask"
+          options={{
+            presentation: 'formSheet',
+            sheetGrabberVisible: true,
+            sheetAllowedDetents: 'fitToContents',
+          }}
+        />
+        <Stack.Screen name="bounties/index" />
+        <Stack.Screen name="bounties/[id]" />
+        <Stack.Screen name="bounties/mine" />
+        <Stack.Screen name="bounties/earnings" />
         <Stack.Screen name="browser" options={{ presentation: 'modal' }} />
       </Stack>
     </View>

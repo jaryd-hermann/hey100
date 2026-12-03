@@ -66,6 +66,9 @@ export const htg = {
   mineBubble: '#FFFFFF',
   mineInk: '#111111',
   otherBubble: '#232825',
+  /** Bounties (D48): banner, board header, trackers, earnings card. */
+  bounty: '#00FFFF',
+  bountyInk: '#111111',
   /** Unselected plan rows and the floating "new ↓" pill. */
   idle: '#3C3C3B',
   sticker: '#111111',

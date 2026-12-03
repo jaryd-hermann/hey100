@@ -68,7 +68,11 @@ export function SignInSheet({
   const [step, setStep] = useState<Step>('code');
   const [code, setCode] = useState(initialCode ?? '');
   const [codeError, setCodeError] = useState<string | null>(null);
-  const [inviter, setInviter] = useState<{ inviter: Inviter; credits: number } | null>(null);
+  const [inviter, setInviter] = useState<{
+    inviter: Inviter;
+    credits: number;
+    mayEarn: boolean;
+  } | null>(null);
   const [mode, setMode] = useState<Mode>('choose');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -96,7 +100,11 @@ export function SignInSheet({
     setStep('checking');
     const status = await checkInviteCode(code).catch(() => ({ valid: false as const }));
     if (status.valid) {
-      setInviter({ inviter: status.inviter, credits: status.credits });
+      setInviter({
+        inviter: status.inviter,
+        credits: status.credits,
+        mayEarn: status.may_earn === true,
+      });
       setStep('auth');
     } else {
       setCodeError('That code isn\u2019t valid. Check it and try again.');
@@ -225,6 +233,7 @@ export function SignInSheet({
                 <InviterCard
                   inviter={inviter.inviter}
                   credits={inviter.credits}
+                  mayEarn={inviter.mayEarn}
                   onAlreadyMember={alreadyMember}
                 />
               ) : (
@@ -389,10 +398,13 @@ export function SignInSheet({
 function InviterCard({
   inviter,
   credits,
+  mayEarn,
   onAlreadyMember,
 }: {
   inviter: Inviter;
   credits: number;
+  /** [B5] Legal disclosure (D48): shown whenever the server says so, flag or not. */
+  mayEarn: boolean;
   onAlreadyMember: () => void;
 }) {
   const since = memberSince(inviter.member_since);
@@ -459,6 +471,12 @@ function InviterCard({
           </Txt>
         </View>
       </View>
+      {mayEarn ? (
+        <Txt size={12} color={LIGHT.muted} center>
+          {inviter.name?.trim() ? firstName(inviter.name) : 'Your inviter'} may earn a referral
+          reward.
+        </Txt>
+      ) : null}
       <Txt
         size={13.5}
         weight={600}

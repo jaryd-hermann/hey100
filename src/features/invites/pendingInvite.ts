@@ -22,7 +22,15 @@ export type Inviter = {
   member_since: string | null;
 };
 
-export type InviteStatus = { valid: true; credits: number; inviter: Inviter } | { valid: false };
+export type InviteStatus =
+  | {
+      valid: true;
+      credits: number;
+      /** The inviter is on a live bounty (D48), so the splash must disclose a possible reward. */
+      may_earn?: boolean;
+      inviter: Inviter;
+    }
+  | { valid: false };
 
 /** Checks a code before sign-in and keeps it (on this device) until the account exists. */
 export async function checkInviteCode(raw: string): Promise<InviteStatus> {

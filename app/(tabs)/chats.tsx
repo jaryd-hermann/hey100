@@ -9,6 +9,7 @@ import { Avatar } from '@/components/ui/Avatar';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Txt } from '@/components/ui/Txt';
 import { useMe } from '@/features/account/useMe';
+import { BountiesBanner } from '@/features/bounties/BountiesBanner';
 import { useMyGroups, type GroupRow } from '@/features/chat/useMyGroups';
 import { useThreads, type ThreadRow } from '@/features/dms/api';
 import { InviteSheet } from '@/features/invites/InviteSheet';
@@ -112,6 +113,7 @@ export default function Chats() {
       </View>
 
       <RevenueBanner />
+      {filter === 'all' ? <BountiesBanner /> : null}
       {filter === 'all'
         ? official.map((t) => <ThreadItem key={t.id} thread={t} onPress={() => openThread(t)} />)
         : null}

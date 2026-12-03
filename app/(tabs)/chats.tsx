@@ -54,9 +54,9 @@ export default function Chats() {
   }
 
   const all = threads.data ?? [];
-  const official = all.filter((t) => t.is_official);
+  const official = all.filter((t) => t.other.is_official);
   const requests = all.filter((t) => t.is_request);
-  const privates = all.filter((t) => !t.is_official && !t.is_request);
+  const privates = all.filter((t) => !t.other.is_official && !t.is_request);
   const unreadPrivate = privates.reduce((n, t) => n + (t.unread > 0 ? 1 : 0), 0);
 
   if (!groups.data?.length && !all.length) {
@@ -333,7 +333,7 @@ function ThreadItem({ thread: t, onPress }: { thread: ThreadRow; onPress: () => 
       avatar={
         <View>
           <Avatar name={t.other.name} path={t.other.avatar_path} seed={t.other.id} size={52} />
-          {t.is_official ? (
+          {t.other.is_official ? (
             <View
               style={{
                 position: 'absolute',
@@ -351,7 +351,7 @@ function ThreadItem({ thread: t, onPress }: { thread: ThreadRow; onPress: () => 
       title={
         <Txt size={15.5} weight={700} numberOfLines={1} style={{ flexShrink: 1 }}>
           {t.other.name || 'Member'}
-          {t.is_official ? (
+          {t.other.is_official ? (
             <Txt size={13} color={MUTED}>
               {'  '}founder, htg.chat
             </Txt>

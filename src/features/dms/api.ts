@@ -6,6 +6,7 @@ import { getSupabase, type Db } from '@/lib/supabase';
 
 export type ThreadRow = {
   id: string;
+  /** Either side is the official account, so it's true on every thread the official account itself sees. Use `other.is_official` for "this is the Jaryd thread". */
   is_official: boolean;
   status: 'request' | 'active';
   /** Someone asked to message you and you haven't replied or accepted. */

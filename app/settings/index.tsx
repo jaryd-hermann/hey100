@@ -71,7 +71,7 @@ export default function Settings() {
 
   const prefs = m.notification_prefs;
   const revenue = m.revenue;
-  const jaryd = threads.data?.find((t) => t.is_official);
+  const jaryd = threads.data?.find((t) => t.other.is_official);
 
   const updateProfile = async (patch: {
     notification_prefs?: Record<string, boolean | string>;

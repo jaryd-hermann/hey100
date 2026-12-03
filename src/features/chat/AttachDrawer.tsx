@@ -3,7 +3,14 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import type * as MediaLibrary from 'expo-media-library';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import {
+  ActivityIndicator,
+  FlatList,
+  Linking,
+  Pressable,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 
 import { Glyph, glyphs } from '@/components/brand/Glyph';
 import { Sheet } from '@/components/ui/Sheet';
@@ -40,11 +47,15 @@ type Access = 'unknown' | 'ask' | 'denied' | 'limited' | 'all' | 'unavailable';
 
 const COLUMNS = 3;
 const GAP = 4;
+const PAGE = 60;
 
 async function openCamera(): Promise<Attachment[]> {
   const perm = await ImagePicker.requestCameraPermissionsAsync();
   if (!perm.granted) throw new Error('camera_denied');
-  const result = await ImagePicker.launchCameraAsync({ mediaTypes: ['images', 'videos'], quality: 1 });
+  const result = await ImagePicker.launchCameraAsync({
+    mediaTypes: ['images', 'videos'],
+    quality: 1,
+  });
   return result.canceled ? [] : fromPickerAssets(result.assets);
 }
 
@@ -64,7 +75,11 @@ async function openGallery(room: number, asFiles = false): Promise<Attachment[]>
 async function openFiles(room: number): Promise<Attachment[]> {
   const picker = documentPicker();
   if (!picker) return [];
-  const result = await picker.getDocumentAsync({ multiple: room > 1, copyToCacheDirectory: true, type: '*/*' });
+  const result = await picker.getDocumentAsync({
+    multiple: room > 1,
+    copyToCacheDirectory: true,
+    type: '*/*',
+  });
   if (result.canceled) return [];
   return result.assets
     .slice(0, room)
@@ -79,7 +94,32 @@ export function AttachDrawer({ visible, onClose, room, onPick, onGif, onPoll }: 
   const [recent, setRecent] = useState<MediaLibrary.Asset[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
   const pending = useRef<(() => void) | null>(null);
+  const cursor = useRef<{ after?: string; done: boolean; loading: boolean }>({
+    done: false,
+    loading: false,
+  });
   const cell = Math.floor((width - layout.gutter * 2 - GAP * (COLUMNS - 1)) / COLUMNS);
+
+  const loadPage = useCallback(async (reset: boolean) => {
+    const library = mediaLibrary();
+    if (!library) return;
+    const c = cursor.current;
+    if (c.loading || (!reset && c.done)) return;
+    c.loading = true;
+    try {
+      const page = await library.getAssetsAsync({
+        first: PAGE,
+        after: reset ? undefined : c.after,
+        mediaType: ['photo', 'video'],
+        sortBy: [['creationTime', false]],
+      });
+      c.after = page.endCursor;
+      c.done = !page.hasNextPage;
+      setRecent((prev) => (reset ? page.assets : [...prev, ...page.assets]));
+    } finally {
+      c.loading = false;
+    }
+  }, []);
 
   const loadRecent = useCallback(async () => {
     const library = mediaLibrary();
@@ -94,16 +134,12 @@ export function AttachDrawer({ visible, onClose, room, onPick, onGif, onPoll }: 
         return;
       }
       setAccess(perm.accessPrivileges === 'limited' ? 'limited' : 'all');
-      const page = await library.getAssetsAsync({
-        first: 45,
-        mediaType: ['photo', 'video'],
-        sortBy: [['creationTime', false]],
-      });
-      setRecent(page.assets);
+      cursor.current = { done: false, loading: false };
+      await loadPage(true);
     } catch {
       setAccess('unavailable');
     }
-  }, []);
+  }, [loadPage]);
 
   useEffect(() => {
     if (!visible) return;
@@ -124,7 +160,9 @@ export function AttachDrawer({ visible, onClose, room, onPick, onGif, onPoll }: 
   };
 
   const manageLimited = async () => {
-    await mediaLibrary()?.presentPermissionsPickerAsync(['photo', 'video']).catch(() => null);
+    await mediaLibrary()
+      ?.presentPermissionsPickerAsync(['photo', 'video'])
+      .catch(() => null);
     void loadRecent();
   };
 
@@ -152,7 +190,9 @@ export function AttachDrawer({ visible, onClose, room, onPick, onGif, onPoll }: 
   };
 
   const full = room <= 0;
-  const selectedVideos = selected.filter((id) => recent.find((a) => a.id === id)?.mediaType === 'video').length;
+  const selectedVideos = selected.filter(
+    (id) => recent.find((a) => a.id === id)?.mediaType === 'video',
+  ).length;
   const addLabel =
     selectedVideos === 0
       ? `Add ${selected.length} photo${selected.length === 1 ? '' : 's'}`
@@ -160,7 +200,13 @@ export function AttachDrawer({ visible, onClose, room, onPick, onGif, onPoll }: 
         ? `Add ${selected.length} video${selected.length === 1 ? '' : 's'}`
         : `Add ${selected.length} items`;
 
-  const tiles: { key: string; label: string; icon: React.ReactNode; onPress: () => void; disabled?: boolean }[] = [
+  const tiles: {
+    key: string;
+    label: string;
+    icon: React.ReactNode;
+    onPress: () => void;
+    disabled?: boolean;
+  }[] = [
     {
       key: 'camera',
       label: 'Camera',
@@ -188,7 +234,14 @@ export function AttachDrawer({ visible, onClose, room, onPick, onGif, onPoll }: 
             key: 'gif',
             label: 'GIF',
             icon: (
-              <View style={{ borderWidth: 2, borderColor: '#FFFFFF', borderRadius: 5, paddingHorizontal: 3 }}>
+              <View
+                style={{
+                  borderWidth: 2,
+                  borderColor: '#FFFFFF',
+                  borderRadius: 5,
+                  paddingHorizontal: 3,
+                }}
+              >
                 <Txt font="mono" size={12} weight={700} color="#FFFFFF">
                   GIF
                 </Txt>
@@ -231,22 +284,24 @@ export function AttachDrawer({ visible, onClose, room, onPick, onGif, onPoll }: 
                 disabled={t.disabled}
                 accessibilityRole="button"
                 accessibilityLabel={t.label}
-                style={{ flex: 1, alignItems: 'center', gap: 6, opacity: t.disabled ? 0.4 : 1 }}
+                style={({ pressed }) => ({
+                  flex: 1,
+                  height: 84,
+                  borderRadius: 16,
+                  backgroundColor: pressed ? '#2C322E' : '#232825',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 8,
+                  opacity: t.disabled ? 0.4 : 1,
+                })}
               >
-                <View
-                  style={{
-                    width: '100%',
-                    aspectRatio: 1,
-                    maxWidth: 64,
-                    borderRadius: 16,
-                    backgroundColor: '#232825',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
+                {t.icon}
+                <Txt
+                  size={tiles.length > 4 ? 12.5 : 14}
+                  weight={600}
+                  color="#FFFFFF"
+                  numberOfLines={1}
                 >
-                  {t.icon}
-                </View>
-                <Txt size={12} color="#C9CEC8" numberOfLines={1}>
                   {t.label}
                 </Txt>
               </Pressable>
@@ -257,20 +312,39 @@ export function AttachDrawer({ visible, onClose, room, onPick, onGif, onPoll }: 
             <Txt size={13} muted>
               That&rsquo;s the most you can add to one message.
             </Txt>
-          ) : access === 'unavailable' ? null : (
+          ) : access === 'unavailable' ? (
+            <Txt size={13} muted>
+              Recent photos and videos show here after the next app update.
+            </Txt>
+          ) : (
             <View style={{ gap: 10 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <Txt font="mono" size={11} weight={700} color="#8E968F" tracking={1} style={{ flex: 1 }}>
+                <Txt
+                  font="mono"
+                  size={11}
+                  weight={700}
+                  color="#8E968F"
+                  tracking={1}
+                  style={{ flex: 1 }}
+                >
                   RECENT
                 </Txt>
                 {access === 'limited' ? (
-                  <Pressable onPress={() => void manageLimited()} hitSlop={8} style={{ marginRight: 16 }}>
+                  <Pressable
+                    onPress={() => void manageLimited()}
+                    hitSlop={8}
+                    style={{ marginRight: 16 }}
+                  >
                     <Txt size={13} weight={600} color="#8E968F">
                       Manage
                     </Txt>
                   </Pressable>
                 ) : null}
-                <Pressable onPress={() => pick(() => openGallery(room))} hitSlop={8} accessibilityRole="button">
+                <Pressable
+                  onPress={() => pick(() => openGallery(room))}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                >
                   <Txt size={13} weight={600} color={htg.yours}>
                     All photos &rsaquo;
                   </Txt>
@@ -307,59 +381,82 @@ export function AttachDrawer({ visible, onClose, room, onPick, onGif, onPoll }: 
                   No photos yet.
                 </Txt>
               ) : (
-                <ScrollView style={{ maxHeight: cell * 2.4 + GAP * 2 }} showsVerticalScrollIndicator={false}>
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: GAP }}>
-                    {recent.map((a) => {
-                      const index = selected.indexOf(a.id);
-                      const on = index >= 0;
-                      return (
-                        <Pressable
-                          key={a.id}
-                          onPress={() => toggle(a.id)}
-                          accessibilityRole="checkbox"
-                          accessibilityState={{ checked: on }}
-                          accessibilityLabel={a.mediaType === 'video' ? 'Video' : 'Photo'}
-                        >
-                          <Image
-                            source={{ uri: a.uri }}
-                            contentFit="cover"
-                            recyclingKey={a.id}
-                            style={{ width: cell, height: cell, borderRadius: 8, backgroundColor: '#232825' }}
-                          />
-                          {a.mediaType === 'video' ? (
-                            <View style={{ position: 'absolute', left: 6, bottom: 5, flexDirection: 'row', gap: 3, alignItems: 'center' }}>
-                              <Ionicons name="videocam" size={12} color="#FFFFFF" />
-                              <Txt font="mono" size={10.5} weight={700} color="#FFFFFF">
-                                {formatDuration(a.duration * 1000)}
-                              </Txt>
-                            </View>
-                          ) : null}
+                <FlatList
+                  data={recent}
+                  keyExtractor={(a) => a.id}
+                  numColumns={COLUMNS}
+                  columnWrapperStyle={{ gap: GAP }}
+                  contentContainerStyle={{ gap: GAP }}
+                  style={{ height: cell * 2.4 + GAP * 2 }}
+                  showsVerticalScrollIndicator={false}
+                  nestedScrollEnabled
+                  onEndReached={() => void loadPage(false)}
+                  onEndReachedThreshold={0.6}
+                  extraData={selected}
+                  renderItem={({ item: a }) => {
+                    const index = selected.indexOf(a.id);
+                    const on = index >= 0;
+                    return (
+                      <Pressable
+                        key={a.id}
+                        onPress={() => toggle(a.id)}
+                        accessibilityRole="checkbox"
+                        accessibilityState={{ checked: on }}
+                        accessibilityLabel={a.mediaType === 'video' ? 'Video' : 'Photo'}
+                      >
+                        <Image
+                          source={{ uri: a.uri }}
+                          contentFit="cover"
+                          recyclingKey={a.id}
+                          style={{
+                            width: cell,
+                            height: cell,
+                            borderRadius: 8,
+                            backgroundColor: '#232825',
+                          }}
+                        />
+                        {a.mediaType === 'video' ? (
                           <View
                             style={{
                               position: 'absolute',
-                              top: 6,
-                              right: 6,
-                              width: 22,
-                              height: 22,
-                              borderRadius: 11,
-                              borderWidth: 2,
-                              borderColor: '#FFFFFF',
-                              backgroundColor: on ? htg.yours : 'rgba(0,0,0,0.25)',
+                              left: 6,
+                              bottom: 5,
+                              flexDirection: 'row',
+                              gap: 3,
                               alignItems: 'center',
-                              justifyContent: 'center',
                             }}
                           >
-                            {on ? (
-                              <Txt size={11} weight={700} color="#111111">
-                                {index + 1}
-                              </Txt>
-                            ) : null}
+                            <Ionicons name="videocam" size={12} color="#FFFFFF" />
+                            <Txt font="mono" size={10.5} weight={700} color="#FFFFFF">
+                              {formatDuration(a.duration * 1000)}
+                            </Txt>
                           </View>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                </ScrollView>
+                        ) : null}
+                        <View
+                          style={{
+                            position: 'absolute',
+                            top: 6,
+                            right: 6,
+                            width: 22,
+                            height: 22,
+                            borderRadius: 11,
+                            borderWidth: 2,
+                            borderColor: '#FFFFFF',
+                            backgroundColor: on ? htg.yours : 'rgba(0,0,0,0.25)',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                          }}
+                        >
+                          {on ? (
+                            <Txt size={11} weight={700} color="#111111">
+                              {index + 1}
+                            </Txt>
+                          ) : null}
+                        </View>
+                      </Pressable>
+                    );
+                  }}
+                />
               )}
 
               {selected.length ? (

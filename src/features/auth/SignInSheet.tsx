@@ -3,6 +3,7 @@ import { Image } from 'expo-image';
 import React, { useState } from 'react';
 import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
 
+import { Glyph, glyphs } from '@/components/brand/Glyph';
 import { Avatar } from '@/components/ui/Avatar';
 import { Field } from '@/components/ui/Field';
 import { Sheet } from '@/components/ui/Sheet';
@@ -192,6 +193,7 @@ export function SignInSheet({
               <PillButton
                 dark
                 label="Access htg.chat"
+                icon={<Glyph source={glyphs.unlock} size={19} color="#FFFFFF" />}
                 disabled={!code.trim()}
                 onPress={() => void submitCode()}
               />

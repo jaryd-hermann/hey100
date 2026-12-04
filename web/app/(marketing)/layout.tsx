@@ -2,7 +2,7 @@ export default function MarketingLayout({ children }: { children: React.ReactNod
   return (
     <div className="page">
       <a className="brand" href="/">
-        <mark>htg.chat</mark>
+        <img src="/icons/htg-wordmark.png" alt="htg.chat" width={431} height={56} />
         <span>how they grow</span>
       </a>
       {children}

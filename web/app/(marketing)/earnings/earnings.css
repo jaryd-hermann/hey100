@@ -26,7 +26,7 @@
   font: inherit;
   font-size: 16px;
 }
-.earn-cta { background: #00ffff; color: #0e100f; border-color: var(--ink); cursor: pointer; width: 100%; font: inherit; font-weight: 600; }
+.earn-cta { background: #00ff00; color: #0e100f; border-color: var(--ink); cursor: pointer; width: 100%; font: inherit; font-weight: 600; }
 .earn-cta:disabled { opacity: 0.5; }
 .earn-payouts .btn.surface { width: 100%; cursor: pointer; font: inherit; font-weight: 600; }
 

@@ -29,14 +29,10 @@ img { max-width: 100%; display: block; }
   gap: 10px;
   margin-bottom: 28px;
 }
-.brand mark {
-  background: var(--accent);
-  color: var(--accent-ink);
-  font-family: "Titan One", "Trebuchet MS", sans-serif;
-  font-size: 18px;
-  padding: 4px 10px 2px;
-  border-radius: 8px;
-  letter-spacing: -0.02em;
+.brand img {
+  display: block;
+  height: 24px;
+  width: auto;
 }
 .brand span { color: var(--muted); font-size: 13px; }
 

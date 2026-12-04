@@ -54,7 +54,8 @@ async function start(req: Request, country: () => Promise<string | null>) {
           tos_acceptance: cc === platformCountry() ? undefined : { service_agreement: 'recipient' },
           metadata: { user_id: user.id },
         },
-        `payout-account:${user.id}:${cc}`,
+        // Stripe replays stored errors for 24h on the same key, so only dedupe double taps.
+        `payout-account:${user.id}:${cc}:${Math.floor(Date.now() / 600_000)}`,
       );
       await savePayoutAccount(user.id, account);
       accountId = account.id;

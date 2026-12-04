@@ -162,9 +162,17 @@ function Detail({
               {what}
             </Txt>
           </View>
-          <Txt font="mono" size={46} weight={600} tracking={-2.3} color={htg.verified}>
-            {formatMoney(item.reward_cents)}
+          <Txt size={15} weight={600} color="#FFFFFF">
+            Refer a {item.band_label} founder, in {item.category_label ?? 'any category'}
           </Txt>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10 }}>
+            <Txt font="mono" size={46} weight={600} tracking={-2.3} color={htg.verified}>
+              {formatMoney(item.reward_cents)}
+            </Txt>
+            <Txt size={15} weight={600} color={htg.verified}>
+              cash paid to you
+            </Txt>
+          </View>
           <Txt size={14} weight={500} color="#C9CEC8">
             per verified founder on Pro · {item.slots_left} of {item.slots} left · ends{' '}
             {shortDate(item.ends_at)}

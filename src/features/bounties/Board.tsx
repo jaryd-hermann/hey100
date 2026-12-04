@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useRouter } from 'expo-router';
-import React from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { setStatusBarStyle } from 'expo-status-bar';
+import React, { useCallback } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -30,6 +31,14 @@ export function Board({ inTab = false }: { inTab?: boolean }) {
   const board = useBountiesBoard();
   const myBand = useMe().data?.band_id;
   const b = board.data;
+
+  // Cyan header needs black status bar icons; the tab stays mounted, so reset on blur.
+  useFocusEffect(
+    useCallback(() => {
+      setStatusBarStyle('dark');
+      return () => setStatusBarStyle('light');
+    }, []),
+  );
 
   return (
     <View style={{ flex: 1, backgroundColor: '#0E100F' }}>

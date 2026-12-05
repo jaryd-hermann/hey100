@@ -8,7 +8,8 @@ import { Segmented } from '@/components/ui/Segmented';
 import { useToast } from '@/components/ui/Toast';
 import { Txt } from '@/components/ui/Txt';
 import { useMe } from '@/features/account/useMe';
-import { devClearAnswer, devResetPeeks, devSetPlan, devTools, useDevStatus, type TriggerKind } from '@/features/dev/api';
+import { usePendingGroup } from '@/features/chat/usePendingGroup';
+import { devClearAnswer, devMockPendingGroup, devResetPeeks, devSetPlan, devTools, useDevStatus, type TriggerKind } from '@/features/dev/api';
 import { ActionChip, DevLabel, DevPill, DevWarning } from '@/features/dev/ui';
 import { BackHeader, Row, Section } from '@/features/profile/Rows';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -31,6 +32,7 @@ export default function DevMode() {
   const me = useMe();
   const admin = Boolean(me.data?.profile.is_admin);
   const status = useDevStatus(admin);
+  const pending = usePendingGroup();
 
   if (!me.data) return <View style={{ flex: 1, backgroundColor: c.bg }} />;
   if (!admin) {
@@ -70,6 +72,17 @@ export default function DevMode() {
             label="Seed test users"
             sub={status.isLoading ? 'Checking…' : seeded ? `${seeded} seeded founders in ${status.data?.batches.length ?? 0} ${status.data?.batches.length === 1 ? 'batch' : 'batches'}` : 'None yet'}
             onPress={() => router.push('/dev/seed')}
+          />
+          <Row
+            icon="hourglass-outline"
+            label="Mock pending group"
+            sub={pending.data ? `On · ${pending.data.title}, waiting for ${pending.data.waiting_for} more. Tap to remove.` : 'Off · a group you unlocked that hasn\u2019t opened yet. Tap to show it in Chats.'}
+            onPress={() =>
+              void run(
+                () => devMockPendingGroup(!pending.data),
+                pending.data ? 'Mock pending group removed' : 'Mock pending group is in Chats',
+              )
+            }
           />
         </Section>
 

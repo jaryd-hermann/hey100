@@ -1100,6 +1100,7 @@ export type Database = {
           category: string | null
           cohort: number
           created_at: string
+          dev_mock: boolean
           id: string
           kind: string
           opened_at: string | null
@@ -1114,6 +1115,7 @@ export type Database = {
           category?: string | null
           cohort?: number
           created_at?: string
+          dev_mock?: boolean
           id?: string
           kind?: string
           opened_at?: string | null
@@ -1127,6 +1129,7 @@ export type Database = {
           category?: string | null
           cohort?: number
           created_at?: string
+          dev_mock?: boolean
           id?: string
           kind?: string
           opened_at?: string | null
@@ -3296,6 +3299,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      dev_mock_pending_group: { Args: { p_on: boolean }; Returns: Json }
       dev_reset_peeks: { Args: { p_credits?: number }; Returns: undefined }
       dev_set_my_plan: { Args: { p_plan: string }; Returns: undefined }
       disconnect_revenue: { Args: Record<PropertyKey, never>; Returns: string }

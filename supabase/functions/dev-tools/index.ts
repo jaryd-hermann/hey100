@@ -341,7 +341,12 @@ async function removeUsers(ids: string[]) {
 
 async function removeEmptyGroups(candidates: string[]) {
   let removed = 0;
+  // Real pending groups have no memberships (founders wait in app.group_waitlist); only the dev mock goes.
+  const pending = new Set(
+    (must(await admin.from('groups').select('id').eq('status', 'pending').eq('dev_mock', false), 'pending groups') as Row[]).map((g) => String(g.id)),
+  );
   for (const g of new Set(candidates)) {
+    if (pending.has(g)) continue;
     const { count } = await admin.from('memberships').select('user_id', { count: 'exact', head: true }).eq('group_id', g);
     if (!count) {
       must(await admin.from('groups').delete().eq('id', g), 'delete group');

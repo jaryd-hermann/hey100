@@ -47,6 +47,7 @@ async function call(fn: string, args: Record<string, unknown> = {}) {
 export const devSetPlan = (plan: 'member' | 'pro' | 'ultimate') => call('dev_set_my_plan', { p_plan: plan });
 export const devResetPeeks = (credits: number) => call('dev_reset_peeks', { p_credits: credits });
 export const devClearAnswer = () => call('dev_clear_my_answer_today');
+export const devMockPendingGroup = (on: boolean) => call('dev_mock_pending_group', { p_on: on });
 
 /** Mirrors the edge function's cast: your band, then up to 3 bands above plus 2 in another category. */
 export function seedEstimate(perGroup: number, withAbove: boolean) {

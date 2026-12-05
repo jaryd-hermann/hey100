@@ -1560,6 +1560,32 @@ check(
   (await one(`select plan from profiles where id = '${jaryd}'`)).plan === 'ultimate',
 );
 check(
+  'the mock pending group is admin-only',
+  (await errorOf(as(t1, `select public.dev_mock_pending_group(true)`))) === 'forbidden',
+);
+const mockPending = (await as(jaryd, `select public.dev_mock_pending_group(true) as p`))[0].p;
+check(
+  'admins can show a mock pending group',
+  mockPending?.status === 'pending' &&
+    (await as(jaryd, `select public.my_pending_group() as p`))[0].p?.group_id ===
+      mockPending.group_id,
+);
+await db.exec(
+  `update app.settings set value = '1'::jsonb where key = 'group_open_min_members'; select app.open_ready_groups();`,
+);
+await db.exec(`update app.settings set value = '3'::jsonb where key = 'group_open_min_members'`);
+check(
+  'the sweep never opens the mock pending group',
+  (await one(`select status from groups where id = '${mockPending.group_id}'`)).status ===
+    'pending',
+);
+await as(jaryd, `select public.dev_mock_pending_group(false)`);
+check(
+  'hiding the mock pending group removes it',
+  !(await as(jaryd, `select public.my_pending_group() as p`))[0].p &&
+    !(await db.query(`select 1 from groups where id = '${mockPending.group_id}'`)).rows.length,
+);
+check(
   'dev seed batches are closed to clients',
   await as(jaryd, `select * from dev_seed_batches`).then(
     () => false,

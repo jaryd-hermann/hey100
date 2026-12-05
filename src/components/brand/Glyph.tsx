@@ -11,7 +11,12 @@ export function Glyph({
   color?: string;
 }) {
   return (
-    <Image source={source} style={{ width: size, height: size }} contentFit="contain" tintColor={color} />
+    <Image
+      source={source}
+      style={{ width: size, height: size }}
+      contentFit="contain"
+      tintColor={color}
+    />
   );
 }
 
@@ -40,6 +45,7 @@ export const glyphs = {
   sendSolid: require('../../../assets/images/glyphs/arrow-circle-right-solid.png'),
   userPlusSolid: require('../../../assets/images/glyphs/user-plus-solid.png'),
   camera: require('../../../assets/images/glyphs/camera.png'),
+  videoCamera: require('../../../assets/images/glyphs/video-camera.png'),
   image: require('../../../assets/images/glyphs/image.png'),
   fileImport: require('../../../assets/images/glyphs/file-import-solid.png'),
   file: require('../../../assets/images/glyphs/file.png'),

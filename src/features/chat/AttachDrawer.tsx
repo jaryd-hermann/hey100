@@ -276,21 +276,7 @@ export function AttachDrawer({
           {
             key: 'video-note',
             label: 'Video note',
-            icon: (
-              <View
-                style={{
-                  width: 30,
-                  height: 30,
-                  borderRadius: 15,
-                  borderWidth: 2,
-                  borderColor: '#FFFFFF',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <Ionicons name="videocam" size={15} color="#FFFFFF" />
-              </View>
-            ),
+            icon: <Glyph source={glyphs.videoCamera} size={26} color="#FFFFFF" />,
             onPress: () => afterClose(onVideoNote),
           },
         ]

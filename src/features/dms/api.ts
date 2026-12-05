@@ -11,6 +11,7 @@ import {
   type MediaRow,
   type UploadControl,
 } from '@/features/chat/attachments';
+import type { ToastInput } from '@/components/ui/Toast';
 import { getSupabase, type Db } from '@/lib/supabase';
 
 export type ThreadRow = {
@@ -209,10 +210,27 @@ export async function setDmState(
   if (error) throw error;
 }
 
+/** Toast for a failed DM open; Members get an upgrade action (D51). */
+export function dmErrorToast(
+  message: string | null | undefined,
+  onUpgrade: () => void,
+): ToastInput {
+  if (message === 'dm_needs_pro') {
+    return {
+      message: 'Upgrade to Pro or Ultimate to connect directly with founders.',
+      action: 'See plans',
+      onAction: onUpgrade,
+    };
+  }
+  return dmError(message);
+}
+
 export function dmError(message?: string | null): string {
   switch (message) {
     case 'cannot_dm':
       return 'You can\u2019t message this person.';
+    case 'dm_needs_pro':
+      return 'Upgrade to Pro or Ultimate to connect directly with founders.';
     case 'blocked_content':
       return 'That message has words we don\u2019t allow here.';
     case 'bad_reply':

@@ -5,7 +5,7 @@ import React, { useCallback, useState } from 'react';
 import { Alert } from 'react-native';
 
 import { useToast } from '@/components/ui/Toast';
-import { dmError, openDm } from '@/features/dms/api';
+import { dmErrorToast, openDm } from '@/features/dms/api';
 import { ReportSheet } from '@/features/safety/ReportSheet';
 import { ShareAnswerSheet } from '@/features/share/ShareAnswerSheet';
 import { useAfterDismiss } from '@/lib/afterDismiss';
@@ -88,7 +88,11 @@ export function useMessageActions({
           case 'dm': {
             if (!message.author_id) return;
             const thread = await openDm(message.author_id).catch((e: Error) => {
-              toast(dmError(e.message));
+              toast(
+                dmErrorToast(e.message, () =>
+                  router.push({ pathname: '/paywall', params: { upgrade: '1', plan: 'pro' } }),
+                ),
+              );
               return null;
             });
             if (thread) {

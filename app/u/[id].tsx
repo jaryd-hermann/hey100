@@ -3,7 +3,15 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
-import { ActionSheetIOS, ActivityIndicator, Alert, Pressable, ScrollView, Share, View } from 'react-native';
+import {
+  ActionSheetIOS,
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  ScrollView,
+  Share,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Crown } from '@/components/brand/Crown';
@@ -12,7 +20,7 @@ import { useToast } from '@/components/ui/Toast';
 import { Txt } from '@/components/ui/Txt';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { BLOCKS_KEY, blockUser, unblockUser, useBlockedIds } from '@/features/chat/api';
-import { dmError, openDm } from '@/features/dms/api';
+import { dmErrorToast, openDm } from '@/features/dms/api';
 import { useBandLabel } from '@/features/onboarding/useReference';
 import { useActivity, useProfileAnswers, useProfileQuestions } from '@/features/profile/api';
 import { socialLabel, socialUrl } from '@/features/profile/socials';
@@ -41,7 +49,11 @@ export default function MemberProfile() {
   const card = useQuery({
     queryKey: ['profile', userIdParam],
     queryFn: async () => {
-      const { data, error } = await getSupabase()!.from('profile_cards').select('*').eq('id', userIdParam).maybeSingle();
+      const { data, error } = await getSupabase()!
+        .from('profile_cards')
+        .select('*')
+        .eq('id', userIdParam)
+        .maybeSingle();
       if (error) throw error;
       return data;
     },
@@ -60,7 +72,9 @@ export default function MemberProfile() {
   const answers = useProfileAnswers(isBlocked ? null : userIdParam);
   const questions = useProfileQuestions(isBlocked ? null : userIdParam);
   const [tab, setTab] = useState<'answers' | 'questions'>('answers');
-  const socials = Object.entries((p?.socials as Record<string, string> | null) ?? {}).filter(([, v]) => !!v);
+  const socials = Object.entries((p?.socials as Record<string, string> | null) ?? {}).filter(
+    ([, v]) => !!v,
+  );
 
   const toggleBlock = () => {
     const name = p?.name || 'this person';
@@ -71,19 +85,23 @@ export default function MemberProfile() {
         .catch(() => toast('Could not unblock. Try again.'));
       return;
     }
-    Alert.alert(`Block ${name}?`, 'You won\u2019t see their messages, and they can\u2019t DM you. They aren\u2019t told.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Block',
-        style: 'destructive',
-        onPress: () => {
-          blockUser(userIdParam)
-            .then(() => queryClient.invalidateQueries({ queryKey: BLOCKS_KEY }))
-            .then(() => toast('Blocked'))
-            .catch(() => toast('Could not block. Try again.'));
+    Alert.alert(
+      `Block ${name}?`,
+      'You won\u2019t see their messages, and they can\u2019t DM you. They aren\u2019t told.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Block',
+          style: 'destructive',
+          onPress: () => {
+            blockUser(userIdParam)
+              .then(() => queryClient.invalidateQueries({ queryKey: BLOCKS_KEY }))
+              .then(() => toast('Blocked'))
+              .catch(() => toast('Could not block. Try again.'));
+          },
         },
-      },
-    ]);
+      ],
+    );
   };
 
   const verifiedLine = p
@@ -96,7 +114,11 @@ export default function MemberProfile() {
 
   const moreMenu = () =>
     ActionSheetIOS.showActionSheetWithOptions(
-      { options: ['Report', isBlocked ? 'Unblock' : 'Block', 'Cancel'], destructiveButtonIndex: isBlocked ? 0 : [0, 1], cancelButtonIndex: 2 },
+      {
+        options: ['Report', isBlocked ? 'Unblock' : 'Block', 'Cancel'],
+        destructiveButtonIndex: isBlocked ? 0 : [0, 1],
+        cancelButtonIndex: 2,
+      },
       (index) => {
         if (index === 0) setReporting(true);
         if (index === 1) toggleBlock();
@@ -110,24 +132,55 @@ export default function MemberProfile() {
     }
     void openDm(userIdParam)
       .then((thread) => router.push({ pathname: '/dm/[id]', params: { id: thread } }))
-      .catch((e: Error) => toast(dmError(e.message)));
+      .catch((e: Error) =>
+        toast(
+          dmErrorToast(e.message, () =>
+            router.push({ pathname: '/paywall', params: { upgrade: '1', plan: 'pro' } }),
+          ),
+        ),
+      );
   };
 
   const share = () =>
     void Share.share({
-      message: [`${p?.name || 'A founder'} on htg.chat`, p?.product_name ? `${p.product_name}${p.product_one_liner ? ` · ${p.product_one_liner}` : ''}` : null, p?.product_url]
+      message: [
+        `${p?.name || 'A founder'} on htg.chat`,
+        p?.product_name
+          ? `${p.product_name}${p.product_one_liner ? ` · ${p.product_one_liner}` : ''}`
+          : null,
+        p?.product_url,
+      ]
         .filter(Boolean)
         .join('\n'),
     });
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <View style={{ paddingTop: insets.top + 4, paddingHorizontal: 12, paddingBottom: 6, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <Pressable onPress={() => router.back()} hitSlop={10} accessibilityLabel="Back" style={{ padding: 4 }}>
+      <View
+        style={{
+          paddingTop: insets.top + 4,
+          paddingHorizontal: 12,
+          paddingBottom: 6,
+          flexDirection: 'row',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+        }}
+      >
+        <Pressable
+          onPress={() => router.back()}
+          hitSlop={10}
+          accessibilityLabel="Back"
+          style={{ padding: 4 }}
+        >
           <Ionicons name="chevron-back" size={26} color={c.ink} />
         </Pressable>
         {!mine && p ? (
-          <Pressable onPress={moreMenu} hitSlop={10} accessibilityLabel="Report or block" style={{ padding: 4 }}>
+          <Pressable
+            onPress={moreMenu}
+            hitSlop={10}
+            accessibilityLabel="Report or block"
+            style={{ padding: 4 }}
+          >
             <Ionicons name="ellipsis-horizontal" size={22} color={MUTED} />
           </Pressable>
         ) : null}
@@ -140,19 +193,42 @@ export default function MemberProfile() {
           This profile isn&rsquo;t available.
         </Txt>
       ) : (
-        <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 6, paddingBottom: insets.bottom + 30, gap: 14 }}>
+        <ScrollView
+          contentContainerStyle={{
+            paddingHorizontal: 20,
+            paddingTop: 6,
+            paddingBottom: insets.bottom + 30,
+            gap: 14,
+          }}
+        >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-            <Avatar name={p.name} path={p.avatar_path} seed={p.id} size={76} ring={htg.yours} ringWidth={3} />
+            <Avatar
+              name={p.name}
+              path={p.avatar_path}
+              seed={p.id}
+              size={76}
+              ring={htg.yours}
+              ringWidth={3}
+            />
             <View style={{ flex: 1, gap: 6, alignItems: 'flex-start' }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                 <Txt size={22} weight={700} numberOfLines={1} style={{ flexShrink: 1 }}>
                   {p.name || 'Member'}
                 </Txt>
                 {crowned.data ? <Crown size={20} /> : null}
-                {p.is_official ? <Ionicons name="checkmark-circle" size={18} color={htg.verified} /> : null}
+                {p.is_official ? (
+                  <Ionicons name="checkmark-circle" size={18} color={htg.verified} />
+                ) : null}
               </View>
               {verifiedLine ? (
-                <View style={{ paddingHorizontal: 9, paddingVertical: 3, borderRadius: 9, backgroundColor: htg.yours }}>
+                <View
+                  style={{
+                    paddingHorizontal: 9,
+                    paddingVertical: 3,
+                    borderRadius: 9,
+                    backgroundColor: htg.yours,
+                  }}
+                >
                   <Txt font="mono" size={11} weight={700} color={htg.yoursInk}>
                     {verifiedLine}
                   </Txt>
@@ -165,12 +241,26 @@ export default function MemberProfile() {
             <Pressable
               disabled={!p.product_url}
               onPress={() => p.product_url && void openLink(p.product_url)}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 16, backgroundColor: '#171A18', borderWidth: 1, borderColor: 'rgba(232,236,231,0.1)' }}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 12,
+                padding: 12,
+                borderRadius: 16,
+                backgroundColor: '#171A18',
+                borderWidth: 1,
+                borderColor: 'rgba(232,236,231,0.1)',
+              }}
             >
               {p.product_icon_path ? (
-                <Image source={{ uri: publicUrl('product-icons', p.product_icon_path) }} style={{ width: 48, height: 48, borderRadius: 13 }} />
+                <Image
+                  source={{ uri: publicUrl('product-icons', p.product_icon_path) }}
+                  style={{ width: 48, height: 48, borderRadius: 13 }}
+                />
               ) : (
-                <View style={{ width: 48, height: 48, borderRadius: 13, backgroundColor: c.raised }} />
+                <View
+                  style={{ width: 48, height: 48, borderRadius: 13, backgroundColor: c.raised }}
+                />
               )}
               <View style={{ flex: 1, gap: 2 }}>
                 <Txt font="mono" size={16} weight={700} numberOfLines={1}>
@@ -182,7 +272,14 @@ export default function MemberProfile() {
                   </Txt>
                 ) : null}
               </View>
-              {p.product_url ? <Ionicons name="arrow-up-outline" size={18} color={MUTED} style={{ transform: [{ rotate: '45deg' }] }} /> : null}
+              {p.product_url ? (
+                <Ionicons
+                  name="arrow-up-outline"
+                  size={18}
+                  color={MUTED}
+                  style={{ transform: [{ rotate: '45deg' }] }}
+                />
+              ) : null}
             </Pressable>
           ) : null}
 
@@ -195,7 +292,11 @@ export default function MemberProfile() {
           {socials.length ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {socials.map(([key, handle]) => (
-                <SocialTile key={key} id={key} onPress={() => void openLink(socialUrl(key, handle))} />
+                <SocialTile
+                  key={key}
+                  id={key}
+                  onPress={() => void openLink(socialUrl(key, handle))}
+                />
               ))}
             </View>
           ) : null}
@@ -205,7 +306,15 @@ export default function MemberProfile() {
               <Pressable
                 onPress={message}
                 accessibilityRole="button"
-                style={({ pressed }) => ({ flex: 1, height: 46, borderRadius: 23, backgroundColor: htg.verified, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.85 : 1 })}
+                style={({ pressed }) => ({
+                  flex: 1,
+                  height: 46,
+                  borderRadius: 23,
+                  backgroundColor: htg.verified,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  opacity: pressed ? 0.85 : 1,
+                })}
               >
                 <Txt size={15} weight={700} color={htg.verifiedInk}>
                   Message
@@ -214,7 +323,16 @@ export default function MemberProfile() {
               <Pressable
                 onPress={share}
                 accessibilityRole="button"
-                style={({ pressed }) => ({ height: 46, paddingHorizontal: 18, borderRadius: 23, borderWidth: 1, borderColor: 'rgba(232,236,231,0.2)', alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}
+                style={({ pressed }) => ({
+                  height: 46,
+                  paddingHorizontal: 18,
+                  borderRadius: 23,
+                  borderWidth: 1,
+                  borderColor: 'rgba(232,236,231,0.2)',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  opacity: pressed ? 0.7 : 1,
+                })}
               >
                 <Txt size={15} weight={600}>
                   Share
@@ -223,9 +341,25 @@ export default function MemberProfile() {
             </View>
           ) : null}
 
-          <View style={{ flexDirection: 'row', gap: 20, borderBottomWidth: 1, borderBottomColor: 'rgba(232,236,231,0.1)', marginTop: 4 }}>
-            <TabLabel label={`Answers · ${activity.data?.answers ?? 0}`} on={tab === 'answers'} onPress={() => setTab('answers')} />
-            <TabLabel label={`Questions asked · ${activity.data?.questions_asked ?? 0}`} on={tab === 'questions'} onPress={() => setTab('questions')} />
+          <View
+            style={{
+              flexDirection: 'row',
+              gap: 20,
+              borderBottomWidth: 1,
+              borderBottomColor: 'rgba(232,236,231,0.1)',
+              marginTop: 4,
+            }}
+          >
+            <TabLabel
+              label={`Answers · ${activity.data?.answers ?? 0}`}
+              on={tab === 'answers'}
+              onPress={() => setTab('answers')}
+            />
+            <TabLabel
+              label={`Questions asked · ${activity.data?.questions_asked ?? 0}`}
+              on={tab === 'questions'}
+              onPress={() => setTab('questions')}
+            />
           </View>
 
           {tab === 'answers' ? (
@@ -233,11 +367,20 @@ export default function MemberProfile() {
               answers.data.map((a) => (
                 <Pressable
                   key={a.id}
-                  onPress={() => router.push({ pathname: '/group/[id]', params: { id: a.group_id } })}
+                  onPress={() =>
+                    router.push({ pathname: '/group/[id]', params: { id: a.group_id } })
+                  }
                   style={{ padding: 13, borderRadius: 16, backgroundColor: '#171A18', gap: 7 }}
                 >
                   {a.question ? (
-                    <Txt font="mono" size={11.5} weight={600} lh={1.35} color={MUTED} numberOfLines={2}>
+                    <Txt
+                      font="mono"
+                      size={11.5}
+                      weight={600}
+                      lh={1.35}
+                      color={MUTED}
+                      numberOfLines={2}
+                    >
                       {a.question}
                     </Txt>
                   ) : null}
@@ -258,8 +401,16 @@ export default function MemberProfile() {
             )
           ) : questions.data?.length ? (
             questions.data.map((q) => (
-              <View key={q.id} style={{ padding: 13, borderRadius: 16, backgroundColor: '#171A18', gap: 7 }}>
-                <Txt font="mono" size={11.5} weight={600} color={q.status === 'picked' ? htg.yours : MUTED}>
+              <View
+                key={q.id}
+                style={{ padding: 13, borderRadius: 16, backgroundColor: '#171A18', gap: 7 }}
+              >
+                <Txt
+                  font="mono"
+                  size={11.5}
+                  weight={600}
+                  color={q.status === 'picked' ? htg.yours : MUTED}
+                >
                   {q.status === 'picked' ? `PICKED · ${q.group_label}` : q.group_label}
                 </Txt>
                 <Txt size={14.5} lh={1.42}>
@@ -279,7 +430,10 @@ export default function MemberProfile() {
           )}
         </ScrollView>
       )}
-      <ReportSheet target={reporting ? { type: 'user', id: userIdParam } : null} onClose={() => setReporting(false)} />
+      <ReportSheet
+        target={reporting ? { type: 'user', id: userIdParam } : null}
+        onClose={() => setReporting(false)}
+      />
     </View>
   );
 }
@@ -302,7 +456,16 @@ function SocialTile({ id, onPress }: { id: string; onPress: () => void }) {
       onPress={onPress}
       accessibilityRole="link"
       accessibilityLabel={socialLabel(id)}
-      style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: '#232624', borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)', alignItems: 'center', justifyContent: 'center' }}
+      style={{
+        width: 40,
+        height: 40,
+        borderRadius: 12,
+        backgroundColor: '#232624',
+        borderWidth: 1,
+        borderColor: 'rgba(255,255,255,0.08)',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
     >
       {icon ? (
         <Ionicons name={icon} size={19} color="#FFFFFF" />
@@ -317,7 +480,17 @@ function SocialTile({ id, onPress }: { id: string; onPress: () => void }) {
 
 function TabLabel({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="tab" accessibilityState={{ selected: on }} style={{ paddingBottom: 9, borderBottomWidth: 2, borderBottomColor: on ? htg.yours : 'transparent', marginBottom: -1 }}>
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="tab"
+      accessibilityState={{ selected: on }}
+      style={{
+        paddingBottom: 9,
+        borderBottomWidth: 2,
+        borderBottomColor: on ? htg.yours : 'transparent',
+        marginBottom: -1,
+      }}
+    >
       <Txt size={15} weight={on ? 700 : 500} color={on ? undefined : MUTED}>
         {label}
       </Txt>
@@ -327,7 +500,16 @@ function TabLabel({ label, on, onPress }: { label: string; on: boolean; onPress:
 
 function Placeholder({ title, body }: { title: string; body: string }) {
   return (
-    <View style={{ padding: 18, borderRadius: 16, borderWidth: 1, borderStyle: 'dashed', borderColor: 'rgba(232,236,231,0.18)', gap: 6 }}>
+    <View
+      style={{
+        padding: 18,
+        borderRadius: 16,
+        borderWidth: 1,
+        borderStyle: 'dashed',
+        borderColor: 'rgba(232,236,231,0.18)',
+        gap: 6,
+      }}
+    >
       <Txt size={15} weight={700}>
         {title}
       </Txt>

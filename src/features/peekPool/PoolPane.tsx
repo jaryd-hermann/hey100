@@ -59,6 +59,9 @@ export function PoolPane({ initialGroup }: { initialGroup?: string | null }) {
   return (
     <View style={{ paddingHorizontal: 16, paddingTop: 14, gap: 10 }}>
       <PoolExplainer visible={explainer} onClose={closeExplainer} />
+      <Txt size={14} weight={500} lh={1.4} color="#C9CEC8" style={{ paddingHorizontal: 2 }}>
+        Get paid cash for adding intel to your chats.
+      </Txt>
       {!p ? (
         pool.isError ? (
           <Txt size={14} color={MUTED} center style={{ marginTop: 30 }}>

@@ -131,7 +131,11 @@ export default function DmScreen() {
               {other?.is_official ? <Ionicons name="checkmark-circle" size={15} color={htg.verified} /> : null}
             </View>
             <Txt size={12.5} muted numberOfLines={1}>
-              {other?.is_official ? 'founder, htg.chat' : other?.product_name ? `building ${other.product_name}` : ''}
+              {other?.is_official
+                ? 'founder, htg.chat'
+                : [other?.band_label ? (other.band_label.startsWith('$') ? `${other.band_label} MRR` : other.band_label) : null, other?.product_name ? `building ${other.product_name}` : null]
+                    .filter(Boolean)
+                    .join(' \u00B7 ')}
             </Txt>
           </View>
         </Pressable>

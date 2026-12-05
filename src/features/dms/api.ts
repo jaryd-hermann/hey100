@@ -31,6 +31,7 @@ export type ThreadRow = {
     avatar_path: string | null;
     is_official: boolean;
     product_name: string | null;
+    band_label?: string | null;
   };
   last: { body: string; sender_id: string | null; deleted: boolean; has_media: boolean } | null;
   unread: number;

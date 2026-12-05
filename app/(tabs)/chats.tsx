@@ -192,7 +192,7 @@ export default function Chats() {
           <EmptyState
             icon={glyphs.questionSolid}
             title="Message requests"
-            body="When a founder you don't share a group with messages you, it waits here until you accept. Nothing yet."
+            body="Only founders in your group, or in your revenue band and above, can message you. New messages wait here until you accept."
           />
         )
       ) : null}

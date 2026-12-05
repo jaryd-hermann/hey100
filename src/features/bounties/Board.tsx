@@ -99,6 +99,11 @@ export function Board({ inTab = false, embedded = false }: { inTab?: boolean; em
         )}
 
         <View style={{ paddingHorizontal: 14, paddingTop: 14, gap: 10 }}>
+          {embedded ? (
+            <Txt size={14} weight={500} lh={1.4} color="#C9CEC8" style={{ paddingHorizontal: 2 }}>
+              Get paid cash for bringing founders into the chat.
+            </Txt>
+          ) : null}
           {board.isLoading ? (
             <ActivityIndicator color={MUTED} style={{ marginTop: 30 }} />
           ) : !b?.enabled ? (

@@ -22,8 +22,11 @@ import { BandChip, BountyButton, CARD, CARD_LINE, MUTED } from '@/features/bount
 import { shareInvite } from '@/features/invites/api';
 import { htg, layout } from '@/theme/tokens';
 
-/** [B1] Live bounties, highest reward first; tap one for the detail and accept. */
-export function Board({ inTab = false }: { inTab?: boolean }) {
+/**
+ * [B1] Live bounties, highest reward first; tap one for the detail and accept.
+ * `embedded`: inside Earn [E1], which owns the header.
+ */
+export function Board({ inTab = false, embedded = false }: { inTab?: boolean; embedded?: boolean }) {
   const router = useRouter();
   const safe = useSafeAreaInsets();
   // In the tab, the footer has to clear the floating tab bar instead of the home indicator.
@@ -35,9 +38,10 @@ export function Board({ inTab = false }: { inTab?: boolean }) {
   // Cyan header needs black status bar icons; the tab stays mounted, so reset on blur.
   useFocusEffect(
     useCallback(() => {
+      if (embedded) return;
       setStatusBarStyle('dark');
       return () => setStatusBarStyle('light');
-    }, []),
+    }, [embedded]),
   );
 
   return (
@@ -52,6 +56,7 @@ export function Board({ inTab = false }: { inTab?: boolean }) {
           />
         }
       >
+        {embedded ? null : (
         <View
           style={{
             backgroundColor: htg.bounty,
@@ -91,6 +96,7 @@ export function Board({ inTab = false }: { inTab?: boolean }) {
             Earn for bringing founders with real revenue into the chat.
           </Txt>
         </View>
+        )}
 
         <View style={{ paddingHorizontal: 14, paddingTop: 14, gap: 10 }}>
           {board.isLoading ? (

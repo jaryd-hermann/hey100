@@ -44,10 +44,15 @@ import { PollComposer } from '@/features/chat/PollComposer';
 import { createPoll, type NewPoll } from '@/features/chat/polls';
 import { useMessageActions } from '@/features/chat/useMessageActions';
 import { AboveYouCarousel, answeredAbove } from '@/features/peek/AboveYouCarousel';
+import { formatMoney } from '@/features/bounties/api';
+import { useGroupPool, useGroupRecaps } from '@/features/peekPool/api';
+import { PoolChip } from '@/features/peekPool/parts';
+import { RecapCard } from '@/features/peekPool/RecapCard';
 import { PeekScreen } from '@/features/peek/PeekScreen';
 import { LADDER_KEY, useLadder } from '@/features/peek/useLadder';
 import { useQueue } from '@/features/questions/api';
 import { formatXp } from '@/features/revenue/api';
+import { useFlag } from '@/lib/flags';
 import { htg } from '@/theme/tokens';
 
 type AnswerTarget = { id: string; date: string; text: string; asked_by?: string | null };
@@ -59,7 +64,9 @@ type Item =
   | { kind: 'locked'; key: string; day: GroupDay }
   | { kind: 'today'; key: string; day: GroupDay }
   | { kind: 'ask'; key: string }
-  | { kind: 'above'; key: string };
+  | { kind: 'above'; key: string }
+  | { kind: 'recap'; key: string }
+  | { kind: 'pool'; key: string };
 
 /** [G1][G2][R5][R6] Your group, member mode. */
 export default function GroupScreen() {
@@ -84,6 +91,16 @@ export default function GroupScreen() {
   const queued = queue.data?.items.length ?? 0;
 
   useGroupRealtime(groupId, !!s?.is_member);
+
+  const poolFlag = useFlag('peek_pool');
+  const groupPool = useGroupPool(groupId, poolFlag && !!s?.is_member);
+  const recaps = useGroupRecaps(groupId, poolFlag && !!s?.is_member);
+  const pool = poolFlag ? groupPool.data : null;
+  const recap = useMemo(() => {
+    const latest = recaps.data?.[0];
+    if (!poolFlag || !latest) return null;
+    return Date.now() - new Date(latest.created_at).getTime() < 7 * 86_400_000 ? latest : null;
+  }, [poolFlag, recaps.data]);
 
   // Where the NEW divider sits: last read when the screen opened.
   const openedReadAt = useRef<string | null | undefined>(undefined);
@@ -141,6 +158,8 @@ export default function GroupScreen() {
           continue;
         }
         out.push({ kind: 'today', key: `t:${day.id}`, day });
+        if (recap) out.push({ kind: 'recap', key: 'recap' });
+        if (pool && pool.peekers > 0) out.push({ kind: 'pool', key: 'pool' });
         if (s.can_post) out.push({ kind: 'ask', key: 'ask' });
       } else {
         out.push({ kind: 'day', key: `d:${day.id}`, day });
@@ -169,7 +188,7 @@ export default function GroupScreen() {
       }
     }
     return out.reverse();
-  }, [above.length, allDays, blocked, messages.data, reported, s, userId]);
+  }, [above.length, allDays, blocked, messages.data, pool, recap, reported, s, userId]);
 
   const newIndex = items.findIndex((i) => i.kind === 'new');
   const newCount =
@@ -217,6 +236,10 @@ export default function GroupScreen() {
     setSheetOpen(true);
     router.push({ pathname: '/group/[id]/ask', params: { id: groupId } });
   }, [groupId, router]);
+  const openPool = useCallback(
+    () => router.push({ pathname: '/(tabs)/earn', params: { tab: 'pool', group: groupId } }),
+    [groupId, router],
+  );
   const openDay = useCallback(
     (date: string) =>
       router.push({ pathname: '/group/[id]/day/[date]', params: { id: groupId, date } }),
@@ -336,6 +359,7 @@ export default function GroupScreen() {
               {s.member_count} founders · {formatXp(s.combined_mrr_cents)} XP
             </Txt>
           </Pressable>
+          {pool ? <PoolChip cents={formatMoney(pool.pool_cents)} onPress={openPool} /> : (
           <Pressable
             onPress={openInfo}
             style={{
@@ -354,6 +378,7 @@ export default function GroupScreen() {
               {s.peeks_total} {s.peeks_total === 1 ? 'peek' : 'peeks'}
             </Txt>
           </Pressable>
+          )}
           <Pressable
             onPress={openInfo}
             accessibilityLabel="Group info"
@@ -475,6 +500,29 @@ export default function GroupScreen() {
                 return <AskCard queued={queued} onPress={openAsk} />;
               case 'above':
                 return <AboveYouCarousel rows={above} />;
+              case 'recap':
+                return recap ? (
+                  <RecapCard
+                    recap={recap}
+                    onPress={() =>
+                      router.push({
+                        pathname: '/group/[id]/recap/[recapId]',
+                        params: { id: groupId, recapId: recap.id },
+                      })
+                    }
+                  />
+                ) : null;
+              case 'pool':
+                return pool ? (
+                  <View style={{ gap: 2 }}>
+                    <PoolBanner peekers={pool.peekers} cents={formatMoney(pool.pool_cents)} onPress={openPool} />
+                    {Object.keys(pool.answers).length ? (
+                      <Txt size={12} color="#8E968F" center>
+                        Only you see earnings on your own messages.
+                      </Txt>
+                    ) : null}
+                  </View>
+                ) : null;
               case 'message':
                 return (
                   <MessageRow
@@ -487,6 +535,7 @@ export default function GroupScreen() {
                       router.push({ pathname: '/u/[id]', params: { id: uid } })
                     }
                     highlighted={flash === item.message.id}
+                    pool={pool?.answers[item.message.id]}
                     onPressReplies={(m) => openThread(m.id)}
                     onPressThread={(m) => m.parent_id && openThread(m.parent_id)}
                     onPressQuote={jumpToQuote}
@@ -600,6 +649,43 @@ export default function GroupScreen() {
         />
       ) : null}
     </KeyboardAvoidingView>
+  );
+}
+
+/** [Entry] Peek Pool banner under today's question. */
+function PoolBanner({ peekers, cents, onPress }: { peekers: number; cents: string; onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      style={({ pressed }) => ({
+        alignSelf: 'center',
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 10,
+        marginHorizontal: 14,
+        marginVertical: 6,
+        paddingHorizontal: 14,
+        paddingVertical: 10,
+        borderRadius: 16,
+        backgroundColor: 'rgba(123,0,255,0.2)',
+        borderWidth: 1,
+        borderColor: htg.pool,
+        opacity: pressed ? 0.8 : 1,
+      })}
+    >
+      <Glyph source={glyphs.eye} size={16} color="#FFFFFF" />
+      <Txt size={13} lh={1.35} color="#E8ECE7" style={{ flexShrink: 1 }}>
+        <Txt size={13} weight={700} color="#FFFFFF">
+          {peekers} {peekers === 1 ? 'founder' : 'founders'} peeked
+        </Txt>{' '}
+        into your group this month. Your group&rsquo;s pool is{' '}
+        <Txt size={13} weight={700} color={htg.verified}>
+          {cents}
+        </Txt>
+        .
+      </Txt>
+    </Pressable>
   );
 }
 

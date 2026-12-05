@@ -160,8 +160,39 @@ export async function recordManualPayout(form: FormData) {
       p_method: 'manual',
       p_transfer: text(form, 'reference'),
       p_error: null,
+      p_earnings: (text(form, 'earnings') ?? '').split(',').filter(Boolean),
     }),
   );
+}
+
+export async function peekPoolSettings(form: FormData) {
+  await run(form, () => {
+    const pct = text(form, 'pct');
+    const answers = text(form, 'answers');
+    const enabled = text(form, 'enabled');
+    return adminRpc('admin_peek_pool_settings', {
+      p_enabled: enabled === null ? null : enabled === 'true',
+      p_pct: pct === null ? null : Number(pct),
+      p_answers: answers === null ? null : Number(answers),
+    });
+  });
+}
+
+export async function peekPoolBoost(form: FormData) {
+  await run(form, () => {
+    const dollars = Number(text(form, 'amount'));
+    if (!Number.isFinite(dollars) || dollars <= 0) throw new Error('bad_amount');
+    return adminRpc('admin_peek_pool_boost', {
+      p_group: text(form, 'group'),
+      p_month: text(form, 'month'),
+      p_cents: Math.round(dollars * 100),
+      p_note: text(form, 'note'),
+    });
+  });
+}
+
+export async function peekPoolClose(form: FormData) {
+  await run(form, () => adminRpc('admin_peek_pool_close', { p_month: text(form, 'month') }));
 }
 
 export async function replyDm(form: FormData) {

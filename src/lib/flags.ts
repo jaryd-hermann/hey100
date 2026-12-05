@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 
 import { getPostHog } from './analytics';
 
-export type FlagKey = 'bounties';
+export type FlagKey = 'bounties' | 'peek_pool';
 
 /**
  * PostHog feature flag, false until flags load. Flags only hide UI: anything

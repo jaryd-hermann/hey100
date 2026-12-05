@@ -23,6 +23,8 @@ type Earnings = {
   payouts_ready: boolean;
   history: {
     id: string;
+    source?: 'bounty' | 'peek_pool';
+    group_label?: string | null;
     name: string;
     label: string;
     status: 'reserved' | 'qualified' | 'payable' | 'paid' | 'void';
@@ -65,8 +67,8 @@ export default async function EarningsPage({
       <>
         <h1>Your earnings</h1>
         <p className="lede">
-          Sign in with the email you use on htg.chat to see what your bounties have earned and to
-          set up payouts.
+          Sign in with the email you use on htg.chat to see what your bounties and Peek Pool have
+          earned and to set up payouts.
         </p>
         <SignIn />
       </>
@@ -91,7 +93,8 @@ export default async function EarningsPage({
         </form>
       </div>
       <p className="lede">
-        Read-only. Bounties pay out to your bank through Stripe every Monday once you have{' '}
+        Read-only. Bounties and Peek Pool earnings pay out to your bank through Stripe every Monday
+        once you have{' '}
         {usd(e?.min_payout_cents ?? 2500)} or more payable.
       </p>
 
@@ -175,8 +178,13 @@ export default async function EarningsPage({
               {e.history.map((h) => (
                 <li key={h.id} className={h.status === 'void' ? 'void' : undefined}>
                   <div>
-                    <strong>{h.name}</strong> <span className="muted">· {h.label}</span>
+                    <strong>{h.name}</strong>{' '}
+                    <span className="muted">
+                      · {h.source === 'peek_pool' && h.group_label ? `${h.group_label} · ` : ''}
+                      {h.label}
+                    </span>
                     <div className="small muted">
+                      {h.source === 'peek_pool' ? 'Peek Pool · ' : ''}
                       {STATUS[h.status]} · {day(h.at)}
                     </div>
                   </div>

@@ -600,11 +600,12 @@ export async function postMessage(
   );
 }
 
-export const startPeek = async (groupId: string) => {
+/** Today by default; a past date opens that day (and counts toward the group's Peek Pool). */
+export const startPeek = async (groupId: string, date?: string) => {
   const result = await call<{
     source: 'ultimate' | 'weekly' | 'credit' | 'already';
     peeks_left: number;
-  }>('start_peek', { p_group: groupId });
+  }>('start_peek', { p_group: groupId, ...(date ? { p_date: date } : {}) });
   if (result.source !== 'already') captureEvent('peek_started', { source: result.source });
   return result;
 };

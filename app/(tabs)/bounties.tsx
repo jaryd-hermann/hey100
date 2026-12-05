@@ -1,12 +1,7 @@
 import { Redirect } from 'expo-router';
 import React from 'react';
 
-import { Board } from '@/features/bounties/Board';
-import { useFlag } from '@/lib/flags';
-
-/** Bounties tab, only in the tab bar while the `bounties` flag is on. */
+/** Bounties moved into Earn [E1]; old links land there. */
 export default function BountiesTab() {
-  const on = useFlag('bounties');
-  if (!on) return <Redirect href="/(tabs)/chats" />;
-  return <Board inTab />;
+  return <Redirect href="/(tabs)/earn" />;
 }

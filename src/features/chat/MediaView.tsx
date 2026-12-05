@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useEventListener } from 'expo';
 import { Directory, File, Paths } from 'expo-file-system';
 import { Image } from 'expo-image';
+import { useRouter, type Href } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import React, { useMemo, useRef, useState } from 'react';
@@ -18,6 +19,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Glyph, glyphs } from '@/components/brand/Glyph';
 import { Txt } from '@/components/ui/Txt';
+import { PoolDmCard } from '@/features/peekPool/PoolDmCard';
 import { openLink } from '@/lib/openLink';
 import { htg } from '@/theme/tokens';
 
@@ -48,6 +50,7 @@ export function MediaGrid({
   const notes = media.filter((m) => m.kind === 'video_note');
   const visual = media.filter((m) => m.kind === 'image' || m.kind === 'gif' || m.kind === 'video');
   const files = media.filter((m) => m.kind === 'file');
+  const cards = media.filter((m) => m.kind === 'card');
   const single = visual.length === 1;
   return (
     <View style={{ gap: 6 }}>
@@ -99,6 +102,9 @@ export function MediaGrid({
       ) : null}
       {files.map((item, i) => (
         <FileCard key={item.path ?? String(i)} item={item} mine={mine} />
+      ))}
+      {cards.map((item, i) => (
+        <LinkCard key={item.url ?? String(i)} item={item} />
       ))}
       {open !== null ? (
         <MediaViewer
@@ -715,6 +721,36 @@ function FileCard({ item, mine }: { item: Media; mine: boolean }) {
   );
 }
 
+/** In-app link card sent by htg.chat; only app paths open. */
+function LinkCard({ item }: { item: Media }) {
+  const router = useRouter();
+  const url = item.url ?? '';
+  if (!url.startsWith('/')) return null;
+  if (url.startsWith('/earn?tab=pool')) return <PoolDmCard url={url} />;
+  return (
+    <Pressable
+      onPress={() => router.push(url as Href)}
+      accessibilityRole="link"
+      style={({ pressed }) => ({
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: 10,
+        minWidth: 220,
+        padding: 12,
+        borderRadius: 14,
+        backgroundColor: '#171A18',
+        opacity: pressed ? 0.8 : 1,
+      })}
+    >
+      <Txt size={14} weight={700}>
+        {item.name ?? 'Open'}
+      </Txt>
+      <Ionicons name="chevron-forward" size={16} color="#FFFFFF" />
+    </Pressable>
+  );
+}
+
 /** Short text for a message that is only attachments (reply snapshots, previews). */
 export function mediaLabel(kind: Media['kind'] | null | undefined): string {
   switch (kind) {
@@ -726,6 +762,8 @@ export function mediaLabel(kind: Media['kind'] | null | undefined): string {
       return 'GIF';
     case 'file':
       return 'Document';
+    case 'card':
+      return 'Link';
     default:
       return 'Photo';
   }

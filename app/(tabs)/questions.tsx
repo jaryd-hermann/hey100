@@ -51,8 +51,9 @@ export default function PastQuestionsScreen() {
   const pages = usePastQuestions(category, sort);
   const rows = useMemo(() => (pages.data?.pages ?? []).flat(), [pages.data]);
 
+  // Locked past days above open the question page, where Pro can spend a peek on that day.
   const open = (q: PastQuestion) =>
-    q.readable
+    q.readable || (q.above > 0 && q.date !== q.today)
       ? router.push({
           pathname: '/group/[id]/day/[date]',
           params: { id: q.group_id, date: q.date },

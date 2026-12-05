@@ -33,6 +33,8 @@ export type MessageRowProps = {
   /** Tap "replied in thread" to open the thread. */
   onPressThread?: (message: ChatMessage) => void;
   onReact?: (message: ChatMessage, emoji: string) => void;
+  /** Peek Pool stats on your own answer; only you see them. */
+  pool?: { reads: number; eavesdrops: number; amount_cents: number };
 };
 
 export const MessageRow = memo(function MessageRow({
@@ -48,6 +50,7 @@ export const MessageRow = memo(function MessageRow({
   onPressQuote,
   onPressThread,
   onReact,
+  pool,
 }: MessageRowProps) {
   const band = useBandLabel(m.author?.band_id);
   const bookmarked = !!useMyBookmarks().data?.has(m.id);
@@ -230,6 +233,29 @@ export const MessageRow = memo(function MessageRow({
                   .filter(Boolean)
                   .join(' · ')}
               </Txt>
+            ) : null}
+          </View>
+        ) : null}
+
+        {mine && pool && pool.reads > 0 && !removed ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              <Glyph source={glyphs.eye} size={13} color="#C9CEC8" />
+              <Txt size={12} weight={600} color="#C9CEC8">
+                {pool.reads - pool.eavesdrops} {pool.reads - pool.eavesdrops === 1 ? 'peek' : 'peeks'}
+              </Txt>
+            </View>
+            {pool.eavesdrops ? (
+              <Txt size={12} weight={600} color={htg.eavesdrop}>
+                {pool.eavesdrops} {pool.eavesdrops === 1 ? 'eavesdrop' : 'eavesdrops'}
+              </Txt>
+            ) : null}
+            {pool.amount_cents > 0 ? (
+              <View style={{ paddingHorizontal: 8, paddingVertical: 2, borderRadius: 9, backgroundColor: htg.pool }}>
+                <Txt size={12} weight={600} color="#FFFFFF">
+                  +${(pool.amount_cents / 100).toFixed(2)}
+                </Txt>
+              </View>
             ) : null}
           </View>
         ) : null}

@@ -49,6 +49,20 @@ export const devResetPeeks = (credits: number) => call('dev_reset_peeks', { p_cr
 export const devClearAnswer = () => call('dev_clear_my_answer_today');
 export const devMockPendingGroup = (on: boolean) => call('dev_mock_pending_group', { p_on: on });
 
+/** Peek Pool QA (D53): make yourself eligible, seed peeks into your group, write this week's recap, or reset. */
+export async function devPeekPool(action: 'eligible' | 'activity' | 'recap' | 'reset'): Promise<string> {
+  const db = getSupabase();
+  if (!db) throw new Error('Supabase is not configured');
+  const { data, error } = await (
+    db.rpc as unknown as (
+      f: string,
+      a: Record<string, unknown>,
+    ) => Promise<{ data: { message?: string } | null; error: { message: string } | null }>
+  )('dev_peek_pool', { p_action: action });
+  if (error) throw new Error(error.message);
+  return data?.message ?? 'Done';
+}
+
 /** Mirrors the edge function's cast: your band, then up to 3 bands above plus 2 in another category. */
 export function seedEstimate(perGroup: number, withAbove: boolean) {
   return withAbove ? perGroup + 3 * Math.max(2, Math.round(perGroup / 3)) + 2 : perGroup;

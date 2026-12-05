@@ -69,6 +69,13 @@ export const htg = {
   /** Bounties (D48): banner, board header, trackers, earnings card. */
   bounty: '#00FFFF',
   bountyInk: '#111111',
+  /** Peek Pool (D53): pool chip, explainer, share header, DM card. */
+  pool: '#7B00FF',
+  poolSoft: '#E2CCFF',
+  poolLink: '#C9A6FF',
+  /** Weekly group recap card and screen. */
+  recap: '#0020A1',
+  recapSoft: '#C9D3FF',
   /** Unselected plan rows and the floating "new ↓" pill. */
   idle: '#3C3C3B',
   sticker: '#111111',

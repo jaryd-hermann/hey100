@@ -10,6 +10,7 @@ import { Txt } from '@/components/ui/Txt';
 import { useMe, useRefreshMe, type Me } from '@/features/account/useMe';
 import { usePlacement } from '@/features/onboarding/usePlacement';
 import { captureEvent } from '@/lib/analytics';
+import { useFlag } from '@/lib/flags';
 import { openLegal } from '@/lib/legal';
 import {
   getPlanIntros,
@@ -96,6 +97,7 @@ export default function Paywall() {
   const upgrade = params.upgrade === '1';
   const placement = usePlacement({ place: false });
   const me = useMe();
+  const peekPool = useFlag('peek_pool');
   const jaryd = useQuery({
     queryKey: ['jaryd-dm'],
     enabled: !upgrade,
@@ -277,7 +279,10 @@ export default function Paywall() {
         </View>
 
         <View style={{ gap: 14, paddingHorizontal: 4, paddingTop: 4 }}>
-          {plan.benefits(p?.band_label ?? '').map((benefit) => (
+          {[
+            ...plan.benefits(p?.band_label ?? ''),
+            ...(peekPool && plan.id !== 'member' ? ['Eligible for Peek Pool earnings'] : []),
+          ].map((benefit) => (
             <View key={benefit} style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>
               <Image source={CHECK} style={{ width: 24, height: 24 }} contentFit="contain" />
               <Txt size={17} weight={600} lh={1.35} color="#FFFFFF" style={{ flex: 1 }}>

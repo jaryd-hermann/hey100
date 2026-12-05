@@ -22,7 +22,7 @@ const TABS: { name: string; label: string; Icon: React.FC<TabIconProps> }[] = [
   { name: 'chats', label: 'Chats', Icon: ChatsIcon },
   { name: 'questions', label: 'History', Icon: QuestionsIcon },
   { name: 'tldr', label: 'TLDR', Icon: TldrIcon },
-  { name: 'bounties', label: 'Bounties', Icon: BountiesIcon },
+  { name: 'earn', label: 'Earn', Icon: BountiesIcon },
 ];
 
 /** Signed in, onboarded and on a plan; anything else goes back through the gates. */
@@ -30,6 +30,7 @@ export default function TabsLayout() {
   const { session, restoring } = useAuth();
   const me = useMe();
   const bounties = useFlag('bounties');
+  const pool = useFlag('peek_pool');
 
   if (restoring) return <BootScreen />;
   if (!session) return <Redirect href="/welcome" />;
@@ -41,7 +42,7 @@ export default function TabsLayout() {
 
   return (
     <Tabs
-      tabBar={(props) => <TabBar {...props} hidden={bounties ? [] : ['bounties']} />}
+      tabBar={(props) => <TabBar {...props} hidden={bounties || pool ? ['bounties'] : ['bounties', 'earn']} />}
       screenOptions={{ headerShown: false }}
     >
       {TABS.map((tab) => (

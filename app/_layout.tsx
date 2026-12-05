@@ -126,6 +126,10 @@ function Shell() {
         <Stack.Screen name="bounties/[id]" />
         <Stack.Screen name="bounties/mine" />
         <Stack.Screen name="bounties/earnings" />
+        <Stack.Screen
+          name="group/[id]/recap/[recapId]"
+          options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }}
+        />
         <Stack.Screen name="browser" options={{ presentation: 'modal' }} />
       </Stack>
     </View>

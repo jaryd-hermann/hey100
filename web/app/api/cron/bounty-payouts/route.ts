@@ -12,12 +12,13 @@ type Due = {
   stripe_account_id: string;
   amount_cents: number;
   claim_ids: string[];
+  earning_ids: string[];
 };
 type Transfer = { id: string };
 
 /**
- * Weekly on Monday (D48): one Stripe transfer per earner with payable claims at or over the
- * minimum. Off unless BOUNTY_PAYOUTS_ENABLED=true. Failures are recorded and retried next week.
+ * Weekly on Monday (D48): one Stripe transfer per earner with payable bounty claims and Peek Pool
+ * earnings (D53) at or over the minimum. Off unless BOUNTY_PAYOUTS_ENABLED=true. Failures are recorded and retried next week.
  */
 export async function GET(req: Request) {
   if (!cronAuthorized(req)) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
@@ -33,7 +34,7 @@ export async function GET(req: Request) {
   const results: { user_id: string; amount_cents: number; transfer?: string; error?: string }[] =
     [];
   for (const due of (data ?? []) as Due[]) {
-    const group = payoutKey(due.user_id, due.claim_ids);
+    const group = payoutKey(due.user_id, [...due.claim_ids, ...(due.earning_ids ?? [])]);
     let transfer: string | null = null;
     let failure: string | null = null;
     try {
@@ -53,8 +54,12 @@ export async function GET(req: Request) {
               currency: 'usd',
               destination: due.stripe_account_id,
               transfer_group: group,
-              description: 'htg.chat bounty earnings',
-              metadata: { user_id: due.user_id, claims: due.claim_ids.length },
+              description: 'htg.chat earnings',
+              metadata: {
+                user_id: due.user_id,
+                claims: due.claim_ids.length,
+                peek_pool: due.earning_ids?.length ?? 0,
+              },
             },
             group,
           )
@@ -70,6 +75,7 @@ export async function GET(req: Request) {
       p_method: 'stripe',
       p_transfer: transfer,
       p_error: failure,
+      p_earnings: due.earning_ids ?? [],
     });
     results.push({
       user_id: due.user_id,

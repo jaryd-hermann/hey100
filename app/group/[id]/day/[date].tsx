@@ -1,13 +1,18 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import React from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Glyph, glyphs } from '@/components/brand/Glyph';
 import { Txt } from '@/components/ui/Txt';
+import { useToast } from '@/components/ui/Toast';
 import { useAuth } from '@/features/auth/AuthProvider';
 import {
+  groupKey,
+  peekError,
+  startPeek,
   useBlockedIds,
   useDayAnswers,
   useGroupDay,
@@ -18,6 +23,7 @@ import {
 import { dayLabel } from '@/features/chat/DayDivider';
 import { MessageRow } from '@/features/chat/MessageRow';
 import { useMessageActions } from '@/features/chat/useMessageActions';
+import { LADDER_KEY } from '@/features/peek/useLadder';
 import { formatXp } from '@/features/revenue/api';
 import { htg } from '@/theme/tokens';
 
@@ -47,6 +53,37 @@ export default function DayScreen() {
     (m) =>
       !reported.has(m.id) && (!m.author_id || m.author_id === userId || !blocked.has(m.author_id)),
   );
+  const queryClient = useQueryClient();
+  const toast = useToast();
+  const [peeking, setPeeking] = useState(false);
+  const peek = !s?.is_member ? s?.peek : null;
+  const canPeekDay = !!peek && !!day && !day.readable && peek.plan !== 'ultimate' && peek.state !== 'not_above';
+
+  const onPeekDay = async () => {
+    if (!day) return;
+    setPeeking(true);
+    try {
+      await startPeek(groupId, day.date);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: groupKey(groupId) }),
+        queryClient.invalidateQueries({ queryKey: LADDER_KEY }),
+      ]);
+    } catch (e) {
+      toast({ message: peekError(e instanceof Error ? e.message : null) });
+    } finally {
+      setPeeking(false);
+    }
+  };
+
+  // Ultimate reads every day above for free; still record past-day reads so older answers keep earning.
+  const recorded = useRef<string | null>(null);
+  useEffect(() => {
+    if (!day?.readable || !peek || peek.plan !== 'ultimate' || day.date === s?.today?.date) return;
+    if (recorded.current === day.date) return;
+    recorded.current = day.date;
+    startPeek(groupId, day.date).catch(() => undefined);
+  }, [day?.date, day?.readable, groupId, peek, s?.today?.date]);
+
   const openThread = (messageId: string) =>
     router.push({ pathname: '/group/[id]/thread/[messageId]', params: { id: groupId, messageId } });
 
@@ -128,21 +165,52 @@ export default function DayScreen() {
                   <View style={{ flex: 1, height: 1, backgroundColor: 'rgba(232,236,231,0.11)' }} />
                 </View>
               ) : (
-                <View
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 8,
-                    paddingTop: 8,
-                    justifyContent: 'center',
-                  }}
-                >
-                  <Glyph source={glyphs.lockSolid} size={13} color="#8E968F" />
-                  <Txt size={14} color="#8E968F">
-                    {s?.is_member
-                      ? 'Answer this question to read the answers.'
-                      : 'Peek on this group to read today\u2019s answers.'}
-                  </Txt>
+                <View style={{ gap: 12, paddingTop: 8 }}>
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 8,
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <Glyph source={glyphs.lockSolid} size={13} color="#8E968F" />
+                    <Txt size={14} color="#8E968F">
+                      {s?.is_member
+                        ? 'Answer this question to read the answers.'
+                        : 'Peek on this question to read its answers.'}
+                    </Txt>
+                  </View>
+                  {canPeekDay && peek ? (
+                    <Pressable
+                      onPress={() => void onPeekDay()}
+                      disabled={peeking || peek.peeks_left <= 0}
+                      accessibilityRole="button"
+                      style={({ pressed }) => ({
+                        height: 50,
+                        borderRadius: 25,
+                        backgroundColor: '#FFFFFF',
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: 8,
+                        opacity: peeking || peek.peeks_left <= 0 ? 0.5 : pressed ? 0.85 : 1,
+                      })}
+                    >
+                      {peeking ? (
+                        <ActivityIndicator color="#111111" />
+                      ) : (
+                        <>
+                          <Glyph source={glyphs.eye} size={16} color="#111111" />
+                          <Txt size={15} weight={700} color="#111111">
+                            {peek.peeks_left > 0
+                              ? `Peek this question \u00B7 1 of ${peek.peeks_left} left`
+                              : 'No peeks left this week'}
+                          </Txt>
+                        </>
+                      )}
+                    </Pressable>
+                  ) : null}
                 </View>
               )}
             </View>

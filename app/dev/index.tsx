@@ -9,7 +9,7 @@ import { useToast } from '@/components/ui/Toast';
 import { Txt } from '@/components/ui/Txt';
 import { useMe } from '@/features/account/useMe';
 import { usePendingGroup } from '@/features/chat/usePendingGroup';
-import { devClearAnswer, devMockPendingGroup, devResetPeeks, devSetPlan, devTools, useDevStatus, type TriggerKind } from '@/features/dev/api';
+import { devClearAnswer, devMockPendingGroup, devPeekPool, devResetPeeks, devSetPlan, devTools, useDevStatus, type TriggerKind } from '@/features/dev/api';
 import { ActionChip, DevLabel, DevPill, DevWarning } from '@/features/dev/ui';
 import { BackHeader, Row, Section } from '@/features/profile/Rows';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -109,6 +109,19 @@ export default function DevMode() {
             <ActionChip icon="eye-outline" label="Reset weekly peeks" onRun={() => run(() => devResetPeeks(0), 'Weekly peeks reset')} />
             <ActionChip icon="gift-outline" label="+3 peek credits" onRun={() => run(() => devResetPeeks(e.peek_credits + 3), '3 peek credits added')} />
           </View>
+        </View>
+
+        <View style={{ gap: 10 }}>
+          <DevLabel>Peek Pool</DevLabel>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            <ActionChip icon="checkmark-circle-outline" label="Make me eligible" onRun={() => run(() => devPeekPool('eligible'))} />
+            <ActionChip icon="eye-outline" label="Seed peeks" onRun={() => run(() => devPeekPool('activity'))} />
+            <ActionChip icon="calendar-outline" label="Weekly recap" onRun={() => run(() => devPeekPool('recap'))} />
+            <ActionChip icon="refresh-outline" label="Reset Peek Pool" onRun={() => run(() => devPeekPool('reset'))} />
+          </View>
+          <Txt size={12.5} muted lh={1.4} style={{ paddingHorizontal: 4 }}>
+            Works in your primary group. Seed peeks needs seeded founders below you; they get test renewals so peeks have value.
+          </Txt>
         </View>
 
         <View style={{ gap: 10 }}>

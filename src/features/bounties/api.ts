@@ -85,8 +85,11 @@ export type MyBounty = {
 
 export type EarningsEntry = {
   id: string;
+  /** Peek Pool months (D53) sit next to bounties. */
+  source?: 'bounty' | 'peek_pool';
   name: string;
   label: string;
+  group_label?: string | null;
   status: ClaimStatus;
   amount_cents: number;
   at: string;
@@ -95,6 +98,10 @@ export type EarningsEntry = {
 
 export type MyEarnings = {
   payable_cents: number;
+  bounty_payable_cents?: number;
+  pool_payable_cents?: number;
+  /** This month's live Peek Pool estimate; payable once the month closes. */
+  pool_pending_cents?: number;
   pending_cents: number;
   paid_cents: number;
   min_payout_cents: number;

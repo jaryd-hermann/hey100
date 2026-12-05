@@ -40,7 +40,8 @@ export type Attachment =
 
 /** One attachment as the app renders it. URLs are short-lived signed URLs (GIFs: GIPHY's). */
 export type Media = {
-  kind: 'image' | 'video' | 'video_note' | 'gif' | 'file';
+  /** `card`: an in-app link card from htg.chat (url is an app path). */
+  kind: 'image' | 'video' | 'video_note' | 'gif' | 'file' | 'card';
   path: string | null;
   url: string | null;
   posterUrl: string | null;
@@ -561,11 +562,11 @@ export async function signMedia(
     : [];
   const urlFor = new Map(signed.map((s) => [s.path ?? '', s.signedUrl]));
   return (r) => ({
-    kind: (['image', 'video', 'video_note', 'gif', 'file'].includes(r.kind)
+    kind: (['image', 'video', 'video_note', 'gif', 'file', 'card'].includes(r.kind)
       ? r.kind
       : 'image') as Media['kind'],
     path: r.path,
-    url: r.kind === 'gif' ? r.url : r.path ? (urlFor.get(r.path) ?? null) : null,
+    url: r.kind === 'gif' || r.kind === 'card' ? r.url : r.path ? (urlFor.get(r.path) ?? null) : null,
     posterUrl: r.poster_path ? (urlFor.get(r.poster_path) ?? null) : null,
     previewUrl: r.preview_url,
     width: r.width,

@@ -15,7 +15,17 @@ export type CustomerInfoLike = {
   activeSubscriptions?: string[];
 };
 
-type StorePackage = { identifier: string; product: { identifier: string; priceString: string } };
+type IntroPrice = {
+  priceString: string;
+  cycles: number;
+  periodUnit: string;
+  periodNumberOfUnits: number;
+};
+
+type StorePackage = {
+  identifier: string;
+  product: { identifier: string; priceString: string; introPrice?: IntroPrice | null };
+};
 
 type PurchaseError = Error & { userCancelled?: boolean; code?: number | string };
 
@@ -32,6 +42,9 @@ type PurchasesModule = {
     purchasePackage: (pkg: StorePackage) => Promise<{ customerInfo: CustomerInfoLike }>;
     restorePurchases: () => Promise<CustomerInfoLike>;
     showManageSubscriptions: () => Promise<void>;
+    checkTrialOrIntroductoryPriceEligibility: (
+      productIds: string[],
+    ) => Promise<Record<string, { status: number }>>;
   };
   LOG_LEVEL: { VERBOSE: unknown; WARN: unknown };
 };
@@ -121,6 +134,45 @@ export async function getPlanPrices(): Promise<Partial<Record<PaidPlan, string>>
   } catch {
     return {};
   }
+}
+
+/** RevenueCat's INTRO_ELIGIBILITY_STATUS_ELIGIBLE. Unknown counts as not eligible. */
+const INTRO_ELIGIBLE = 2;
+
+export type PlanIntro = { price: string; cycles: number; unit: 'day' | 'week' | 'month' | 'year' };
+
+/**
+ * App Store introductory offers this user can still get, per plan. Apple allows
+ * one per subscription group, so only show it when RevenueCat says eligible.
+ */
+export async function getPlanIntros(): Promise<Partial<Record<PaidPlan, PlanIntro>>> {
+  const purchases = sdk();
+  if (!purchases) return {};
+  try {
+    const found = Object.entries(await packages()).filter(([, pkg]) => pkg.product.introPrice);
+    if (!found.length) return {};
+    const eligibility = await purchases.checkTrialOrIntroductoryPriceEligibility(
+      found.map(([, pkg]) => pkg.product.identifier),
+    );
+    const out: Partial<Record<PaidPlan, PlanIntro>> = {};
+    for (const [plan, pkg] of found) {
+      const intro = pkg.product.introPrice!;
+      if (eligibility[pkg.product.identifier]?.status !== INTRO_ELIGIBLE) continue;
+      out[plan as PaidPlan] = {
+        price: intro.priceString,
+        cycles: intro.cycles * Math.max(1, intro.periodNumberOfUnits),
+        unit: intro.periodUnit.toLowerCase() as PlanIntro['unit'],
+      };
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+/** "3 months", "1 week". */
+export function introLength(intro: PlanIntro): string {
+  return `${intro.cycles} ${intro.unit}${intro.cycles === 1 ? '' : 's'}`;
 }
 
 const UNAVAILABLE = 'Billing needs a device build with the App Store.';

@@ -208,7 +208,7 @@ function Detail({
             title="Answer 2 daily questions"
             body="On two different days, within 30 days"
           />
-          <Step n={5} title="First renewal" body="Then it moves to your earnings" />
+          <Step n={5} title="First full-price renewal" body="Then it moves to your earnings" />
 
           <View
             style={{

@@ -12,11 +12,14 @@ import { usePlacement } from '@/features/onboarding/usePlacement';
 import { captureEvent } from '@/lib/analytics';
 import { openLegal } from '@/lib/legal';
 import {
+  getPlanIntros,
   getPlanPrices,
+  introLength,
   purchasePlan,
   restorePurchases,
   syncPlan,
   type PaidPlan,
+  type PlanIntro,
 } from '@/lib/purchases';
 import { getSupabase } from '@/lib/supabase';
 import { htg } from '@/theme/tokens';
@@ -104,10 +107,12 @@ export default function Paywall() {
     params.plan === 'ultimate' || params.plan === 'member' ? params.plan : 'pro',
   );
   const [prices, setPrices] = useState<Partial<Record<PaidPlan, string>>>({});
+  const [intros, setIntros] = useState<Partial<Record<PaidPlan, PlanIntro>>>({});
   const [pending, setPending] = useState<'buy' | 'restore' | null>(null);
 
   useEffect(() => {
     void getPlanPrices().then(setPrices);
+    void getPlanIntros().then(setIntros);
   }, []);
 
   const viewed = useRef(false);
@@ -248,17 +253,24 @@ export default function Paywall() {
                     {item.tagline}
                   </Txt>
                 </View>
-                <Txt
-                  font="mono"
-                  size={16}
-                  weight={700}
-                  color={active ? htg.verifiedInk : '#FFFFFF'}
-                >
-                  {prices[item.id] ?? item.price}
-                  <Txt size={13} color={active ? htg.verifiedInk : 'rgba(255,255,255,0.6)'}>
-                    /mo
+                <View style={{ alignItems: 'flex-end', gap: 1 }}>
+                  <Txt
+                    font="mono"
+                    size={16}
+                    weight={700}
+                    color={active ? htg.verifiedInk : '#FFFFFF'}
+                  >
+                    {intros[item.id]?.price ?? prices[item.id] ?? item.price}
+                    <Txt size={13} color={active ? htg.verifiedInk : 'rgba(255,255,255,0.6)'}>
+                      /mo
+                    </Txt>
                   </Txt>
-                </Txt>
+                  {intros[item.id] ? (
+                    <Txt size={11.5} color={active ? htg.verifiedInk : 'rgba(255,255,255,0.6)'}>
+                      {introLength(intros[item.id]!)}, then {prices[item.id] ?? item.price}
+                    </Txt>
+                  ) : null}
+                </View>
               </Pressable>
             );
           })}
@@ -295,8 +307,10 @@ export default function Paywall() {
           </Txt>
         </Pressable>
         <Txt size={11.5} lh={1.4} color="rgba(255,255,255,0.55)" center>
-          {plan.name} is {prices[plan.id] ?? plan.price} a month, renewing automatically until you
-          cancel in your App Store settings.
+          {intros[plan.id]
+            ? `${plan.name} is ${intros[plan.id]!.price} a month for ${introLength(intros[plan.id]!)}, then ${prices[plan.id] ?? plan.price} a month`
+            : `${plan.name} is ${prices[plan.id] ?? plan.price} a month`}
+          {', renewing automatically until you cancel in your App Store settings.'}
         </Txt>
         <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 18 }}>
           <FooterLink label="Terms" onPress={() => openLegal('terms')} />

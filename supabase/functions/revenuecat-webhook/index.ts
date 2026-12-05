@@ -38,16 +38,19 @@ type Event = {
   transferred_from?: string[];
   transferred_to?: string[];
   event_timestamp_ms?: number;
+  period_type?: string;
 };
 
-/** Bounties (D48) pay after the first renewal and void on refund or expiry. */
+/** Bounties (D48) pay after the first full-price renewal and void on refund or expiry. */
 const BOUNTY_EVENTS = new Set(['RENEWAL', 'REFUND', 'EXPIRATION', 'CANCELLATION']);
 
 async function recordForBounties(userId: string, type: string, event: Event): Promise<void> {
   const at = event.event_timestamp_ms ? new Date(event.event_timestamp_ms).toISOString() : null;
+  // A renewal still at the intro or trial price doesn't make a bounty payable.
+  const discounted = event.period_type === 'INTRO' || event.period_type === 'TRIAL';
   const { error } = await admin().rpc('admin_record_subscription_event', {
     p_user: userId,
-    p_type: type,
+    p_type: type === 'RENEWAL' && discounted ? 'RENEWAL_INTRO' : type,
     p_product: event.product_id ?? null,
     p_at: at,
   });

@@ -327,6 +327,14 @@ check(
     held.pending.label === '$50k+ · All' &&
     held.pending.waiting_for === 2,
 );
+const leeWait = (await as(lee, `select public.my_pending_group() as p`))[0].p;
+check(
+  'the pending group lists who is waiting (no MRR) and the holding group',
+  leeWait.waiting.length === 1 &&
+    leeWait.waiting[0].id === lee &&
+    !('mrr_cents' in leeWait.waiting[0]) &&
+    leeWait.holding?.group_id === g25,
+);
 check(
   'a waiting founder is not a member of the pending group',
   !(await one(`select app.is_member('${lee}', '${held.pending.group_id}') as ok`)).ok,

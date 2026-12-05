@@ -17,6 +17,10 @@ export type PendingGroup = {
   min_members: number;
   waiting_for: number;
   since: string;
+  /** Founders waiting, you first. Name and avatar only (D52). */
+  waiting: { id: string; name: string | null; avatar_path: string | null }[];
+  /** The open group you're in until this one opens. */
+  holding: { group_id: string; label: string; title: string } | null;
 };
 
 /** The pending group you're waiting for, if any (`my_pending_group`). */
@@ -31,9 +35,4 @@ export function usePendingGroup() {
       return (data as unknown as PendingGroup | null) ?? null;
     },
   });
-}
-
-export function pendingWaitCopy(p: PendingGroup): string {
-  const n = p.waiting_for;
-  return `Waiting for ${n} more ${n === 1 ? 'founder' : 'founders'}. We'll let you know when it opens.`;
 }

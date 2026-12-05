@@ -7,16 +7,12 @@ import { Glyph, glyphs } from '@/components/brand/Glyph';
 import { Screen } from '@/components/layout/Screen';
 import { Avatar } from '@/components/ui/Avatar';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { useToast } from '@/components/ui/Toast';
 import { Txt } from '@/components/ui/Txt';
 import { useMe } from '@/features/account/useMe';
 import { BountiesBanner } from '@/features/bounties/BountiesBanner';
 import { useMyGroups, type GroupRow } from '@/features/chat/useMyGroups';
-import {
-  pendingWaitCopy,
-  usePendingGroup,
-  type PendingGroup,
-} from '@/features/chat/usePendingGroup';
+import { PendingGroupSheet } from '@/features/chat/PendingGroupSheet';
+import { usePendingGroup, type PendingGroup } from '@/features/chat/usePendingGroup';
 import { useThreads, type ThreadRow } from '@/features/dms/api';
 import { InviteSheet } from '@/features/invites/InviteSheet';
 import { LadderSection } from '@/features/peek/LadderSection';
@@ -36,8 +32,8 @@ export default function Chats() {
   const eavesdrops = useEavesdrops();
   const pending = usePendingGroup();
   const router = useRouter();
-  const toast = useToast();
   const [filter, setFilter] = useState<Filter>('all');
+  const [pendingOpen, setPendingOpen] = useState(false);
   const bandChange = useBandChange();
 
   useFocusEffect(
@@ -112,6 +108,11 @@ export default function Chats() {
         ),
       }}
     >
+      <PendingGroupSheet
+        group={pending.data ?? null}
+        visible={pendingOpen}
+        onClose={() => setPendingOpen(false)}
+      />
       <View style={{ flexDirection: 'row', gap: 6, marginBottom: 10 }}>
         <FilterChip label="All" on={filter === 'all'} onPress={() => setFilter('all')} />
         <FilterChip label="Groups" on={filter === 'groups'} onPress={() => setFilter('groups')} />
@@ -163,10 +164,7 @@ export default function Chats() {
           ))
         : null}
       {showGroups && pending.data ? (
-        <PendingGroupItem
-          row={pending.data}
-          onPress={() => toast(pendingWaitCopy(pending.data!))}
-        />
+        <PendingGroupItem row={pending.data} onPress={() => setPendingOpen(true)} />
       ) : null}
       {showGroups
         ? (eavesdrops.data ?? []).map((e) => (
@@ -500,12 +498,13 @@ function PendingGroupItem({ row: p, onPress }: { row: PendingGroup; onPress: () 
             width: CLUSTER,
             height: CLUSTER,
             borderRadius: CLUSTER / 2,
-            backgroundColor: '#2A2E2B',
+            borderWidth: 2,
+            borderColor: htg.yours,
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
-          <Glyph source={glyphs.lockSolid} size={22} color="#FFFFFF" />
+          <Glyph source={glyphs.unlock} size={22} color={htg.yours} />
         </View>
       }
       title={

@@ -57,9 +57,11 @@ export default function BandChange() {
         {up ? `You moved up to ${c.to_label}.` : 'Your group changed.'}
       </Txt>
       <Txt size={16} lh={1.4} color={up ? 'rgba(17,17,17,0.7)' : 'rgba(255,255,255,0.7)'}>
-        {up
-          ? 'Your revenue crossed into the next band, so you have a new group of founders at your level.'
-          : `Your revenue has been below ${c.from_label} for two monthly checks, so you're now with founders at ${c.to_label}.`}
+        {up && c.pending
+          ? `You unlocked the ${c.pending.title} group. It opens when ${c.pending.min_members} founders are in. We'll let you know.`
+          : up
+            ? 'Your revenue crossed into the next band, so you have a new group of founders at your level.'
+            : `Your revenue has been below ${c.from_label} for two monthly checks, so you're now with founders at ${c.to_label}.`}
       </Txt>
 
       <StickerCard
@@ -96,7 +98,7 @@ export default function BandChange() {
         </View>
         <View style={{ height: 1, backgroundColor: 'rgba(17,17,17,0.15)' }} />
         <Txt size={14} weight={600} color={INK}>
-          Your new group
+          {c.pending ? 'In the meantime' : 'Your new group'}
         </Txt>
         <Txt size={20} weight={700} color={INK}>
           {c.group_label}
@@ -109,7 +111,7 @@ export default function BandChange() {
       <View style={{ flex: 1 }} />
       <StepButton
         step={up ? 'verified' : 'you'}
-        label="Go to your new group"
+        label={c.pending ? 'Go to your group' : 'Go to your new group'}
         onPress={() => void go()}
       />
     </View>

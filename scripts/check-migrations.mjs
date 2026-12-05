@@ -47,6 +47,8 @@ const kenji = (await one(`insert into auth.users (email, raw_user_meta_data) val
 
 check('founder flagged official + admin', (await one(`select is_official and is_admin as ok from profiles where id = '${jaryd}'`)).ok);
 check('every user gets an invite code', Number((await one(`select count(*) as n from invite_codes`)).n) === 4);
+// Welcome DMs land 3 minutes after sign-up (D46); deliver them now.
+await db.exec(`update app.pending_welcomes set due_at = now(); select app.deliver_due_welcomes();`);
 const welcome = (
   await db.query(
     `select m.body from dm_messages m join dm_threads t on t.id = m.thread_id where t.is_official and (t.user_a = '${tom}' or t.user_b = '${tom}') order by m.created_at`,
@@ -147,8 +149,15 @@ await as(lee, `insert into products (user_id, name, one_liner, url, category) va
 await as(lee, `select public.accept_terms()`);
 await as(lee, `select public.set_ai_consent(true)`);
 await db.exec(`insert into revenue_connections (user_id, provider, status, band_id, mrr_cents, verified_at) values ('${lee}', 'stripe', 'verified', 'b50k_plus', 7200000, now())`);
-const fresh = (await as(lee, `select public.place_me() as s`))[0].s;
-check('first founder in a band opens its group', fresh.label === '$50k+ · All' && fresh.member_count === 1 && fresh.above.length === 0);
+const held = (await as(lee, `select public.place_me() as s`))[0].s;
+check('first founder in an empty band waits, held in the nearest open group below', held.group_id === g25
+  && held.pending?.status === 'pending' && held.pending.label === '$50k+ · All' && held.pending.waiting_for === 2);
+check('a waiting founder is not a member of the pending group', !(await one(`select app.is_member('${lee}', '${held.pending.group_id}') as ok`)).ok);
+await db.exec(`update app.settings set value = '1'::jsonb where key = 'group_open_min_members'; select app.open_ready_groups();`);
+await db.exec(`update app.settings set value = '3'::jsonb where key = 'group_open_min_members'`);
+await as(lee, `select public.leave_group('${g25}')`);
+const fresh = (await as(lee, `select public.my_placement() as s`))[0].s;
+check('first founder in a band opens its group', fresh.label === '$50k+ · All' && fresh.member_count === 1 && fresh.above.length === 0 && fresh.pending == null);
 check('alone in a group, the total is exactly your MRR', fresh.combined_mrr_cents === 7200000 && fresh.combined_mrr_estimated === false);
 check('cannot insert a product for someone else', await as(lee, `insert into products (user_id, name, one_liner, url, category) values ('${ana}', 'x', 'x', 'https://x.dev', 'ai')`).then(() => false, () => true));
 
@@ -186,6 +195,7 @@ check('clients cannot set their plan', await as(sam, `select public.admin_set_pl
 // Group chat RPCs, in a fresh group so earlier blocks and plan flips don't interfere.
 const ben = (await one(`insert into auth.users (email, raw_user_meta_data) values ('ben@test.dev', '{"full_name":"Ben"}') returning id`)).id;
 const cara = (await one(`insert into auth.users (email, raw_user_meta_data) values ('cara@test.dev', '{"full_name":"Cara"}') returning id`)).id;
+await db.exec(`update app.pending_welcomes set due_at = now(); select app.deliver_due_welcomes();`);
 const outsider = (await one(`insert into auth.users (email) values ('out@test.dev') returning id`)).id;
 const gc = (await one(`insert into groups (band_id, cohort) values ('b10_25k', 2) returning id`)).id;
 await db.exec(`
@@ -262,7 +272,7 @@ await as(ben, `select public.unblock_user('${cara}')`);
 check('unblock removes the block', Number((await one(`select count(*) as n from user_blocks where blocker_id = '${ben}'`)).n) === 0);
 
 // DMs.
-check('welcome messages at sign-up do not push', Number((await one(`select count(*) as n from app.push_outbox where event in ('dm', 'dm_request')`)).n) === 0);
+check('only the delayed welcome DMs push before anyone messages', Number((await one(`select count(*) as n from app.push_outbox o where event in ('dm', 'dm_request') and not exists (select 1 from dm_threads t where t.is_official and o.collapse_id = 'dm:' || t.id)`)).n) === 0);
 check('outsiders in no shared group cannot open a DM', (await errorOf(as(outsider, `select public.open_dm('${ben}')`))) === 'cannot_dm');
 const dm = (await as(ben, `select public.open_dm('${cara}') as t`))[0].t;
 check('opening twice reuses the thread', (await as(ben, `select public.open_dm('${cara}') as t`))[0].t === dm);
@@ -275,7 +285,7 @@ check('the quote is a snapshot', (await one(`select quote_snapshot ->> 'body' as
 await as(cara, `select public.send_dm('${dm}', 'Thanks!')`);
 check('replying accepts the request', (await one(`select status from dm_threads where id = '${dm}'`)).status === 'active'
   && !(await as(cara, `select public.my_threads() as t`))[0].t.find((t) => t.id === dm).is_request);
-check('later messages push as dm', Number((await one(`select count(*) as n from app.push_outbox where user_id = '${ben}' and event = 'dm'`)).n) === 1);
+check('later messages push as dm', Number((await one(`select count(*) as n from app.push_outbox where user_id = '${ben}' and event = 'dm' and collapse_id = 'dm:${dm}'`)).n) === 1);
 check('non-participants cannot read the thread', (await as(outsider, `select id from dm_messages where thread_id = '${dm}'`)).length === 0);
 check('DM media must sit in your own folder', (await errorOf(as(ben, `select public.send_dm('${dm}', 'x', '[{"path":"${dm}/${cara}/a.jpg"}]')`))) === 'bad_media_path');
 await as(cara, `select public.block_user('${ben}')`);
@@ -838,6 +848,12 @@ const dmFile = (await as(ava, `select public.send_dm('${dmP}', '', '[{"kind":"vi
 check('DMs carry videos and GIFs', Number((await one(`select count(*) as n from dm_media where dm_message_id = '${dmFile}'`)).n) === 2);
 check('DM media must still sit in your own thread folder', (await errorOf(as(ava, `select public.send_dm('${dmP}', '', '[{"kind":"file","path":"${gp}/${ava}/x.pdf"}]')`))) === 'bad_media_path');
 check('deleting a DM video returns file + poster, never the GIF', JSON.stringify((await as(ava, `select public.delete_dm('${dmFile}') as p`))[0].p.sort()) === JSON.stringify([`${dmP}/${ava}/c.jpg`, `${dmP}/${ava}/c.mov`]));
+const iosVideo = (await as(ava, `select public.send_dm('${dmP}', '', '[{"kind":"video","path":"${dmP}/${ava}/i.mov","mime":"video/quicktime","duration_ms":5431.333,"width":1080.0,"height":1920,"size_bytes":5431488}]') as id`))[0].id;
+check('fractional iOS durations are rounded, not refused', (await one(`select duration_ms = 5431 and width = 1080 as ok from dm_media where dm_message_id = '${iosVideo}'`)).ok);
+const note = (await as(ava, `select public.send_dm('${dmP}', '', '[{"kind":"video_note","path":"${dmP}/${ava}/n.mov","poster_path":"${dmP}/${ava}/n.jpg","mime":"video/quicktime","duration_ms":6000}]') as id`))[0].id;
+check('DMs carry video notes with a poster', (await one(`select kind = 'video_note' and poster_path like '%n.jpg' as ok from dm_media where dm_message_id = '${note}'`)).ok);
+check('video notes over a minute are refused', (await errorOf(as(ava, `select public.send_dm('${dmP}', '', '[{"kind":"video_note","path":"${dmP}/${ava}/l.mov","duration_ms":120000}]')`))) === 'video_note_too_long');
+check('video notes are DM-only', (await errorOf(as(ava, `select public.post_message('${gp}', '', '[{"kind":"video_note","path":"${gp}/${ava}/n.mov"}]')`))) === 'bad_media');
 check('polls are group-only (no DM poll RPC)', !!(await errorOf(as(ava, `select public.create_poll('${dmP}', 'x', array['a','b'])`))));
 
 check('a poll needs at least two distinct options', (await errorOf(as(ava, `select public.create_poll('${gp}', 'Best channel?', array['SEO', ' seo '])`))) === 'poll_options');

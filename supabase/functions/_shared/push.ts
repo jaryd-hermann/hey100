@@ -62,6 +62,7 @@ const PREF: Record<string, string> = {
   group_activity: 'groups',
   group_poll: 'groups',
   group_digest: 'groups',
+  group_open: 'groups',
   bounty: 'bounties',
 };
 

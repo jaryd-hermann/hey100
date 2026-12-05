@@ -7,10 +7,16 @@ import { Glyph, glyphs } from '@/components/brand/Glyph';
 import { Screen } from '@/components/layout/Screen';
 import { Avatar } from '@/components/ui/Avatar';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { useToast } from '@/components/ui/Toast';
 import { Txt } from '@/components/ui/Txt';
 import { useMe } from '@/features/account/useMe';
 import { BountiesBanner } from '@/features/bounties/BountiesBanner';
 import { useMyGroups, type GroupRow } from '@/features/chat/useMyGroups';
+import {
+  pendingWaitCopy,
+  usePendingGroup,
+  type PendingGroup,
+} from '@/features/chat/usePendingGroup';
 import { useThreads, type ThreadRow } from '@/features/dms/api';
 import { InviteSheet } from '@/features/invites/InviteSheet';
 import { LadderSection } from '@/features/peek/LadderSection';
@@ -28,7 +34,9 @@ export default function Chats() {
   const threads = useThreads();
   const ladder = useLadder();
   const eavesdrops = useEavesdrops();
+  const pending = usePendingGroup();
   const router = useRouter();
+  const toast = useToast();
   const [filter, setFilter] = useState<Filter>('all');
   const bandChange = useBandChange();
 
@@ -38,8 +46,16 @@ export default function Chats() {
       void threads.refetch();
       void ladder.refetch();
       void eavesdrops.refetch();
+      void pending.refetch();
       void bandChange.refetch();
-    }, [groups.refetch, threads.refetch, ladder.refetch, eavesdrops.refetch, bandChange.refetch]), // eslint-disable-line react-hooks/exhaustive-deps
+    }, [
+      groups.refetch,
+      threads.refetch,
+      ladder.refetch,
+      eavesdrops.refetch,
+      pending.refetch,
+      bandChange.refetch,
+    ]), // eslint-disable-line react-hooks/exhaustive-deps
   );
 
   useEffect(() => {
@@ -89,6 +105,7 @@ export default function Chats() {
               void groups.refetch();
               void threads.refetch();
               void ladder.refetch();
+              void pending.refetch();
             }}
             tintColor="#8E968F"
           />
@@ -145,6 +162,12 @@ export default function Chats() {
             />
           ))
         : null}
+      {showGroups && pending.data ? (
+        <PendingGroupItem
+          row={pending.data}
+          onPress={() => toast(pendingWaitCopy(pending.data!))}
+        />
+      ) : null}
       {showGroups
         ? (eavesdrops.data ?? []).map((e) => (
             <EavesdropItem
@@ -462,6 +485,40 @@ function EavesdropItem({ row: e, onPress }: { row: EavesdropRow; onPress: () => 
             ? `${e.today.answers} ${e.today.answers === 1 ? 'answer' : 'answers'} · ${e.today.text}`
             : 'No question yet today'
       }
+    />
+  );
+}
+
+/** A group you unlocked that opens at `min_members` founders: locked row, tapping only explains the wait. */
+function PendingGroupItem({ row: p, onPress }: { row: PendingGroup; onPress: () => void }) {
+  return (
+    <ChatRow
+      onPress={onPress}
+      avatar={
+        <View
+          style={{
+            width: CLUSTER,
+            height: CLUSTER,
+            borderRadius: CLUSTER / 2,
+            backgroundColor: '#2A2E2B',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Glyph source={glyphs.lockSolid} size={22} color="#FFFFFF" />
+        </View>
+      }
+      title={
+        <Txt size={16} weight={700} numberOfLines={1} style={{ flexShrink: 1 }}>
+          {p.label}
+          <Txt size={14} weight={600} color={MUTED}>
+            {'  '}(pending)
+          </Txt>
+        </Txt>
+      }
+      stamp=""
+      stampColor={MUTED}
+      preview={`Unlocked · opens at ${p.min_members} founders`}
     />
   );
 }

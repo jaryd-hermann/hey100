@@ -1102,6 +1102,7 @@ export type Database = {
           created_at: string
           id: string
           kind: string
+          opened_at: string | null
           parent_group_id: string | null
           split_at: string | null
           status: string
@@ -1115,6 +1116,7 @@ export type Database = {
           created_at?: string
           id?: string
           kind?: string
+          opened_at?: string | null
           parent_group_id?: string | null
           split_at?: string | null
           status?: string
@@ -1127,6 +1129,7 @@ export type Database = {
           created_at?: string
           id?: string
           kind?: string
+          opened_at?: string | null
           parent_group_id?: string | null
           split_at?: string | null
           status?: string
@@ -3325,6 +3328,7 @@ export type Database = {
       my_groups: { Args: Record<PropertyKey, never>; Returns: Json }
       my_invites: { Args: Record<PropertyKey, never>; Returns: Json }
       my_ladder: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_pending_group: { Args: Record<PropertyKey, never>; Returns: Json }
       my_placement: { Args: Record<PropertyKey, never>; Returns: Json }
       my_threads: { Args: Record<PropertyKey, never>; Returns: Json }
       open_dm: { Args: { p_user: string }; Returns: string }

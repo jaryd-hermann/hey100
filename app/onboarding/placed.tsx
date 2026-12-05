@@ -8,8 +8,9 @@ import { AvatarStack } from '@/components/ui/AvatarStack';
 import { Identicon } from '@/components/ui/Identicon';
 import { Txt } from '@/components/ui/Txt';
 import { useRefreshMe } from '@/features/account/useMe';
+import type { PendingGroup } from '@/features/chat/usePendingGroup';
 import { StepButton, StepScreen } from '@/features/onboarding/StepScreen';
-import { placementError, usePlacement } from '@/features/onboarding/usePlacement';
+import { placementError, usePlacement, type Placement } from '@/features/onboarding/usePlacement';
 import { formatXp } from '@/features/revenue/api';
 
 const INK = '#111111';
@@ -56,6 +57,8 @@ export default function Placed() {
     );
   }
 
+  if (p.pending) return <PendingPlaced p={p} pending={p.pending} onNext={() => void next()} />;
+
   const founders = `${p.member_count} ${p.member_count === 1 ? 'founder' : 'founders'}`;
   const suffix = groupSuffix(p.label, p.band_label);
   const attached = suffix.startsWith(',') ? ',' : '';
@@ -69,21 +72,7 @@ export default function Placed() {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', rowGap: 8 }}>
           <TitleText>You're in </TitleText>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <View
-              style={{
-                backgroundColor: '#FFFFFF',
-                borderWidth: 3,
-                borderColor: INK,
-                borderRadius: 7,
-                paddingHorizontal: 5,
-                shadowColor: INK,
-                shadowOpacity: 1,
-                shadowRadius: 0,
-                shadowOffset: { width: 0, height: 5 },
-              }}
-            >
-              <TitleText>{p.band_label}</TitleText>
-            </View>
+            <BandSticker label={p.band_label} />
             <TitleText>{words.length ? `${attached} ` : `${attached}.`}</TitleText>
           </View>
           {words.map((word, i) => (
@@ -197,29 +186,7 @@ export default function Placed() {
         </View>
       </View>
 
-      <View
-        style={{
-          backgroundColor: '#FFFFFF',
-          borderRadius: 18,
-          borderWidth: 2,
-          borderColor: INK,
-          paddingVertical: 13,
-          paddingHorizontal: 15,
-          gap: 5,
-          shadowColor: INK,
-          shadowOpacity: 1,
-          shadowRadius: 0,
-          shadowOffset: { width: 0, height: 4 },
-        }}
-      >
-        <Txt font="mono" size={10.5} weight={600} color="#5B625C" tracking={1}>
-          TODAY'S QUESTION
-        </Txt>
-        <Txt font="mono" size={15} weight={500} color={INK} lh={1.3} tracking={-0.4}>
-          {p.today_question ??
-            "Today's question drops at 8am. Answer it to unlock everyone else's."}
-        </Txt>
-      </View>
+      <QuestionCard text={p.today_question} />
 
       <View style={{ marginTop: -4 }}>
         <View style={{ gap: 6, opacity: 0.7 }}>
@@ -279,6 +246,169 @@ export default function Placed() {
         </View>
       </View>
     </StepScreen>
+  );
+}
+
+/**
+ * Your band's group isn't open yet: you unlocked it, it opens at `min_members`
+ * founders (we push you), and meanwhile you're in the holding group `p`.
+ */
+function PendingPlaced({
+  p,
+  pending,
+  onNext,
+}: {
+  p: Placement;
+  pending: PendingGroup;
+  onNext: () => void;
+}) {
+  const founders = `${p.member_count} ${p.member_count === 1 ? 'founder' : 'founders'}`;
+  const words = [...(pending.category_label ? [pending.category_label] : []), 'group.'];
+  return (
+    <StepScreen
+      step="placed"
+      back={false}
+      title={
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', rowGap: 8 }}>
+          <TitleText>You unlocked the </TitleText>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <BandSticker label={pending.band_label} />
+            <TitleText> </TitleText>
+          </View>
+          {words.map((word, i) => (
+            <TitleText key={`${word}-${i}`}>
+              {`${word}${i === words.length - 1 ? '' : ' '}`}
+            </TitleText>
+          ))}
+        </View>
+      }
+      footer={<StepButton step="placed" label="Continue" onPress={onNext} />}
+    >
+      <Txt size={16} weight={500} color={INK} lh={1.35} style={{ marginTop: -4 }}>
+        It opens when {pending.min_members} founders are in. We&rsquo;ll let you know.
+      </Txt>
+
+      <View
+        style={{
+          backgroundColor: '#0E100F',
+          borderRadius: 22,
+          borderWidth: 3,
+          borderColor: INK,
+          padding: 14,
+          gap: 6,
+        }}
+      >
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 10,
+            height: 42,
+            paddingHorizontal: 12,
+            borderRadius: 12,
+            backgroundColor: '#000000',
+            borderWidth: 1,
+            borderColor: 'rgba(232,236,231,0.14)',
+          }}
+        >
+          <Glyph source={glyphs.lockSolid} size={14} color="#FFFFFF" />
+          <Txt
+            font="mono"
+            size={14}
+            weight={600}
+            color="#FFFFFF"
+            numberOfLines={1}
+            style={{ flex: 1 }}
+          >
+            {pending.title}
+          </Txt>
+          <Txt font="mono" size={10.5} weight={600} color={MUTED} tracking={1}>
+            {`WAITING FOR ${pending.waiting_for} MORE`}
+          </Txt>
+        </View>
+        <Txt
+          font="mono"
+          size={10.5}
+          weight={600}
+          color={MUTED}
+          tracking={1}
+          style={{ paddingHorizontal: 4, paddingTop: 6 }}
+        >
+          IN THE MEANTIME
+        </Txt>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 10,
+            minHeight: 48,
+            paddingHorizontal: 12,
+            paddingVertical: 8,
+            borderRadius: 12,
+            backgroundColor: YELLOW,
+            borderWidth: 2,
+            borderColor: INK,
+          }}
+        >
+          <Txt size={14} weight={700} color={INK} style={{ flex: 1 }}>
+            Join {p.label}
+          </Txt>
+          <AvatarStack people={p.members} size={26} ring={YELLOW} ringWidth={1.5} />
+          <Txt size={12} weight={600} color={INK}>
+            {founders}
+          </Txt>
+        </View>
+      </View>
+
+      <QuestionCard text={p.today_question} />
+    </StepScreen>
+  );
+}
+
+function BandSticker({ label }: { label: string }) {
+  return (
+    <View
+      style={{
+        backgroundColor: '#FFFFFF',
+        borderWidth: 3,
+        borderColor: INK,
+        borderRadius: 7,
+        paddingHorizontal: 5,
+        shadowColor: INK,
+        shadowOpacity: 1,
+        shadowRadius: 0,
+        shadowOffset: { width: 0, height: 5 },
+      }}
+    >
+      <TitleText>{label}</TitleText>
+    </View>
+  );
+}
+
+function QuestionCard({ text }: { text: string | null }) {
+  return (
+    <View
+      style={{
+        backgroundColor: '#FFFFFF',
+        borderRadius: 18,
+        borderWidth: 2,
+        borderColor: INK,
+        paddingVertical: 13,
+        paddingHorizontal: 15,
+        gap: 5,
+        shadowColor: INK,
+        shadowOpacity: 1,
+        shadowRadius: 0,
+        shadowOffset: { width: 0, height: 4 },
+      }}
+    >
+      <Txt font="mono" size={10.5} weight={600} color="#5B625C" tracking={1}>
+        TODAY'S QUESTION
+      </Txt>
+      <Txt font="mono" size={15} weight={500} color={INK} lh={1.3} tracking={-0.4}>
+        {text ?? "Today's question drops at 8am. Answer it to unlock everyone else's."}
+      </Txt>
+    </View>
   );
 }
 

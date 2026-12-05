@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 
+import type { PendingGroup } from '@/features/chat/usePendingGroup';
 import { getSupabase } from '@/lib/supabase';
 
 export type Placement = {
@@ -26,6 +27,11 @@ export type Placement = {
     combined_mrr_cents: number;
     combined_mrr_estimated: boolean;
   }[];
+  /**
+   * Set when your own band's group isn't open yet: the fields above describe the
+   * holding group you're in meanwhile (at or below your band).
+   */
+  pending?: PendingGroup | null;
 };
 
 export const PLACEMENT_KEY = ['placement'] as const;

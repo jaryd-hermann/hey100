@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
+import type { PendingGroup } from '@/features/chat/usePendingGroup';
 import { getSupabase } from '@/lib/supabase';
 
 export type BandChange = {
@@ -11,6 +12,8 @@ export type BandChange = {
   group_id: string;
   group_label: string;
   at: string;
+  /** The new band's group isn't open yet; `group_id` is where you wait meanwhile. */
+  pending?: PendingGroup | null;
 };
 
 export const BAND_CHANGE_KEY = ['band-change'];

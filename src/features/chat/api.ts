@@ -629,6 +629,10 @@ export function peekError(message?: string | null): string {
       return 'This group is beyond your plan\u2019s reach.';
     case 'needs_plan':
       return 'Your plan doesn\u2019t include peeks.';
+    case 'bad_date':
+      return 'That day isn\u2019t open to peek.';
+    case 'no_question':
+      return 'There\u2019s no question on that day.';
     default:
       return 'Couldn\u2019t start the peek. Try again.';
   }

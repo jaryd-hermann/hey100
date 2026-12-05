@@ -3,10 +3,19 @@ import { useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 
+import { Glyph, glyphs } from '@/components/brand/Glyph';
 import { Sheet } from '@/components/ui/Sheet';
 import { Txt } from '@/components/ui/Txt';
 import { PillButton } from '@/features/auth/SignInSheet';
+import {
+  formatMoney,
+  maxPayout,
+  useBountiesBoard,
+  type BountiesBoard,
+} from '@/features/bounties/api';
 import { blockerText, copyInvite, shareInvite, useMyInvites } from '@/features/invites/api';
+import { useAfterDismiss } from '@/lib/afterDismiss';
+import { useFlag } from '@/lib/flags';
 import { inviteLink } from '@/lib/links';
 import { htg } from '@/theme/tokens';
 
@@ -18,6 +27,9 @@ export function InviteSheet({ visible, onClose }: { visible: boolean; onClose: (
   const router = useRouter();
   const invites = useMyInvites();
   const d = invites.data;
+  const bounties = useFlag('bounties');
+  const board = useBountiesBoard({ enabled: bounties });
+  const afterSheet = useAfterDismiss();
   const [copied, setCopied] = useState<'code' | 'link' | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -37,9 +49,20 @@ export function InviteSheet({ visible, onClose }: { visible: boolean; onClose: (
 
   const perJoin = d?.credits_per_join ?? 3;
   const joined = d?.people.filter((p) => p.joined_at).length ?? 0;
+  const reward = bounties ? (
+    <BountyCard
+      board={board.data}
+      onPress={() => {
+        onClose();
+        afterSheet.later(() => router.navigate('/(tabs)/bounties'));
+      }}
+    />
+  ) : (
+    <Reward perJoin={perJoin} />
+  );
 
   return (
-    <Sheet visible={visible} onClose={onClose} light>
+    <Sheet visible={visible} onClose={onClose} onClosed={afterSheet.flush} light>
       <View style={{ gap: 16, paddingBottom: 6 }}>
         <View style={{ gap: 8, paddingTop: 6, paddingRight: 36 }}>
           <Txt font="mono" size={11} weight={700} tracking={1.2} color={MUTED}>
@@ -78,7 +101,7 @@ export function InviteSheet({ visible, onClose }: { visible: boolean; onClose: (
                 {blockerText(d.blocker)}
               </Txt>
             </View>
-            <Reward perJoin={perJoin} />
+            {reward}
             {d.blocker === 'no_plan' ? (
               <PillButton
                 dark
@@ -126,10 +149,12 @@ export function InviteSheet({ visible, onClose }: { visible: boolean; onClose: (
               </View>
             </Pressable>
 
-            <Reward perJoin={perJoin} />
+            {reward}
 
             <Txt font="mono" size={11} weight={600} tracking={0.8} color={MUTED}>
-              {`${joined} JOINED \u00B7 ${d.credits_left} ${d.credits_left === 1 ? 'PEEK' : 'PEEKS'} LEFT`}
+              {bounties
+                ? `${joined} JOINED`
+                : `${joined} JOINED \u00B7 ${d.credits_left} ${d.credits_left === 1 ? 'PEEK' : 'PEEKS'} LEFT`}
             </Txt>
 
             <View style={{ gap: 10 }}>
@@ -202,6 +227,53 @@ export function InviteSheet({ visible, onClose }: { visible: boolean; onClose: (
         )}
       </View>
     </Sheet>
+  );
+}
+
+/** D48: replaces the peeks reward while the `bounties` flag is on. */
+function BountyCard({
+  board,
+  onPress,
+}: {
+  board: BountiesBoard | null | undefined;
+  onPress: () => void;
+}) {
+  const top = board?.enabled ? maxPayout(board) : 0;
+  const line = top
+    ? `Get up to ${formatMoney(top)} cash for each verified founder you bring in`
+    : 'Get paid cash for verified founders you bring in';
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`Earn bounty by inviting founders. ${line}`}
+      style={({ pressed }) => ({
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        borderRadius: 18,
+        backgroundColor: htg.bounty,
+        borderWidth: 2,
+        borderColor: INK,
+        padding: 14,
+        shadowColor: '#000000',
+        shadowOpacity: 1,
+        shadowRadius: 0,
+        shadowOffset: { width: 0, height: pressed ? 1 : 3 },
+        transform: [{ translateY: pressed ? 2 : 0 }],
+      })}
+    >
+      <Glyph source={glyphs.coin} size={28} color={htg.bountyInk} />
+      <View style={{ flex: 1, gap: 3 }}>
+        <Txt size={14.5} weight={700} lh={1.35} color={htg.bountyInk}>
+          Earn bounty by inviting founders
+        </Txt>
+        <Txt size={12.5} lh={1.4} color={htg.bountyInk}>
+          {line}
+        </Txt>
+      </View>
+      <Ionicons name="chevron-forward" size={18} color={htg.bountyInk} />
+    </Pressable>
   );
 }
 

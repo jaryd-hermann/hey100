@@ -1,6 +1,6 @@
 import { BlurView } from 'expo-blur';
 import * as Clipboard from 'expo-clipboard';
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -30,13 +30,14 @@ export type MenuAction =
 
 /** [G5] Long-press: the message lifted over a dimmed room, reactions above it and actions below. */
 export function MessageMenu({
-  message,
+  message: open,
   mine,
   bookmarked,
   canReact,
   inThread,
   readOnly,
   onClose,
+  onDismissed,
   onReact,
   onAction,
 }: {
@@ -48,10 +49,18 @@ export function MessageMenu({
   /** [P2] Peeking: Copy, Bookmark, Report and Block only. */
   readOnly?: boolean;
   onClose: () => void;
+  /** iOS: the menu has finished leaving the screen. */
+  onDismissed?: () => void;
   onReact: (message: ChatMessage, emoji: string) => void;
   onAction: (message: ChatMessage, action: MenuAction) => void;
 }) {
   const insets = useSafeAreaInsets();
+  // Keeps the Modal mounted while it fades out so iOS reports onDismiss.
+  const [last, setLast] = useState(open);
+  useEffect(() => {
+    if (open) setLast(open);
+  }, [open]);
+  const message = open ?? last;
   if (!message) return null;
 
   const editable =
@@ -107,7 +116,17 @@ export function MessageMenu({
     : { alignSelf: 'flex-start' as const, marginLeft: BUBBLE_INSET };
 
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+    <Modal
+      visible={!!open}
+      transparent
+      animationType="fade"
+      onRequestClose={onClose}
+      onDismiss={() => {
+        setLast(null);
+        onDismissed?.();
+      }}
+      statusBarTranslucent
+    >
       <BlurView
         intensity={40}
         tint="dark"
@@ -115,6 +134,7 @@ export function MessageMenu({
       />
       <Pressable
         onPress={onClose}
+        pointerEvents={open ? 'auto' : 'none'}
         accessibilityLabel="Close menu"
         style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.72)' }}
       >

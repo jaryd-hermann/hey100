@@ -60,18 +60,15 @@ export default function EarnTab() {
 
   return (
     <View style={{ flex: 1, backgroundColor: '#0E100F' }}>
-      <View
-        style={{
-          backgroundColor: '#000000',
-          paddingTop: insets.top + 4,
-          paddingHorizontal: 16,
-          paddingBottom: 14,
-          gap: 12,
-          borderBottomWidth: 1,
-          borderBottomColor: 'rgba(232,236,231,0.1)',
-        }}
-      >
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+      <View style={{ paddingTop: insets.top + 6, paddingHorizontal: 16, paddingBottom: 4, gap: 11 }}>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            minHeight: 36,
+          }}
+        >
           <Txt font="logo" size={22} color="#FFFFFF" style={{ lineHeight: 22 }} accessibilityRole="header">
             Earn cash
           </Txt>

@@ -14,7 +14,7 @@ import {
   type NativeSyntheticEvent,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { StatusBar } from 'expo-status-bar';
+import { setStatusBarStyle } from 'expo-status-bar';
 
 import { Glyph, glyphs } from '@/components/brand/Glyph';
 
@@ -211,6 +211,13 @@ export default function GroupScreen() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [polling, setPolling] = useState(false);
   useFocusEffect(useCallback(() => setSheetOpen(false), []));
+  // Focus-scoped on purpose: a mounted <StatusBar> keeps winning while screens are pushed above it.
+  useFocusEffect(
+    useCallback(() => {
+      setStatusBarStyle('dark');
+      return () => setStatusBarStyle('light');
+    }, []),
+  );
   const openThread = (messageId: string) =>
     router.push({ pathname: '/group/[id]/thread/[messageId]', params: { id: groupId, messageId } });
 
@@ -237,7 +244,7 @@ export default function GroupScreen() {
     router.push({ pathname: '/group/[id]/ask', params: { id: groupId } });
   }, [groupId, router]);
   const openPool = useCallback(
-    () => router.push({ pathname: '/(tabs)/earn', params: { tab: 'pool', group: groupId } }),
+    () => router.dismissTo({ pathname: '/(tabs)/earn', params: { tab: 'pool', group: groupId } }),
     [groupId, router],
   );
   const openDay = useCallback(
@@ -319,7 +326,6 @@ export default function GroupScreen() {
       behavior="padding"
       style={{ flex: 1, backgroundColor: locked ? htg.yours : '#0E100F' }}
     >
-      <StatusBar style="dark" />
       {/* Yellow top band with the day's question */}
       <View
         style={{

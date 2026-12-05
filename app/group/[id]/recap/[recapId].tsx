@@ -107,7 +107,7 @@ export default function RecapScreen() {
             <View style={{ flex: 1 }} />
             {paid ? (
               <Pressable
-                onPress={() => router.replace({ pathname: '/(tabs)/earn', params: { tab: 'pool', group: r.group_id } })}
+                onPress={() => router.dismissTo({ pathname: '/(tabs)/earn', params: { tab: 'pool', group: r.group_id } })}
                 accessibilityRole="button"
                 style={({ pressed }) => ({
                   height: 56,

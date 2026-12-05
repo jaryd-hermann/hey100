@@ -23,7 +23,7 @@ export function PoolDmCard({ url }: { url: string }) {
 
   return (
     <Pressable
-      onPress={() => router.push({ pathname: '/(tabs)/earn', params: { tab: 'pool', ...(group ? { group } : {}) } })}
+      onPress={() => router.dismissTo({ pathname: '/(tabs)/earn', params: { tab: 'pool', ...(group ? { group } : {}) } })}
       accessibilityRole="link"
       accessibilityLabel="Open Peek Pool in Earn"
       style={({ pressed }) => ({

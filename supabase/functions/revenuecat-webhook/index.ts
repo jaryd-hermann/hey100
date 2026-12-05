@@ -39,22 +39,50 @@ type Event = {
   transferred_to?: string[];
   event_timestamp_ms?: number;
   period_type?: string;
+  price?: number | null;
+  takehome_percentage?: number | null;
+  commission_percentage?: number | null;
+  tax_percentage?: number | null;
 };
 
-/** Bounties (D48) pay after the first full-price renewal and void on refund or expiry. */
-const BOUNTY_EVENTS = new Set(['RENEWAL', 'REFUND', 'EXPIRATION', 'CANCELLATION']);
+/**
+ * Bounties (D48) pay after the first full-price renewal and void on refund or expiry.
+ * Peek Pool (D53) needs the full-price renewal too, plus each charge's net to value peeks.
+ */
+const RECORDED_EVENTS = new Set([
+  'INITIAL_PURCHASE',
+  'RENEWAL',
+  'PRODUCT_CHANGE',
+  'REFUND',
+  'EXPIRATION',
+  'CANCELLATION',
+]);
 
-async function recordForBounties(userId: string, type: string, event: Event): Promise<void> {
+/** Store net in USD cents: price after Apple/Google commission and tax. */
+function netCents(event: Event): number | null {
+  if (typeof event.price !== 'number' || event.price <= 0) return null;
+  const share =
+    typeof event.takehome_percentage === 'number'
+      ? event.takehome_percentage
+      : 1 - (event.commission_percentage ?? 0.15) - (event.tax_percentage ?? 0);
+  return Math.max(0, Math.round(event.price * share * 100));
+}
+
+async function recordEvent(userId: string, type: string, event: Event): Promise<void> {
   const at = event.event_timestamp_ms ? new Date(event.event_timestamp_ms).toISOString() : null;
   // A renewal still at the intro or trial price doesn't make a bounty payable.
   const discounted = event.period_type === 'INTRO' || event.period_type === 'TRIAL';
+  const price = typeof event.price === 'number' && event.price > 0 ? Math.round(event.price * 100) : null;
   const { error } = await admin().rpc('admin_record_subscription_event', {
     p_user: userId,
     p_type: type === 'RENEWAL' && discounted ? 'RENEWAL_INTRO' : type,
-    p_product: event.product_id ?? null,
+    p_product: event.new_product_id ?? event.product_id ?? null,
     p_at: at,
+    p_price_cents: price,
+    p_net_cents: netCents(event),
+    p_period_type: event.period_type ?? null,
   });
-  if (error) console.error('[revenuecat] bounty event', error.message);
+  if (error) console.error('[revenuecat] subscription event', error.message);
 }
 
 function authorized(req: Request): boolean {
@@ -121,7 +149,7 @@ Deno.serve(async (req) => {
     if (!userId) return json({ ok: true, skipped: 'anonymous' });
 
     const plan = await sync(userId, type, event);
-    if (BOUNTY_EVENTS.has(type)) await recordForBounties(userId, type, event);
+    if (RECORDED_EVENTS.has(type)) await recordEvent(userId, type, event);
     return json({ ok: true, type, plan });
   } catch (error) {
     return json({ error: error instanceof Error ? error.message : 'update_failed' }, 500);

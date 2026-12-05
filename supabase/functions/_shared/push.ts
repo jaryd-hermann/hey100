@@ -64,6 +64,8 @@ const PREF: Record<string, string> = {
   group_digest: 'groups',
   group_open: 'groups',
   bounty: 'bounties',
+  peek_pool: 'bounties',
+  group_recap: 'groups',
 };
 
 /** Dropped during quiet hours rather than held until morning. */

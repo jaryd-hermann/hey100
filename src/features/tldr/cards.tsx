@@ -9,16 +9,37 @@ import { Txt } from '@/components/ui/Txt';
 import { formatMrr } from '@/features/revenue/api';
 import { htg } from '@/theme/tokens';
 
-import { authorMrr, type Bookmark, type TldrAnswer, type TldrAuthor, type TldrInsight, type TldrQuestion, type TldrTheme } from './api';
+import {
+  authorMrr,
+  type Bookmark,
+  type TldrAnswer,
+  type TldrAuthor,
+  type TldrInsight,
+  type TldrQuestion,
+  type TldrTheme,
+} from './api';
 
 const MUTED = '#8E968F';
 const CARD = '#171A18';
 const MONEY = '#00FF00';
-const THEME_INK: Record<string, string> = { '#FFFF00': '#111', '#00FFFF': '#111', '#00FF00': '#111', '#E8ECE7': '#111' };
+const THEME_INK: Record<string, string> = {
+  '#FFFF00': '#111',
+  '#00FFFF': '#111',
+  '#00FF00': '#111',
+  '#E8ECE7': '#111',
+};
 
 function Kicker({ children, color = MUTED }: { children: string; color?: string }) {
   return (
-    <Txt font="mono" size={10.5} weight={600} tracking={1} color={color} numberOfLines={1} style={{ flexShrink: 1 }}>
+    <Txt
+      font="mono"
+      size={10.5}
+      weight={600}
+      tracking={1}
+      color={color}
+      numberOfLines={1}
+      style={{ flexShrink: 1 }}
+    >
       {children.toUpperCase()}
     </Txt>
   );
@@ -26,10 +47,41 @@ function Kicker({ children, color = MUTED }: { children: string; color?: string 
 
 function PeekPill({ open }: { open?: boolean }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, height: 28, paddingHorizontal: 10, borderRadius: 14, backgroundColor: '#FFFFFF' }}>
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 5,
+        height: 28,
+        paddingHorizontal: 10,
+        borderRadius: 14,
+        backgroundColor: '#FFFFFF',
+      }}
+    >
       <Glyph source={open ? glyphs.unlock : glyphs.eye} size={14} color="#111" />
       <Txt size={11.5} weight={700} color="#111">
         {open ? 'Open' : 'Peek'}
+      </Txt>
+    </View>
+  );
+}
+
+function TopPeekedTag() {
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 4,
+        paddingHorizontal: 7,
+        paddingVertical: 2,
+        borderRadius: 8,
+        backgroundColor: '#FFFFFF',
+      }}
+    >
+      <Glyph source={glyphs.eye} size={10} color="#111" />
+      <Txt font="mono" size={9} weight={700} color="#111">
+        TOP PEEKED
       </Txt>
     </View>
   );
@@ -40,7 +92,10 @@ function AuthorLine({ author, size = 24 }: { author: TldrAuthor | null; size?: n
   if (!author) return null;
   const mrr = authorMrr(author);
   return (
-    <Pressable onPress={() => router.push({ pathname: '/u/[id]', params: { id: author.id } })} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+    <Pressable
+      onPress={() => router.push({ pathname: '/u/[id]', params: { id: author.id } })}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}
+    >
       <Avatar name={author.name} path={author.avatar_path} seed={author.id} size={size} />
       <Txt size={13} weight={600} numberOfLines={1} style={{ flexShrink: 1 }}>
         {author.name?.split(' ')[0] ?? 'Member'}
@@ -63,7 +118,11 @@ function AuthorLine({ author, size = 24 }: { author: TldrAuthor | null; size?: n
 function useOpen() {
   const router = useRouter();
   return (groupId: string, messageId?: string | null, readable?: boolean) => {
-    if (messageId && readable) router.push({ pathname: '/group/[id]/thread/[messageId]', params: { id: groupId, messageId } });
+    if (messageId && readable)
+      router.push({
+        pathname: '/group/[id]/thread/[messageId]',
+        params: { id: groupId, messageId },
+      });
     else router.push({ pathname: '/group/[id]', params: { id: groupId } });
   };
 }
@@ -72,9 +131,31 @@ export function QuestionCard({ q }: { q: TldrQuestion }) {
   const open = useOpen();
   const locked = q.above > 0 && !q.readable;
   return (
-    <Pressable onPress={() => open(q.group_id)} style={{ padding: 14, borderRadius: 18, backgroundColor: '#000', borderWidth: 1, borderColor: q.eavesdropped ? htg.eavesdrop : 'rgba(232,236,231,0.2)', gap: 8 }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-        <Kicker color={q.eavesdropped ? htg.eavesdrop : MUTED}>{`Top question · ${q.label}`}</Kicker>
+    <Pressable
+      onPress={() => open(q.group_id)}
+      style={{
+        padding: 14,
+        borderRadius: 18,
+        backgroundColor: '#000',
+        borderWidth: 1,
+        borderColor: q.eavesdropped ? htg.eavesdrop : 'rgba(232,236,231,0.2)',
+        gap: 8,
+      }}
+    >
+      <View
+        style={{
+          flexDirection: 'row',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          gap: 8,
+        }}
+      >
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 }}>
+          <Kicker
+            color={q.eavesdropped ? htg.eavesdrop : MUTED}
+          >{`Top question · ${q.label}`}</Kicker>
+          {q.top_peeked ? <TopPeekedTag /> : null}
+        </View>
         <Txt font="mono" size={12} weight={700} color={MONEY}>
           {formatMrr(q.participant_mrr_cents)}
         </Txt>
@@ -86,7 +167,15 @@ export function QuestionCard({ q }: { q: TldrQuestion }) {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
           <View style={{ flexDirection: 'row' }}>
             {q.avatars.map((a, i) => (
-              <View key={a.id} style={{ marginLeft: i ? -7 : 0, borderRadius: 13, borderWidth: 2, borderColor: '#000' }}>
+              <View
+                key={a.id}
+                style={{
+                  marginLeft: i ? -7 : 0,
+                  borderRadius: 13,
+                  borderWidth: 2,
+                  borderColor: '#000',
+                }}
+              >
                 <Avatar name={a.name} path={a.avatar_path} seed={a.id} size={22} />
               </View>
             ))}
@@ -103,7 +192,15 @@ export function QuestionCard({ q }: { q: TldrQuestion }) {
 
 function AnswerPill() {
   return (
-    <View style={{ height: 28, paddingHorizontal: 10, borderRadius: 14, backgroundColor: htg.yours, justifyContent: 'center' }}>
+    <View
+      style={{
+        height: 28,
+        paddingHorizontal: 10,
+        borderRadius: 14,
+        backgroundColor: htg.yours,
+        justifyContent: 'center',
+      }}
+    >
       <Txt size={11.5} weight={700} color="#111">
         Answer to read
       </Txt>
@@ -117,10 +214,27 @@ export function AnswerCard({ a }: { a: TldrAnswer }) {
   return (
     <Pressable
       onPress={() => open(a.group_id, a.message_id, a.readable)}
-      style={{ padding: 14, borderRadius: 18, backgroundColor: CARD, borderWidth: 1, borderColor: pink ? htg.eavesdrop : 'rgba(232,236,231,0.12)', gap: 8 }}
+      style={{
+        padding: 14,
+        borderRadius: 18,
+        backgroundColor: CARD,
+        borderWidth: 1,
+        borderColor: pink ? htg.eavesdrop : 'rgba(232,236,231,0.12)',
+        gap: 8,
+      }}
     >
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-        <Kicker color={pink ? htg.eavesdrop : MUTED}>{`Top answer · ${a.label}`}</Kicker>
+      <View
+        style={{
+          flexDirection: 'row',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          gap: 8,
+        }}
+      >
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 }}>
+          <Kicker color={pink ? htg.eavesdrop : MUTED}>{`Top answer · ${a.label}`}</Kicker>
+          {a.top_peeked ? <TopPeekedTag /> : null}
+        </View>
         {a.reply_mrr_cents ? (
           <Txt font="mono" size={12} weight={700} color={MONEY}>
             {`${formatMrr(a.reply_mrr_cents)} in replies`}
@@ -135,7 +249,9 @@ export function AnswerCard({ a }: { a: TldrAnswer }) {
         {`\u201C${a.body}${a.truncated ? '\u2026' : ''}\u201D`}
       </Txt>
       {!a.readable ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <View
+          style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
+        >
           <Txt size={12} color={MUTED}>
             Peek to read the rest and the replies
           </Txt>
@@ -151,9 +267,20 @@ export function InsightCard({ i }: { i: TldrInsight }) {
   const group = i.kind === 'group_insight';
   const bg = pink ? htg.eavesdrop : group ? htg.yours : CARD;
   const ink = pink ? '#FFFFFF' : group ? '#111' : '#E8ECE7';
-  const kicker = group ? `${i.yours ? 'Your group' : i.label ?? 'Group'}${i.theme_label ? ` · ${i.theme_label}` : ''}` : `Across groups · ${i.theme_label ?? 'Theme'}`;
+  const kicker = group
+    ? `${i.yours ? 'Your group' : (i.label ?? 'Group')}${i.theme_label ? ` · ${i.theme_label}` : ''}`
+    : `Across groups · ${i.theme_label ?? 'Theme'}`;
   return (
-    <View style={{ padding: 14, borderRadius: 18, backgroundColor: bg, borderWidth: group ? 2 : 1, borderColor: group ? '#111' : 'rgba(232,236,231,0.12)', gap: 6 }}>
+    <View
+      style={{
+        padding: 14,
+        borderRadius: 18,
+        backgroundColor: bg,
+        borderWidth: group ? 2 : 1,
+        borderColor: group ? '#111' : 'rgba(232,236,231,0.12)',
+        gap: 6,
+      }}
+    >
       <Kicker color={group ? (pink ? '#FFFFFF' : '#3A3A14') : MUTED}>{kicker}</Kicker>
       <Txt font="mono" size={15} weight={500} lh={1.25} color={ink}>
         {i.text}
@@ -169,15 +296,35 @@ export function InsightCard({ i }: { i: TldrInsight }) {
 
 export function SavedCard({ b, onUnsave }: { b: Bookmark; onUnsave?: () => void }) {
   const open = useOpen();
-  const tag = b.mine ? { bg: htg.yours, fg: '#111' } : b.eavesdropped ? { bg: htg.eavesdrop, fg: '#FFF' } : { bg: '#000', fg: '#FFF' };
+  const tag = b.mine
+    ? { bg: htg.yours, fg: '#111' }
+    : b.eavesdropped
+      ? { bg: htg.eavesdrop, fg: '#FFF' }
+      : { bg: '#000', fg: '#FFF' };
   return (
     <Pressable
       onPress={() => b.group_id && !b.removed && open(b.group_id, b.message_id, true)}
-      style={{ padding: 14, borderRadius: 18, backgroundColor: CARD, borderWidth: 1, borderColor: 'rgba(232,236,231,0.12)', gap: 9 }}
+      style={{
+        padding: 14,
+        borderRadius: 18,
+        backgroundColor: CARD,
+        borderWidth: 1,
+        borderColor: 'rgba(232,236,231,0.12)',
+        gap: 9,
+      }}
     >
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         {b.label ? (
-          <View style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, backgroundColor: tag.bg, borderWidth: tag.bg === '#000' ? 1 : 0, borderColor: 'rgba(255,255,255,0.4)' }}>
+          <View
+            style={{
+              paddingHorizontal: 8,
+              paddingVertical: 3,
+              borderRadius: 8,
+              backgroundColor: tag.bg,
+              borderWidth: tag.bg === '#000' ? 1 : 0,
+              borderColor: 'rgba(255,255,255,0.4)',
+            }}
+          >
             <Txt font="mono" size={10} weight={700} color={tag.fg}>
               {b.label.toUpperCase()}
             </Txt>
@@ -186,7 +333,7 @@ export function SavedCard({ b, onUnsave }: { b: Bookmark; onUnsave?: () => void 
           <View />
         )}
         <Pressable onPress={onUnsave} hitSlop={10} accessibilityLabel="Remove bookmark">
-          <Ionicons name="bookmark" size={16} color={htg.yours} />
+          <Glyph source={glyphs.save} size={16} color={htg.yours} />
         </Pressable>
       </View>
       {b.question ? (
@@ -207,13 +354,31 @@ export function SavedCard({ b, onUnsave }: { b: Bookmark; onUnsave?: () => void 
 export function ThemeCard({ t, onPress }: { t: TldrTheme; onPress: () => void }) {
   const ink = THEME_INK[t.color.toUpperCase()] ?? '#FFFFFF';
   return (
-    <Pressable onPress={onPress} style={{ width: 210, padding: 14, borderRadius: 18, backgroundColor: t.color, borderWidth: 2, borderColor: '#111', gap: 8 }}>
+    <Pressable
+      onPress={onPress}
+      style={{
+        width: 210,
+        padding: 14,
+        borderRadius: 18,
+        backgroundColor: t.color,
+        borderWidth: 2,
+        borderColor: '#111',
+        gap: 8,
+      }}
+    >
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <Txt font="mono" size={10} weight={700} tracking={1} color={ink}>
           {t.label.toUpperCase()}
         </Txt>
         {t.hot ? (
-          <View style={{ paddingHorizontal: 7, paddingVertical: 2, borderRadius: 8, backgroundColor: '#111' }}>
+          <View
+            style={{
+              paddingHorizontal: 7,
+              paddingVertical: 2,
+              borderRadius: 8,
+              backgroundColor: '#111',
+            }}
+          >
             <Txt font="mono" size={9} weight={700} color="#FFF">
               🔥 HOT
             </Txt>
@@ -232,7 +397,18 @@ export function ThemeCard({ t, onPress }: { t: TldrTheme; onPress: () => void })
 
 export function ThemeRow({ t, onPress }: { t: TldrTheme; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 16, backgroundColor: CARD }}>
+    <Pressable
+      onPress={onPress}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        paddingVertical: 12,
+        paddingHorizontal: 14,
+        borderRadius: 16,
+        backgroundColor: CARD,
+      }}
+    >
       <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: t.color }} />
       <View style={{ flex: 1, gap: 2 }}>
         <Txt size={14.5} weight={700}>

@@ -3,7 +3,7 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import type { Face } from '@/features/chat/api';
 import { getSupabase } from '@/lib/supabase';
 
-export type PastSort = 'recent' | 'answered' | 'power';
+export type PastSort = 'recent' | 'answered' | 'power' | 'peeks';
 export type PastCategory = { key: string; label: string; questions: number };
 
 export type PastQuestion = {
@@ -20,6 +20,8 @@ export type PastQuestion = {
   answers: number;
   replies: number;
   power_cents: number;
+  /** Distinct peekers of the group that day, as on the question page. */
+  peeks: number;
   faces: Face[];
 };
 

@@ -32,6 +32,7 @@ const SORTS: { id: PastSort; label: string }[] = [
   { id: 'recent', label: 'Most recent' },
   { id: 'answered', label: 'Most answered' },
   { id: 'power', label: 'Highest XP' },
+  { id: 'peeks', label: 'Most peeks' },
 ];
 
 /** [PQ] History (past questions): a feed of question threads across every group you can see, by category. */
@@ -239,6 +240,15 @@ function PastRow({ q, onPress }: { q: PastQuestion; onPress: () => void }) {
           {q.answers} {q.answers === 1 ? 'answer' : 'answers'}
           {q.replies ? ` · ${q.replies} ${q.replies === 1 ? 'reply' : 'replies'}` : ''}
         </Txt>
+        <View
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}
+          accessibilityLabel={`${q.peeks ?? 0} ${q.peeks === 1 ? 'peek' : 'peeks'}`}
+        >
+          <Glyph source={glyphs.eye} size={12} color="#C9CEC8" />
+          <Txt font="mono" size={12} weight={700} color="#C9CEC8">
+            {String(q.peeks ?? 0)}
+          </Txt>
+        </View>
         {q.power_cents > 0 ? (
           <Txt font="mono" size={12} weight={700} color={htg.verified}>
             {formatXp(q.power_cents)} XP

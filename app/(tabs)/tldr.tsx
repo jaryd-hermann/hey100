@@ -39,13 +39,13 @@ import { getSupabase } from '@/lib/supabase';
 import { htg, layout } from '@/theme/tokens';
 
 type Tab = 'all' | 'week' | 'theme' | 'top_q' | 'top_a' | 'saved';
-const TABS: { id: Tab; label: string }[] = [
+const TABS: { id: Tab; label: string; icon?: (typeof glyphs)['save'] }[] = [
   { id: 'all', label: 'All time' },
   { id: 'week', label: 'Week' },
   { id: 'theme', label: 'Theme' },
   { id: 'top_q', label: 'Top Q' },
   { id: 'top_a', label: 'Top A' },
-  { id: 'saved', label: '🔖 Saved' },
+  { id: 'saved', label: 'Saved', icon: glyphs.save },
 ];
 const MUTED = '#8E968F';
 const ASK_BOTTOM = layout.tabBarBottom + layout.tabBarHeight + 12;
@@ -130,7 +130,7 @@ export default function Tldr() {
       if (!list.length)
         return (
           <EmptyState
-            icon={glyphs.sparkles}
+            icon={glyphs.save}
             title="Nothing saved yet"
             body="Long-press any answer in a chat and tap Bookmark. The question comes with it."
           />
@@ -278,7 +278,11 @@ export default function Tldr() {
               justifyContent: 'center',
             }}
           >
-            {searching ? <Ionicons name="close" size={17} color="#E8ECE7" /> : <Glyph source={glyphs.search} size={17} color="#E8ECE7" />}
+            {searching ? (
+              <Ionicons name="close" size={17} color="#E8ECE7" />
+            ) : (
+              <Glyph source={glyphs.search} size={17} color="#E8ECE7" />
+            )}
           </Pressable>
         </View>
         {!searching ? (
@@ -301,10 +305,15 @@ export default function Tldr() {
                     height: 30,
                     paddingHorizontal: 11,
                     borderRadius: 15,
-                    justifyContent: 'center',
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 5,
                     backgroundColor: on ? '#E8ECE7' : '#171A18',
                   }}
                 >
+                  {t.icon ? (
+                    <Glyph source={t.icon} size={13} color={on ? '#111' : '#C9CEC8'} />
+                  ) : null}
                   <Txt size={12} weight={600} color={on ? '#111' : '#C9CEC8'}>
                     {t.label}
                   </Txt>
@@ -336,7 +345,9 @@ export default function Tldr() {
         {body()}
       </ScrollView>
 
-      {!searching ? <AskBar onSend={(q) => router.push({ pathname: '/tldr/ask', params: { q } })} /> : null}
+      {!searching ? (
+        <AskBar onSend={(q) => router.push({ pathname: '/tldr/ask', params: { q } })} />
+      ) : null}
     </View>
   );
 }
@@ -360,7 +371,9 @@ function AskBar({ onSend }: { onSend: (question: string) => void }) {
   const [text, setText] = useState('');
   const [keyboard, setKeyboard] = useState(0);
   useEffect(() => {
-    const show = Keyboard.addListener('keyboardWillShow', (e) => setKeyboard(e.endCoordinates.height));
+    const show = Keyboard.addListener('keyboardWillShow', (e) =>
+      setKeyboard(e.endCoordinates.height),
+    );
     const hide = Keyboard.addListener('keyboardWillHide', () => setKeyboard(0));
     return () => {
       show.remove();
@@ -441,10 +454,28 @@ function AskBar({ onSend }: { onSend: (question: string) => void }) {
             maxLength={1000}
             multiline
             submitBehavior="blurAndSubmit"
-            style={{ flex: 1, color: '#E8ECE7', fontSize: 15, lineHeight: 20, paddingTop: 14, paddingBottom: 14, maxHeight: 120 }}
+            style={{
+              flex: 1,
+              color: '#E8ECE7',
+              fontSize: 15,
+              lineHeight: 20,
+              paddingTop: 14,
+              paddingBottom: 14,
+              maxHeight: 120,
+            }}
           />
-          <Pressable onPress={send} disabled={!ready} accessibilityRole="button" accessibilityLabel="Ask" hitSlop={4}>
-            <Glyph source={ready ? glyphs.sendSolid : glyphs.send} size={38} color={ready ? '#FFFFFF' : '#5E655F'} />
+          <Pressable
+            onPress={send}
+            disabled={!ready}
+            accessibilityRole="button"
+            accessibilityLabel="Ask"
+            hitSlop={4}
+          >
+            <Glyph
+              source={ready ? glyphs.sendSolid : glyphs.send}
+              size={38}
+              color={ready ? '#FFFFFF' : '#5E655F'}
+            />
           </Pressable>
         </View>
       </View>

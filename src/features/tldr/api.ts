@@ -32,6 +32,9 @@ export type TldrQuestion = {
   mine: boolean;
   eavesdropped: boolean;
   avatars: { id: string; name: string | null; avatar_path: string | null }[];
+  /** Feed only: distinct peekers that day, and whether it's among the feed's most peeked. */
+  peeks?: number;
+  top_peeked?: boolean;
 };
 
 export type TldrAnswer = {
@@ -49,6 +52,9 @@ export type TldrAnswer = {
   author: TldrAuthor | null;
   reply_mrr_cents?: number;
   reply_count?: number;
+  /** Feed only: its question's peeks, and whether that question is top peeked. */
+  peeks?: number;
+  top_peeked?: boolean;
 };
 
 export type TldrInsight = {

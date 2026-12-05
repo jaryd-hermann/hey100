@@ -15,6 +15,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 
+import { Glyph, glyphs } from '@/components/brand/Glyph';
 import { Txt } from '@/components/ui/Txt';
 import { htg } from '@/theme/tokens';
 
@@ -55,6 +56,7 @@ export function VideoNoteRecorder({
   const [deniedWhat, setDeniedWhat] = useState<'camera' | 'microphone'>('camera');
   const [ready, setReady] = useState(false);
   const [facing, setFacing] = useState<'front' | 'back'>('front');
+  const [mirror, setMirror] = useState(true);
   const [elapsed, setElapsed] = useState(0);
   const [clip, setClip] = useState<{ uri: string; durationMs: number } | null>(null);
   const [muted, setMuted] = useState(false);
@@ -349,6 +351,7 @@ export function VideoNoteRecorder({
                       style={{ flex: 1 }}
                       mode="video"
                       facing={facing}
+                      mirror={mirror}
                       videoQuality="720p"
                       videoBitrate={2_500_000}
                       mute={false}
@@ -372,25 +375,49 @@ export function VideoNoteRecorder({
           </View>
 
           {phase === 'idle' || phase === 'recording' ? (
-            <Pressable
-              onPress={() => setFacing((f) => (f === 'front' ? 'back' : 'front'))}
-              disabled={phase === 'recording'}
-              accessibilityRole="button"
-              accessibilityLabel="Flip camera"
-              style={{
-                marginLeft: 24,
-                marginBottom: 14,
-                width: 44,
-                height: 44,
-                borderRadius: 22,
-                backgroundColor: 'rgba(255,255,255,0.14)',
-                alignItems: 'center',
-                justifyContent: 'center',
-                opacity: phase === 'recording' ? 0.4 : 1,
-              }}
-            >
-              <Ionicons name="camera-reverse-outline" size={24} color="#FFFFFF" />
-            </Pressable>
+            <View style={{ flexDirection: 'row', gap: 12, marginLeft: 24, marginBottom: 14 }}>
+              <Pressable
+                onPress={() => setFacing((f) => (f === 'front' ? 'back' : 'front'))}
+                disabled={phase === 'recording'}
+                accessibilityRole="button"
+                accessibilityLabel="Flip camera"
+                style={{
+                  width: 44,
+                  height: 44,
+                  borderRadius: 22,
+                  backgroundColor: 'rgba(255,255,255,0.14)',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  opacity: phase === 'recording' ? 0.4 : 1,
+                }}
+              >
+                <Ionicons name="camera-reverse-outline" size={24} color="#FFFFFF" />
+              </Pressable>
+              {facing === 'front' ? (
+                <Pressable
+                  onPress={() => setMirror((m) => !m)}
+                  disabled={phase === 'recording'}
+                  accessibilityRole="button"
+                  accessibilityLabel="Mirror video"
+                  accessibilityState={{ checked: mirror }}
+                  style={{
+                    width: 44,
+                    height: 44,
+                    borderRadius: 22,
+                    backgroundColor: mirror ? '#FFFFFF' : 'rgba(255,255,255,0.14)',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    opacity: phase === 'recording' ? 0.4 : 1,
+                  }}
+                >
+                  <Ionicons
+                    name="swap-horizontal"
+                    size={24}
+                    color={mirror ? '#111111' : '#FFFFFF'}
+                  />
+                </Pressable>
+              ) : null}
+            </View>
           ) : null}
 
           {phase !== 'denied' ? (
@@ -413,7 +440,7 @@ export function VideoNoteRecorder({
                 accessibilityLabel="Discard"
                 style={{ width: 52, height: 52, alignItems: 'center', justifyContent: 'center' }}
               >
-                <Ionicons name="trash-outline" size={26} color="#FFFFFF" />
+                <Glyph source={glyphs.trash} size={28} color="#FFFFFF" />
               </Pressable>
 
               {phase === 'review' ? (
@@ -472,17 +499,15 @@ export function VideoNoteRecorder({
                 style={{
                   width: 52,
                   height: 52,
-                  borderRadius: 26,
-                  backgroundColor: htg.verified,
                   alignItems: 'center',
                   justifyContent: 'center',
                   opacity: phase === 'recording' || phase === 'review' ? 1 : 0.35,
                 }}
               >
                 {preparing ? (
-                  <ActivityIndicator color="#111111" />
+                  <ActivityIndicator color="#FFFFFF" />
                 ) : (
-                  <Ionicons name="send" size={22} color="#111111" style={{ marginLeft: 3 }} />
+                  <Glyph source={glyphs.sendSolid} size={52} color={htg.verified} />
                 )}
               </Pressable>
             </View>

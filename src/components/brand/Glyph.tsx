@@ -44,6 +44,7 @@ export const glyphs = {
   send: require('../../../assets/images/glyphs/arrow-circle-right.png'),
   sendSolid: require('../../../assets/images/glyphs/arrow-circle-right-solid.png'),
   userPlusSolid: require('../../../assets/images/glyphs/user-plus-solid.png'),
+  trash: require('../../../assets/images/glyphs/trash.png'),
   camera: require('../../../assets/images/glyphs/camera.png'),
   videoCamera: require('../../../assets/images/glyphs/video-camera.png'),
   image: require('../../../assets/images/glyphs/image.png'),

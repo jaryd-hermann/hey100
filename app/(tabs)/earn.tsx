@@ -17,7 +17,7 @@ import { htg, layout } from '@/theme/tokens';
 
 type Tab = 'bounties' | 'pool' | 'payouts';
 
-/** [E1] Earn cash: Bounties (default) / Peek Pool / Payouts. Each part sits behind its own flag. */
+/** [E1] Earn: Bounties (default) / Peek Pool / Payouts. Each part sits behind its own flag. */
 export default function EarnTab() {
   const bounties = useFlag('bounties');
   const pool = useFlag('peek_pool');
@@ -70,7 +70,7 @@ export default function EarnTab() {
           }}
         >
           <Txt font="logo" size={22} color="#FFFFFF" style={{ lineHeight: 22 }} accessibilityRole="header">
-            Earn cash
+            Earn
           </Txt>
           {tab === 'bounties' ? (
             <Pressable

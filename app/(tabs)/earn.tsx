@@ -4,7 +4,6 @@ import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Glyph, glyphs } from '@/components/brand/Glyph';
 import { Txt } from '@/components/ui/Txt';
 import { BOUNTIES_KEY, useBountiesBoard } from '@/features/bounties/api';
 import { Board } from '@/features/bounties/Board';
@@ -73,23 +72,9 @@ export default function EarnTab() {
         }}
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <View
-              style={{
-                width: 34,
-                height: 34,
-                borderRadius: 17,
-                backgroundColor: htg.yours,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <Glyph source={glyphs.coin} size={22} color="#111111" />
-            </View>
-            <Txt font="mono" size={28} weight={500} tracking={-1.4} color="#FFFFFF">
-              Earn cash
-            </Txt>
-          </View>
+          <Txt font="logo" size={22} color="#FFFFFF" style={{ lineHeight: 22 }} accessibilityRole="header">
+            Earn cash
+          </Txt>
           {tab === 'bounties' ? (
             <Pressable
               onPress={() => router.push('/bounties/mine')}

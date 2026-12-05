@@ -219,9 +219,10 @@ function BountyCard({
           <Txt size={15} weight={500}>
             A founder in the{' '}
           </Txt>
-          <BandChip label={item.band_label} mine={mine} />
+          <View style={{ marginRight: 4 }}>
+            <BandChip label={item.band_label} mine={mine} />
+          </View>
           <Txt size={15} weight={500}>
-            {' '}
             band, building{' '}
           </Txt>
           <Txt size={15} weight={700}>

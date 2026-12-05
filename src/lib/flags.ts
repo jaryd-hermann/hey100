@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { AppState } from 'react-native';
 
 import { getPostHog } from './analytics';
 
@@ -8,12 +9,27 @@ export type FlagKey = 'bounties' | 'peek_pool';
  * PostHog feature flag, false until flags load. Flags only hide UI: anything
  * that moves money or unlocks content is still enforced in Postgres.
  */
+let watching = false;
+let lastReload = 0;
+
+/** PostHog only fetches flags at launch; refetch on foreground so flag changes land without a cold start. */
+function reloadOnForeground(): void {
+  if (watching) return;
+  watching = true;
+  AppState.addEventListener('change', (state) => {
+    if (state !== 'active' || Date.now() - lastReload < 60_000) return;
+    lastReload = Date.now();
+    getPostHog()?.reloadFeatureFlags();
+  });
+}
+
 export function useFlag(key: FlagKey): boolean {
   const [on, setOn] = useState(() => getPostHog()?.isFeatureEnabled(key) === true);
 
   useEffect(() => {
     const client = getPostHog();
     if (!client) return;
+    reloadOnForeground();
     setOn(client.isFeatureEnabled(key) === true);
     return client.onFeatureFlags(() => setOn(client.isFeatureEnabled(key) === true));
   }, [key]);

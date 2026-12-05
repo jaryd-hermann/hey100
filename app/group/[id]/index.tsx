@@ -361,7 +361,7 @@ export default function GroupScreen() {
           </Pressable>
           {pool ? <PoolChip cents={formatMoney(pool.pool_cents)} onPress={openPool} /> : (
           <Pressable
-            onPress={openInfo}
+            onPress={poolFlag ? openPool : openInfo}
             style={{
               flexDirection: 'row',
               alignItems: 'center',

@@ -731,8 +731,8 @@ check(
   ) === 0,
 );
 check(
-  'outsiders in no shared group cannot open a DM',
-  (await errorOf(as(outsider, `select public.open_dm('${ben}')`))) === 'cannot_dm',
+  'a Member in the same band with no shared group gets the Pro upsell (D54)',
+  (await errorOf(as(outsider, `select public.open_dm('${ben}')`))) === 'dm_needs_pro',
 );
 check(
   'Members cannot start a DM with a founder (D51)',
@@ -3067,3 +3067,24 @@ if (failures) {
   process.exit(1);
 }
 console.log('\nAll migrations applied and access checks passed.');
+
+// DM reach (D54): Pro can DM founders at or below their band without a shared group; not upward.
+const dmHi = (await one(`insert into auth.users (email) values ('dmhi@test.dev') returning id`)).id;
+const dmLo = (await one(`insert into auth.users (email) values ('dmlo@test.dev') returning id`)).id;
+await db.exec(`
+  insert into revenue_connections (user_id, provider, status, band_id, mrr_cents, verified_at) values
+    ('${dmHi}', 'stripe', 'verified', 'b25_50k', 3000000, now()),
+    ('${dmLo}', 'stripe', 'verified', 'b1_5k', 200000, now());
+  update profiles set plan = 'pro' where id in ('${dmHi}', '${dmLo}');
+`);
+check(
+  'Pro can open a DM with a founder below their band (D54)',
+  !!(await as(dmHi, `select public.open_dm('${dmLo}') as t`))[0].t,
+);
+const dmUp = await errorOf(as(dmLo, `select public.open_dm('${ben}')`));
+check('Pro cannot open a DM with a founder above their band without a shared group', dmUp === 'cannot_dm');
+await db.exec(`update profiles set plan = 'member' where id = '${dmHi}'`);
+check(
+  'Members reaching down get the Pro upsell, not a hard no',
+  (await errorOf(as(dmHi, `select public.open_dm('${cara}')`))) === 'dm_needs_pro',
+);

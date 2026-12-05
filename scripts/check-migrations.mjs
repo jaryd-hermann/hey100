@@ -2789,6 +2789,279 @@ check(
   )),
 );
 
+// Peek Pool (D53). G ($5–10k): ana (Pro, renewed, eligible), bea (Pro, never renewed),
+// cal (Member). Below in L ($1–5k): pip (Pro) peeks, uma (Ultimate) eavesdrops.
+await db.exec(`update app.settings set value = 'true'::jsonb where key = 'peek_pool_enabled'`);
+const [ppA, ppB, ppC, ppP, ppU] = await Promise.all(
+  ['ana', 'bea', 'cal', 'pip', 'uma'].map(
+    async (n) =>
+      (
+        await one(
+          `insert into auth.users (email, raw_user_meta_data) values ('${n}@pool.dev', '{"full_name":"${n}"}') returning id`,
+        )
+      ).id,
+  ),
+);
+const [ppG, ppL] = await Promise.all(
+  ['b5_10k', 'b1_5k'].map(
+    async (b) =>
+      (
+        await one(
+          `insert into groups (band_id, category, kind) values ('${b}', 'ai', 'category') returning id`,
+        )
+      ).id,
+  ),
+);
+await db.exec(`
+  insert into revenue_connections (user_id, provider, status, band_id, mrr_cents, verified_at) values
+    ('${ppA}', 'stripe', 'verified', 'b5_10k', 600000, now()), ('${ppB}', 'stripe', 'verified', 'b5_10k', 610000, now()),
+    ('${ppC}', 'stripe', 'verified', 'b5_10k', 620000, now()), ('${ppP}', 'stripe', 'verified', 'b1_5k', 200000, now()),
+    ('${ppU}', 'stripe', 'verified', 'b1_5k', 300000, now());
+  update profiles set plan = 'pro' where id in ('${ppA}', '${ppB}', '${ppP}');
+  update profiles set plan = 'member' where id = '${ppC}';
+  update profiles set plan = 'ultimate' where id = '${ppU}';
+  insert into memberships (user_id, group_id, is_primary) values
+    ('${ppA}', '${ppG}', true), ('${ppB}', '${ppG}', true), ('${ppC}', '${ppG}', true),
+    ('${ppP}', '${ppL}', true), ('${ppU}', '${ppL}', true);
+  insert into app.subscription_events (user_id, type, product_id, event_at) values ('${ppA}', 'RENEWAL', 'htg_pro_monthly', now() - interval '3 days');
+  insert into app.subscription_events (user_id, type, product_id, event_at) values ('${ppB}', 'RENEWAL_INTRO', 'htg_pro_monthly', now() - interval '3 days');
+  insert into app.subscription_events (user_id, type, product_id, event_at, price_cents, net_cents) values
+    ('${ppP}', 'RENEWAL', 'htg_pro_monthly', now() - interval '2 days', 1800, 1530),
+    ('${ppU}', 'RENEWAL', 'htg_ultimate_monthly', now() - interval '2 days', 3900, 3315);
+  insert into daily_questions (group_id, question_date, text, source)
+    select '${ppG}', app.group_today('${ppG}') - i, 'Pool question ' || i, 'bank' from generate_series(0, 10) i;
+  insert into daily_questions (group_id, question_date, text, source) values ('${ppL}', app.group_today('${ppL}'), 'Below question', 'bank');
+`);
+const ppDay = async (i) =>
+  (
+    await one(
+      `select id from daily_questions where group_id = '${ppG}' and question_date = app.group_today('${ppG}') - ${i}`,
+    )
+  ).id;
+for (let i = 0; i <= 8; i += 1) {
+  const dq = await ppDay(i);
+  await db.exec(`insert into messages (group_id, author_id, day_question_id, kind, body) values
+    ('${ppG}', '${ppA}', '${dq}', 'answer', 'Ana day ${i}'), ('${ppG}', '${ppB}', '${dq}', 'answer', 'Bea day ${i}')
+    ${i <= 1 ? `, ('${ppG}', '${ppC}', '${dq}', 'answer', 'Cal day ${i}')` : ''}`);
+}
+const ppElig = async (u) =>
+  Number(
+    (
+      await one(
+        `select count(*) as n from app.peek_pool_eligibility where user_id = '${u}' and group_id = '${ppG}' and to_at is null`,
+      )
+    ).n,
+  );
+check('Peek Pool: 9 answers is not eligible yet', (await ppElig(ppA)) === 0);
+const ppDq9 = await ppDay(9);
+await db.exec(`insert into messages (group_id, author_id, day_question_id, kind, body) values
+  ('${ppG}', '${ppA}', '${ppDq9}', 'answer', 'Ana day 9'), ('${ppG}', '${ppB}', '${ppDq9}', 'answer', 'Bea day 9')`);
+check('Peek Pool: Pro + 10 answers + a full-price renewal is eligible', (await ppElig(ppA)) === 1);
+check('Peek Pool: an intro-price renewal does not count', (await ppElig(ppB)) === 0);
+check(
+  'Peek Pool: Jaryd DMs a deep-link card on eligibility',
+  Number(
+    (
+      await one(
+        `select count(*) as n from dm_media dm join dm_messages m on m.id = dm.dm_message_id join dm_threads t on t.id = m.thread_id
+         where dm.kind = 'card' and dm.url like '/earn?tab=pool%' and t.is_official and (t.user_a = '${ppA}' or t.user_b = '${ppA}')`,
+      )
+    ).n,
+  ) === 1,
+);
+
+const ppL0 = (
+  await one(
+    `select id from daily_questions where group_id = '${ppL}' and question_date = app.group_today('${ppL}')`,
+  )
+).id;
+await db.exec(`insert into messages (group_id, author_id, day_question_id, kind, body) values
+  ('${ppL}', '${ppP}', '${ppL0}', 'answer', 'Pip answers'), ('${ppL}', '${ppU}', '${ppL0}', 'answer', 'Uma answers')`);
+const ppDate = async (i) =>
+  (await one(`select (app.group_today('${ppG}') - ${i})::text as d`)).d;
+const ppDq1 = await ppDay(1);
+check(
+  'Peek Pool: Pro cannot read a past day before peeking it',
+  !(await one(`select app.can_read_day('${ppP}', '${ppDq1}') as ok`)).ok,
+);
+await as(ppP, `select public.start_peek('${ppG}')`);
+await as(ppP, `select public.start_peek('${ppG}', '${await ppDate(1)}')`);
+check(
+  'Peek Pool: a Pro peek opens a past day',
+  (await one(`select app.can_read_day('${ppP}', '${ppDq1}') as ok`)).ok,
+);
+check(
+  'Peek Pool: a future day cannot be peeked',
+  (await errorOf(as(ppP, `select public.start_peek('${ppG}', current_date + 30)`))) === 'bad_date',
+);
+await as(ppU, `select public.set_eavesdrop('${ppG}', true)`);
+await as(ppU, `select public.start_peek('${ppG}', '${await ppDate(1)}')`);
+await as(ppU, `select public.start_peek('${ppG}', '${await ppDate(2)}')`);
+check(
+  'Peek Pool: eavesdroppers\u2019 reads are flagged for 2×',
+  Number(
+    (
+      await one(
+        `select count(*) as n from peeks where user_id = '${ppU}' and group_id = '${ppG}' and eavesdrop`,
+      )
+    ).n,
+  ) === 2,
+);
+
+// pip: 1530 over 2 reads; uma: 3315 over 2 reads at 2× → gross 4845, pool 30% = 1453.
+// Units: ana 6 (eligible), bea 6, cal 4 → only ana's count; bea and cal see "could have".
+const ppMe = async (u) => (await as(u, `select public.peek_pool_me('${ppG}') as p`))[0].p;
+const anaPool = await ppMe(ppA);
+check(
+  'Peek Pool: gross peek value and a 30% pool',
+  anaPool.gross_cents === 4845 && anaPool.pool_cents === 1453 && anaPool.reads === 4,
+);
+check(
+  'Peek Pool: eavesdrops weigh 2× in units',
+  anaPool.units === 16 && anaPool.eligible_units === 6,
+);
+check(
+  'Peek Pool: the eligible member takes the pool (floors per answer)',
+  anaPool.me.eligible && anaPool.me.amount_cents >= 1450 && anaPool.me.amount_cents <= 1453,
+);
+const beaPool = await ppMe(ppB);
+const calPool = await ppMe(ppC);
+check(
+  "Peek Pool: members who aren't eligible earn nothing but see what they could have",
+  beaPool.me.amount_cents === 0 &&
+    beaPool.me.could_cents >= 1450 &&
+    calPool.me.amount_cents === 0 &&
+    calPool.me.could_cents >= 960 &&
+    calPool.me.could_cents <= 969,
+);
+check(
+  'Peek Pool: eligibility checklist',
+  calPool.me.answers === 2 &&
+    calPool.me.answers_needed === 10 &&
+    !calPool.me.pro_or_ultimate &&
+    beaPool.me.pro_or_ultimate &&
+    !beaPool.me.renewed,
+);
+check(
+  'Peek Pool: only members see a group pool',
+  !!(await errorOf(as(ppP, `select public.peek_pool_me('${ppG}')`))),
+);
+const ppHist = (await as(ppA, `select public.peek_pool_history('${ppG}', 14) as h`))[0].h;
+check(
+  'Peek Pool: history shows bands, never who',
+  ppHist.items.length >= 4 &&
+    ppHist.items.every((i) => !('user_id' in i) && i.band_label === '$1–5k') &&
+    ppHist.bands[0]?.pct === 100,
+);
+const ppAns = (await as(ppA, `select public.peek_pool_answers('${ppG}') as a`))[0].a;
+check(
+  'Peek Pool: earnings by answer',
+  ppAns.answers.length === 3 && ppAns.answers[0].units === 3 && ppAns.answers[0].eavesdrops === 1,
+);
+const anaChat = (await as(ppA, `select public.group_pool('${ppG}') as p`))[0].p;
+check(
+  'Peek Pool: chat shows peeks + earnings on your own answers',
+  anaChat.pool_cents === 1453 && Object.keys(anaChat.answers).length === 3,
+);
+
+await as(jaryd, `select public.admin_peek_pool_boost('${ppG}', null, 1500, 'Launch')`);
+check(
+  'Peek Pool: an admin boost adds to the group pool',
+  (await ppMe(ppA)).pool_cents === 2953,
+);
+check(
+  'Peek Pool: boosts are admin-only',
+  (await errorOf(as(ppA, `select public.admin_peek_pool_boost('${ppG}', null, 500, 'x')`))) ===
+    'forbidden',
+);
+check(
+  'Peek Pool: the pool share is capped at 50%',
+  (await errorOf(as(jaryd, `select public.admin_peek_pool_settings(null, 60, null)`))) ===
+    'pct_out_of_range',
+);
+check(
+  'Peek Pool: the current month cannot close',
+  (await errorOf(as(jaryd, `select public.admin_peek_pool_close(app.pp_this_month())`))) ===
+    'month_open',
+);
+
+// Move the month's activity back a month, then close it.
+await db.exec(`
+  update peeks set created_at = created_at - interval '1 month' where group_id = '${ppG}';
+  update messages set created_at = created_at - interval '1 month 1 day' where group_id = '${ppG}';
+  update app.peek_pool_eligibility set from_at = from_at - interval '1 month 1 day' where group_id = '${ppG}';
+  update app.subscription_events set event_at = event_at - interval '1 month' where user_id in ('${ppP}', '${ppU}');
+  update peek_pool_boosts set month = (app.pp_this_month() - interval '1 month')::date where group_id = '${ppG}';
+`);
+const ppClosed = (
+  await as(
+    jaryd,
+    `select public.admin_peek_pool_close((app.pp_this_month() - interval '1 month')::date) as c`,
+  )
+)[0].c;
+const anaEarn = await one(
+  `select amount_cents, status from peek_pool_earnings where user_id = '${ppA}' and group_id = '${ppG}'`,
+);
+check(
+  'Peek Pool: closing a month makes earnings payable',
+  ppClosed.closed && anaEarn?.status === 'payable' && anaEarn.amount_cents >= 2940,
+);
+check(
+  "Peek Pool: members who weren't eligible get no earnings row",
+  !(await one(`select 1 as x from peek_pool_earnings where user_id in ('${ppB}', '${ppC}')`)),
+);
+check(
+  'Peek Pool: a month closes once',
+  (
+    await as(
+      jaryd,
+      `select public.admin_peek_pool_close((app.pp_this_month() - interval '1 month')::date) as c`,
+    )
+  )[0].c.closed === false,
+);
+check(
+  'Peek Pool: earnings list pool months next to bounties',
+  (await as(ppA, `select public.my_earnings() as e`))[0].e.history.some(
+    (h) => h.source === 'peek_pool' && h.status === 'payable',
+  ),
+);
+await db.exec(`insert into app.payout_accounts (user_id, stripe_account_id, payouts_enabled) values ('${ppA}', 'acct_pool_test', true)`);
+const ppDue = (await asService(`select public.admin_bounty_payouts_due() as d`)).d.find(
+  (d) => d.user_id === ppA,
+);
+check(
+  'Peek Pool: payable pool earnings join the Monday payout',
+  ppDue?.earning_ids.length === 1 && ppDue.claim_ids.length === 0,
+);
+await db.exec(`select set_config('request.jwt.claim.role', 'service_role', false)`);
+await asService(
+  `select public.admin_record_bounty_payout('${ppA}', '{}'::uuid[], ${ppDue.amount_cents}, 'stripe', 'tr_pool', null, array['${ppDue.earning_ids[0]}']::uuid[])`,
+);
+await db.exec(`select set_config('request.jwt.claim.role', '', false)`);
+check(
+  'Peek Pool: a recorded payout marks pool earnings paid',
+  (await one(`select status from peek_pool_earnings where user_id = '${ppA}'`)).status === 'paid',
+);
+
+await db.exec(`select app.group_recaps_weekly('${ppG}', date_trunc('week', now())::date)`);
+const ppRecaps = (await as(ppA, `select public.group_recaps('${ppG}') as r`))[0].r;
+check(
+  'Peek Pool: weekly recap lands in the group with a push',
+  ppRecaps.length === 1 &&
+    Number(
+      (
+        await one(
+          `select count(*) as n from app.push_outbox where user_id = '${ppC}' and event = 'group_recap'`,
+        )
+      ).n,
+    ) === 1,
+);
+check(
+  'Peek Pool: recaps are for members only',
+  !!(await errorOf(as(ppP, `select public.group_recap('${ppRecaps[0].id}')`))),
+);
+await db.exec(`update app.settings set value = 'false'::jsonb where key = 'peek_pool_enabled'`);
+
 if (failures) {
   console.error(`\n${failures} check(s) failed`);
   process.exit(1);

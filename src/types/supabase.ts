@@ -1041,6 +1041,46 @@ export type Database = {
           },
         ]
       }
+      group_recaps: {
+        Row: {
+          created_at: string
+          group_id: string
+          id: string
+          stats: NonNullable<Json>
+          week_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          group_id: string
+          id?: string
+          stats: NonNullable<Json>
+          week_start: string
+        }
+        Update: {
+          created_at?: string
+          group_id?: string
+          id?: string
+          stats?: NonNullable<Json>
+          week_start?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_recaps_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "group_stats"
+            referencedColumns: ["group_id"]
+          },
+          {
+            foreignKeyName: "group_recaps_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       group_split_proposals: {
         Row: {
           band_id: string
@@ -1707,9 +1747,347 @@ export type Database = {
           },
         ]
       }
+      peek_pool_answer_months: {
+        Row: {
+          amount_cents: number
+          could_cents: number
+          eavesdrops: number
+          eligible_units: number
+          group_id: string
+          message_id: string
+          month: string
+          reads: number
+          units: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_cents: number
+          could_cents: number
+          eavesdrops: number
+          eligible_units: number
+          group_id: string
+          message_id: string
+          month: string
+          reads: number
+          units: number
+          user_id: string
+        }
+        Update: {
+          amount_cents?: number
+          could_cents?: number
+          eavesdrops?: number
+          eligible_units?: number
+          group_id?: string
+          message_id?: string
+          month?: string
+          reads?: number
+          units?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "peek_pool_answer_months_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "group_stats"
+            referencedColumns: ["group_id"]
+          },
+          {
+            foreignKeyName: "peek_pool_answer_months_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "peek_pool_answer_months_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "peek_pool_answer_months_month_fkey"
+            columns: ["month"]
+            isOneToOne: false
+            referencedRelation: "peek_pool_months"
+            referencedColumns: ["month"]
+          },
+          {
+            foreignKeyName: "peek_pool_answer_months_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profile_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "peek_pool_answer_months_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      peek_pool_boosts: {
+        Row: {
+          amount_cents: number
+          created_at: string
+          created_by: string | null
+          group_id: string | null
+          id: string
+          month: string
+          note: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount_cents: number
+          created_at?: string
+          created_by?: string | null
+          group_id?: string | null
+          id?: string
+          month: string
+          note?: string | null
+        }
+        Update: {
+          amount_cents?: number
+          created_at?: string
+          created_by?: string | null
+          group_id?: string | null
+          id?: string
+          month?: string
+          note?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "peek_pool_boosts_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profile_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "peek_pool_boosts_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "peek_pool_boosts_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "group_stats"
+            referencedColumns: ["group_id"]
+          },
+          {
+            foreignKeyName: "peek_pool_boosts_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      peek_pool_earnings: {
+        Row: {
+          amount_cents: number
+          created_at: string
+          eligible_units: number
+          group_id: string
+          id: string
+          month: string
+          paid_at: string | null
+          payout_id: string | null
+          pool_cents: number
+          status: string
+          units: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_cents: number
+          created_at?: string
+          eligible_units: number
+          group_id: string
+          id?: string
+          month: string
+          paid_at?: string | null
+          payout_id?: string | null
+          pool_cents: number
+          status?: string
+          units: number
+          user_id: string
+        }
+        Update: {
+          amount_cents?: number
+          created_at?: string
+          eligible_units?: number
+          group_id?: string
+          id?: string
+          month?: string
+          paid_at?: string | null
+          payout_id?: string | null
+          pool_cents?: number
+          status?: string
+          units?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "peek_pool_earnings_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "group_stats"
+            referencedColumns: ["group_id"]
+          },
+          {
+            foreignKeyName: "peek_pool_earnings_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "peek_pool_earnings_month_fkey"
+            columns: ["month"]
+            isOneToOne: false
+            referencedRelation: "peek_pool_months"
+            referencedColumns: ["month"]
+          },
+          {
+            foreignKeyName: "peek_pool_earnings_payout_id_fkey"
+            columns: ["payout_id"]
+            isOneToOne: false
+            referencedRelation: "bounty_payouts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "peek_pool_earnings_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profile_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "peek_pool_earnings_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      peek_pool_group_months: {
+        Row: {
+          boost_cents: number
+          eavesdrop_reads: number
+          eligible_units: number
+          gross_cents: number
+          group_id: string
+          month: string
+          peekers: number
+          pool_cents: number
+          reads: number
+          units: number
+        }
+        ComputedFields: never
+        Insert: {
+          boost_cents: number
+          eavesdrop_reads: number
+          eligible_units: number
+          gross_cents: number
+          group_id: string
+          month: string
+          peekers: number
+          pool_cents: number
+          reads: number
+          units: number
+        }
+        Update: {
+          boost_cents?: number
+          eavesdrop_reads?: number
+          eligible_units?: number
+          gross_cents?: number
+          group_id?: string
+          month?: string
+          peekers?: number
+          pool_cents?: number
+          reads?: number
+          units?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "peek_pool_group_months_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "group_stats"
+            referencedColumns: ["group_id"]
+          },
+          {
+            foreignKeyName: "peek_pool_group_months_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "peek_pool_group_months_month_fkey"
+            columns: ["month"]
+            isOneToOne: false
+            referencedRelation: "peek_pool_months"
+            referencedColumns: ["month"]
+          },
+        ]
+      }
+      peek_pool_months: {
+        Row: {
+          closed_at: string
+          closed_by: string | null
+          earned_cents: number
+          month: string
+          pct: number
+          pool_cents: number
+        }
+        ComputedFields: never
+        Insert: {
+          closed_at?: string
+          closed_by?: string | null
+          earned_cents?: number
+          month: string
+          pct: number
+          pool_cents?: number
+        }
+        Update: {
+          closed_at?: string
+          closed_by?: string | null
+          earned_cents?: number
+          month?: string
+          pct?: number
+          pool_cents?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "peek_pool_months_closed_by_fkey"
+            columns: ["closed_by"]
+            isOneToOne: false
+            referencedRelation: "profile_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "peek_pool_months_closed_by_fkey"
+            columns: ["closed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       peeks: {
         Row: {
           created_at: string
+          eavesdrop: boolean
           group_id: string
           id: string
           question_date: string
@@ -1719,6 +2097,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string
+          eavesdrop?: boolean
           group_id: string
           id?: string
           question_date: string
@@ -1727,6 +2106,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          eavesdrop?: boolean
           group_id?: string
           id?: string
           question_date?: string
@@ -3118,6 +3498,21 @@ export type Database = {
       admin_moderation_log: { Args: { p_limit?: number }; Returns: Json }
       admin_overview: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_payout_account: { Args: { p_user: string }; Returns: Json }
+      admin_peek_pool: { Args: { p_month?: string }; Returns: Json }
+      admin_peek_pool_boost: {
+        Args: {
+          p_cents: number
+          p_group: string
+          p_month: string
+          p_note: string
+        }
+        Returns: string
+      }
+      admin_peek_pool_close: { Args: { p_month: string }; Returns: Json }
+      admin_peek_pool_settings: {
+        Args: { p_answers: number; p_enabled: boolean; p_pct: number }
+        Returns: undefined
+      }
       admin_profile_for_push: { Args: { p_user_id: string }; Returns: Json }
       admin_question_board: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_recheck_revenue: {
@@ -3135,6 +3530,7 @@ export type Database = {
         Args: {
           p_amount: number
           p_claims: string[]
+          p_earnings?: string[]
           p_error: string
           p_method: string
           p_transfer: string
@@ -3159,6 +3555,9 @@ export type Database = {
       admin_record_subscription_event: {
         Args: {
           p_at: string
+          p_net_cents?: number
+          p_period_type?: string
+          p_price_cents?: number
           p_product: string
           p_type: string
           p_user: string
@@ -3300,6 +3699,7 @@ export type Database = {
         Returns: undefined
       }
       dev_mock_pending_group: { Args: { p_on: boolean }; Returns: Json }
+      dev_peek_pool: { Args: { p_action: string }; Returns: Json }
       dev_reset_peeks: { Args: { p_credits?: number }; Returns: undefined }
       dev_set_my_plan: { Args: { p_plan: string }; Returns: undefined }
       disconnect_revenue: { Args: Record<PropertyKey, never>; Returns: string }
@@ -3313,6 +3713,9 @@ export type Database = {
       }
       group_member_order: { Args: { p_group: string }; Returns: string[] }
       group_notify: { Args: { p_group: string }; Returns: Json }
+      group_pool: { Args: { p_group: string }; Returns: Json }
+      group_recap: { Args: { p_recap: string }; Returns: Json }
+      group_recaps: { Args: { p_group: string }; Returns: Json }
       group_search: {
         Args: { p_group: string; p_query: string }
         Returns: Json
@@ -3350,6 +3753,15 @@ export type Database = {
         }
         Returns: Json
       }
+      peek_pool_answers: {
+        Args: { p_group: string; p_month?: string }
+        Returns: Json
+      }
+      peek_pool_history: {
+        Args: { p_days?: number; p_group: string; p_mine?: boolean }
+        Returns: Json
+      }
+      peek_pool_me: { Args: { p_group?: string }; Returns: Json }
       place_me: { Args: Record<PropertyKey, never>; Returns: Json }
       poll_results: { Args: { p_messages: string[] }; Returns: Json }
       post_answer: {
@@ -3409,7 +3821,7 @@ export type Database = {
         Args: { p_group: string; p_mode: string }
         Returns: undefined
       }
-      start_peek: { Args: { p_group: string }; Returns: Json }
+      start_peek: { Args: { p_date?: string; p_group: string }; Returns: Json }
       submit_question: {
         Args: { p_group: string; p_text: string }
         Returns: string

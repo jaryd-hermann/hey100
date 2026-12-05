@@ -26,7 +26,7 @@ import {
   type Attachment,
 } from './attachments';
 import { GifPicker } from './GifPicker';
-import { documentPicker, mediaLibrary } from './nativeMedia';
+import { camera, documentPicker, mediaLibrary } from './nativeMedia';
 
 /** Resolves picked items once the drawer has closed (native pickers can't open over a modal). */
 export type PickLoader = () => Promise<Attachment[]>;
@@ -40,6 +40,8 @@ type Props = {
   onGif: (gif: Attachment) => void;
   /** Group chats only. */
   onPoll?: () => void;
+  /** DMs only: round video message. */
+  onVideoNote?: () => void;
 };
 
 type View_ = 'main' | 'document' | 'gif';
@@ -87,7 +89,15 @@ async function openFiles(room: number): Promise<Attachment[]> {
 }
 
 /** [G4b] WhatsApp-style + drawer: Camera, Photos, Document, GIF, Poll, and a Recent grid. */
-export function AttachDrawer({ visible, onClose, room, onPick, onGif, onPoll }: Props) {
+export function AttachDrawer({
+  visible,
+  onClose,
+  room,
+  onPick,
+  onGif,
+  onPoll,
+  onVideoNote,
+}: Props) {
   const { width } = useWindowDimensions();
   const [view, setView] = useState<View_>('main');
   const [access, setAccess] = useState<Access>('unknown');
@@ -261,6 +271,30 @@ export function AttachDrawer({ visible, onClose, room, onPick, onGif, onPoll }: 
           },
         ]
       : []),
+    ...(onVideoNote && camera()
+      ? [
+          {
+            key: 'video-note',
+            label: 'Video note',
+            icon: (
+              <View
+                style={{
+                  width: 30,
+                  height: 30,
+                  borderRadius: 15,
+                  borderWidth: 2,
+                  borderColor: '#FFFFFF',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Ionicons name="videocam" size={15} color="#FFFFFF" />
+              </View>
+            ),
+            onPress: () => afterClose(onVideoNote),
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -297,7 +331,7 @@ export function AttachDrawer({ visible, onClose, room, onPick, onGif, onPoll }: 
               >
                 {t.icon}
                 <Txt
-                  size={tiles.length > 4 ? 12.5 : 14}
+                  size={tiles.length > 4 ? 12 : 14}
                   weight={600}
                   color="#FFFFFF"
                   numberOfLines={1}

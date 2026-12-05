@@ -191,7 +191,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       {
         photosPermission:
           'htg.chat uses your photos so you can set a profile picture and product icon, and attach photos and videos to answers and messages.',
-        savePhotosPermission: false,
+        savePhotosPermission: 'htg.chat saves photos and videos from chats to your library when you tap Save.',
         isAccessMediaLocationEnabled: false,
       },
     ],

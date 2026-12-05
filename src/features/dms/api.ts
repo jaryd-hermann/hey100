@@ -4,8 +4,8 @@ import { useEffect, useRef } from 'react';
 import {
   attachmentError,
   MEDIA_COLUMNS,
+  sendWithAttachments,
   signMedia,
-  uploadAttachments,
   type Attachment,
   type Media,
   type MediaRow,
@@ -24,7 +24,13 @@ export type ThreadRow = {
   awaiting_reply: boolean;
   muted: boolean;
   last_message_at: string;
-  other: { id: string; name: string | null; avatar_path: string | null; is_official: boolean; product_name: string | null };
+  other: {
+    id: string;
+    name: string | null;
+    avatar_path: string | null;
+    is_official: boolean;
+    product_name: string | null;
+  };
   last: { body: string; sender_id: string | null; deleted: boolean; has_media: boolean } | null;
   unread: number;
 };
@@ -34,9 +40,20 @@ export type DmMessage = {
   thread_id: string;
   sender_id: string | null;
   body: string;
-  quote_snapshot: { body: string; author_name: string | null; question: string; group_label: string } | null;
+  quote_snapshot: {
+    body: string;
+    author_name: string | null;
+    question: string;
+    group_label: string;
+  } | null;
   reply_to_id: string | null;
-  reply_snapshot: { body: string; sender_id: string | null; sender_name: string | null; has_media: boolean; media_kind?: Media['kind'] | null } | null;
+  reply_snapshot: {
+    body: string;
+    sender_id: string | null;
+    sender_name: string | null;
+    has_media: boolean;
+    media_kind?: Media['kind'] | null;
+  } | null;
   created_at: string;
   deleted_at: string | null;
   media: Media[];
@@ -53,7 +70,12 @@ function need(): Db {
 }
 
 async function call<T>(fn: string, args: Record<string, unknown>): Promise<T> {
-  const { data, error } = await (need().rpc as unknown as (f: string, a: Record<string, unknown>) => Promise<{ data: T; error: { message: string } | null }>)(fn, args);
+  const { data, error } = await (
+    need().rpc as unknown as (
+      f: string,
+      a: Record<string, unknown>,
+    ) => Promise<{ data: T; error: { message: string } | null }>
+  )(fn, args);
   if (error) throw new Error(error.message);
   return data;
 }
@@ -72,7 +94,9 @@ export function useDmMessages(threadId: string) {
       const db = need();
       const { data, error } = await db
         .from('dm_messages')
-        .select('id, thread_id, sender_id, body, quote_snapshot, reply_to_id, reply_snapshot, created_at, deleted_at')
+        .select(
+          'id, thread_id, sender_id, body, quote_snapshot, reply_to_id, reply_snapshot, created_at, deleted_at',
+        )
         .eq('thread_id', threadId)
         .order('created_at')
         .limit(500);
@@ -80,14 +104,19 @@ export function useDmMessages(threadId: string) {
       const ids = (data ?? []).map((m) => m.id);
       if (!ids.length) return [];
       const [media, reactions] = await Promise.all([
-        db.from('dm_media').select(`dm_message_id, ${MEDIA_COLUMNS}`).in('dm_message_id', ids).order('sort'),
+        db
+          .from('dm_media')
+          .select(`dm_message_id, ${MEDIA_COLUMNS}`)
+          .in('dm_message_id', ids)
+          .order('sort'),
         db.from('dm_reactions').select('dm_message_id, user_id, emoji').in('dm_message_id', ids),
       ]);
       const mediaRows = (media.data ?? []) as unknown as (MediaRow & { dm_message_id: string })[];
       const toMedia = await signMedia(db, 'dm-media', mediaRows);
       return (data ?? []).map((m) => {
         const r: Record<string, string[]> = {};
-        for (const x of reactions.data ?? []) if (x.dm_message_id === m.id) (r[x.emoji] ??= []).push(x.user_id);
+        for (const x of reactions.data ?? [])
+          if (x.dm_message_id === m.id) (r[x.emoji] ??= []).push(x.user_id);
         return {
           ...m,
           quote_snapshot: m.quote_snapshot as DmMessage['quote_snapshot'],
@@ -115,7 +144,11 @@ export function useDmRealtime(threadId: string) {
     };
     const channel = db
       .channel(`dm:${threadId}:${Math.random().toString(36).slice(2, 8)}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'dm_messages', filter: `thread_id=eq.${threadId}` }, refresh)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'dm_messages', filter: `thread_id=eq.${threadId}` },
+        refresh,
+      )
       .on('postgres_changes', { event: '*', schema: 'public', table: 'dm_reactions' }, refresh)
       .subscribe();
     return () => {
@@ -127,7 +160,8 @@ export function useDmRealtime(threadId: string) {
 
 export const openDm = (userId: string) => call<string>('open_dm', { p_user: userId });
 export const acceptDm = (threadId: string) => call<null>('accept_dm', { p_thread: threadId });
-export const reactDm = (id: string, emoji: string) => call<boolean>('react_dm', { p_message: id, p_emoji: emoji });
+export const reactDm = (id: string, emoji: string) =>
+  call<boolean>('react_dm', { p_message: id, p_emoji: emoji });
 
 export async function deleteDm(id: string) {
   const paths = await call<string[]>('delete_dm', { p_message: id });
@@ -143,16 +177,35 @@ export async function sendDm(
   replyToId?: string | null,
   upload?: UploadControl,
 ) {
-  const media = await uploadAttachments('dm-media', `${threadId}/${userId}`, files, upload);
-  return call<string>('send_dm', { p_thread: threadId, p_body: body, p_media: media, p_quoted: quotedId ?? null, p_reply_to: replyToId ?? null });
+  return sendWithAttachments('dm-media', `${threadId}/${userId}`, files, upload, (media) =>
+    call<string>('send_dm', {
+      p_thread: threadId,
+      p_body: body,
+      p_media: media,
+      p_quoted: quotedId ?? null,
+      p_reply_to: replyToId ?? null,
+    }),
+  );
 }
 
 export async function markDmRead(threadId: string, userId: string) {
-  await need().from('dm_participants').update({ last_read_at: new Date().toISOString() }).eq('thread_id', threadId).eq('user_id', userId);
+  await need()
+    .from('dm_participants')
+    .update({ last_read_at: new Date().toISOString() })
+    .eq('thread_id', threadId)
+    .eq('user_id', userId);
 }
 
-export async function setDmState(threadId: string, userId: string, patch: { muted?: boolean; hidden?: boolean }) {
-  const { error } = await need().from('dm_participants').update(patch).eq('thread_id', threadId).eq('user_id', userId);
+export async function setDmState(
+  threadId: string,
+  userId: string,
+  patch: { muted?: boolean; hidden?: boolean },
+) {
+  const { error } = await need()
+    .from('dm_participants')
+    .update(patch)
+    .eq('thread_id', threadId)
+    .eq('user_id', userId);
   if (error) throw error;
 }
 

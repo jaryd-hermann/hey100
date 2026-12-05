@@ -179,7 +179,15 @@ export const MessageRow = memo(function MessageRow({
                     </Txt>
                   </Pressable>
                 ) : null}
-                {m.media.length ? <MediaGrid media={m.media} mine={mine} /> : null}
+                {m.media.length ? (
+                  <MediaGrid
+                    media={m.media}
+                    mine={mine}
+                    sender={mine ? 'You' : m.author?.name || 'Member'}
+                    sentAt={m.created_at}
+                    onLongPress={onLongPress ? () => onLongPress(m) : undefined}
+                  />
+                ) : null}
                 {m.poll ? (
                   <PollCard
                     poll={m.poll}

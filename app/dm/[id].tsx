@@ -33,6 +33,7 @@ import {
   type DmMessage,
 } from '@/features/dms/api';
 import { ReportSheet } from '@/features/safety/ReportSheet';
+import { useAfterDismiss } from '@/lib/afterDismiss';
 import { useTheme } from '@/theme/ThemeProvider';
 import { htg } from '@/theme/tokens';
 
@@ -56,6 +57,7 @@ export default function DmScreen() {
   const [menuFor, setMenuFor] = useState<DmMessage | null>(null);
   const [options, setOptions] = useState(false);
   const [reportTarget, setReportTarget] = useState<{ type: ReportTarget; id: string } | null>(null);
+  const afterSheet = useAfterDismiss();
   const list = useRef<FlatList<DmMessage>>(null);
 
   const latest = messages.data?.[messages.data.length - 1]?.id;
@@ -153,6 +155,7 @@ export default function DmScreen() {
               message={item}
               mine={item.sender_id === userId}
               myId={userId}
+              senderName={nameOf(item.sender_id)}
               replyName={item.reply_snapshot ? (item.reply_snapshot.sender_id === userId ? 'You' : item.reply_snapshot.sender_name || other?.name || 'Member') : null}
               onLongPress={() => {
                 if (item.deleted_at) return;
@@ -191,10 +194,11 @@ export default function DmScreen() {
                 : null
           }
           onSend={(body, files, opts) => send(body, files, opts.upload)}
+          videoNotes
         />
       )}
 
-      <Sheet visible={!!menuFor} onClose={() => setMenuFor(null)}>
+      <Sheet visible={!!menuFor} onClose={() => setMenuFor(null)} onClosed={afterSheet.flush}>
         {menuFor ? (
           <View style={{ gap: 14 }}>
             <ReactionBar
@@ -246,7 +250,7 @@ export default function DmScreen() {
                   onPress={() => {
                     const m = menuFor;
                     setMenuFor(null);
-                    setReportTarget({ type: 'dm_message', id: m.id });
+                    afterSheet.later(() => setReportTarget({ type: 'dm_message', id: m.id }));
                   }}
                 />
               )}
@@ -255,7 +259,7 @@ export default function DmScreen() {
         ) : null}
       </Sheet>
 
-      <Sheet visible={options} onClose={() => setOptions(false)}>
+      <Sheet visible={options} onClose={() => setOptions(false)} onClosed={afterSheet.flush}>
         <View style={{ borderRadius: 16, backgroundColor: c.raised, overflow: 'hidden' }}>
           <MenuRow
             icon={thread?.muted ? 'notifications-outline' : 'notifications-off-outline'}
@@ -273,7 +277,8 @@ export default function DmScreen() {
                 danger
                 onPress={() => {
                   setOptions(false);
-                  if (other) setReportTarget({ type: 'user', id: other.id });
+                  if (other)
+                    afterSheet.later(() => setReportTarget({ type: 'user', id: other.id }));
                 }}
               />
               <MenuRow
@@ -282,7 +287,7 @@ export default function DmScreen() {
                 danger
                 onPress={() => {
                   setOptions(false);
-                  block();
+                  afterSheet.later(block);
                 }}
               />
             </>
@@ -299,6 +304,7 @@ function Bubble({
   message: m,
   mine,
   myId,
+  senderName,
   replyName,
   onLongPress,
   onReact,
@@ -306,11 +312,14 @@ function Bubble({
   message: DmMessage;
   mine: boolean;
   myId: string | null;
+  senderName: string;
   replyName: string | null;
   onLongPress: () => void;
   onReact: (emoji: string) => void;
 }) {
   const reactions = Object.entries(m.reactions);
+  // A lone video note sits on the background, like Telegram, not inside a bubble.
+  const bare = !!m.deleted_at || (!m.body && !m.reply_snapshot && !m.quote_snapshot && m.media.length > 0 && m.media.every((x) => x.kind === 'video_note'));
   return (
     <View style={{ alignItems: mine ? 'flex-end' : 'flex-start', gap: 4 }}>
       <Pressable
@@ -318,10 +327,10 @@ function Bubble({
         delayLongPress={280}
         style={{
           maxWidth: '82%',
-          backgroundColor: m.deleted_at ? 'transparent' : mine ? htg.mineBubble : htg.otherBubble,
+          backgroundColor: bare ? 'transparent' : mine ? htg.mineBubble : htg.otherBubble,
           borderRadius: 18,
-          paddingHorizontal: m.deleted_at ? 0 : 14,
-          paddingVertical: m.deleted_at ? 0 : 10,
+          paddingHorizontal: bare ? 0 : 14,
+          paddingVertical: bare ? 0 : 10,
           gap: 8,
         }}
       >
@@ -351,7 +360,7 @@ function Bubble({
                 </Txt>
               </View>
             ) : null}
-            {m.media.length ? <MediaGrid media={m.media} mine={mine} /> : null}
+            {m.media.length ? <MediaGrid media={m.media} mine={mine} sender={senderName} sentAt={m.created_at} onLongPress={onLongPress} /> : null}
             {m.body ? (
               <Txt size={15.5} lh={1.4} color={mine ? htg.mineInk : '#FFFFFF'} selectable>
                 {m.body}

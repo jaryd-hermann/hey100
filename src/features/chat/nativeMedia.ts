@@ -1,4 +1,5 @@
 import { requireOptionalNativeModule } from 'expo';
+import type * as CameraModule from 'expo-camera';
 import type * as DocumentPickerModule from 'expo-document-picker';
 import type * as MediaLibraryModule from 'expo-media-library';
 import type * as VideoThumbnailsModule from 'expo-video-thumbnails';
@@ -13,9 +14,15 @@ export function mediaLibrary(): typeof MediaLibraryModule | null {
 }
 
 export function videoThumbnails(): typeof VideoThumbnailsModule | null {
-  return requireOptionalNativeModule('ExpoVideoThumbnails') ? require('expo-video-thumbnails') : null;
+  return requireOptionalNativeModule('ExpoVideoThumbnails')
+    ? require('expo-video-thumbnails')
+    : null;
 }
 
 export function documentPicker(): typeof DocumentPickerModule | null {
   return requireOptionalNativeModule('ExpoDocumentPicker') ? require('expo-document-picker') : null;
+}
+
+export function camera(): typeof CameraModule | null {
+  return requireOptionalNativeModule('ExpoCamera') ? require('expo-camera') : null;
 }

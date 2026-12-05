@@ -19,6 +19,7 @@ import {
   type UploadControl,
 } from './attachments';
 import { useDictation } from './useDictation';
+import { VideoNoteRecorder } from './VideoNoteRecorder';
 
 export type ComposerMode = 'answer' | 'chat' | 'thread' | 'dm';
 
@@ -33,6 +34,8 @@ export type ComposerProps = {
   ) => Promise<void>;
   /** Adds Poll to the + drawer (group chat only, D45). */
   onCreatePoll?: () => void;
+  /** Adds Video note to the + drawer (DMs only). */
+  videoNotes?: boolean;
   /** Left of the input in chat mode: opens Ask the group [R7]. */
   onIdea?: () => void;
   /** Focused "YOUR ANSWER" sheet (answering a past day): yellow top edge, autofocus, close. */
@@ -53,7 +56,16 @@ function attachmentKey(a: Attachment): string {
 }
 
 /** [G1]/[G2] answer field and the [R5]/[G6] chat composer. */
-export function Composer({ mode, context, onSend, onIdea, onCreatePoll, panel, footer }: ComposerProps) {
+export function Composer({
+  mode,
+  context,
+  onSend,
+  onIdea,
+  onCreatePoll,
+  videoNotes,
+  panel,
+  footer,
+}: ComposerProps) {
   const insets = useSafeAreaInsets();
   const [text, setText] = useState('');
   const [files, setFiles] = useState<Attachment[]>([]);
@@ -62,6 +74,7 @@ export function Composer({ mode, context, onSend, onIdea, onCreatePoll, panel, f
   const [error, setError] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [drawer, setDrawer] = useState(false);
+  const [recorder, setRecorder] = useState(false);
   const [preparing, setPreparing] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
   const abort = useRef<AbortController | null>(null);
@@ -462,7 +475,22 @@ export function Composer({ mode, context, onSend, onIdea, onCreatePoll, panel, f
         onPick={(load) => void pick(load)}
         onGif={gif}
         onPoll={onCreatePoll}
+        onVideoNote={videoNotes ? () => setRecorder(true) : undefined}
       />
+      {videoNotes ? (
+        <VideoNoteRecorder
+          visible={recorder}
+          onClose={() => setRecorder(false)}
+          onSend={(note) => {
+            setRecorder(false);
+            void deliver('', [note], false);
+          }}
+          onError={(code) => {
+            setRecorder(false);
+            setError(attachmentError(code) ?? 'Couldn\u2019t record that. Try again.');
+          }}
+        />
+      ) : null}
     </View>
   );
 }
@@ -489,9 +517,18 @@ function AttachmentThumb({ item }: { item: Attachment }) {
       </View>
     );
   }
-  const uri = item.kind === 'gif' ? item.previewUrl : item.kind === 'video' ? item.posterUri : item.uri;
+  const uri =
+    item.kind === 'gif' ? item.previewUrl : item.kind === 'video' ? item.posterUri : item.uri;
   return (
-    <View style={{ width: 58, height: 58, borderRadius: 10, overflow: 'hidden', backgroundColor: '#232825' }}>
+    <View
+      style={{
+        width: 58,
+        height: 58,
+        borderRadius: 10,
+        overflow: 'hidden',
+        backgroundColor: '#232825',
+      }}
+    >
       {uri ? <Image source={{ uri }} autoplay style={{ width: 58, height: 58 }} /> : null}
       {item.kind !== 'image' ? (
         <View

@@ -7,8 +7,8 @@ import { getSupabase, type Db } from '@/lib/supabase';
 import {
   attachmentError,
   MEDIA_COLUMNS,
+  sendWithAttachments,
   signMedia,
-  uploadAttachments,
   type Attachment,
   type Media,
   type MediaRow,
@@ -520,7 +520,12 @@ export async function setMuted(groupId: string, userId: string, muted: boolean) 
 }
 
 export type NotifyMode = 'stream' | 'digest';
-export type GroupNotify = { mode: NotifyMode; recommended: NotifyMode; chosen: boolean; muted: boolean };
+export type GroupNotify = {
+  mode: NotifyMode;
+  recommended: NotifyMode;
+  chosen: boolean;
+  muted: boolean;
+};
 
 export const groupNotifyKey = (groupId: string) => ['group-notify', groupId] as const;
 
@@ -539,8 +544,13 @@ export async function setGroupNotify(groupId: string, mode: NotifyMode) {
 /* Writes                                                           */
 /* ---------------------------------------------------------------- */
 
-const uploadMedia = (groupId: string, userId: string, files: Attachment[], upload?: UploadControl) =>
-  uploadAttachments('message-media', `${groupId}/${userId}`, files, upload);
+const withMedia = <T>(
+  groupId: string,
+  userId: string,
+  files: Attachment[],
+  upload: UploadControl | undefined,
+  send: (media: unknown[]) => Promise<T>,
+) => sendWithAttachments('message-media', `${groupId}/${userId}`, files, upload, send);
 
 async function call<T>(fn: string, args: Record<string, unknown>): Promise<T> {
   const { data, error } = await (
@@ -561,8 +571,9 @@ export async function postAnswer(
   files: Attachment[],
   upload?: UploadControl,
 ) {
-  const media = await uploadMedia(groupId, userId, files, upload);
-  return call<string>('post_answer', { p_day: dayId, p_body: body, p_media: media });
+  return withMedia(groupId, userId, files, upload, (media) =>
+    call<string>('post_answer', { p_day: dayId, p_body: body, p_media: media }),
+  );
 }
 
 export async function postMessage(
@@ -570,17 +581,23 @@ export async function postMessage(
   userId: string,
   body: string,
   files: Attachment[],
-  opts: { parentId?: string | null; alsoInGroup?: boolean; quotedId?: string | null; upload?: UploadControl } = {},
+  opts: {
+    parentId?: string | null;
+    alsoInGroup?: boolean;
+    quotedId?: string | null;
+    upload?: UploadControl;
+  } = {},
 ) {
-  const media = await uploadMedia(groupId, userId, files, opts.upload);
-  return call<string>('post_message', {
-    p_group: groupId,
-    p_body: body,
-    p_media: media,
-    p_parent: opts.parentId ?? null,
-    p_also_in_group: opts.alsoInGroup ?? false,
-    p_quoted: opts.quotedId ?? null,
-  });
+  return withMedia(groupId, userId, files, opts.upload, (media) =>
+    call<string>('post_message', {
+      p_group: groupId,
+      p_body: body,
+      p_media: media,
+      p_parent: opts.parentId ?? null,
+      p_also_in_group: opts.alsoInGroup ?? false,
+      p_quoted: opts.quotedId ?? null,
+    }),
+  );
 }
 
 export const startPeek = async (groupId: string) => {

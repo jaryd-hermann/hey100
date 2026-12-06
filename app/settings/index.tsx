@@ -18,7 +18,7 @@ import { BackHeader, Row, Section, ToggleRow } from '@/features/profile/Rows';
 import { formatMrr } from '@/features/revenue/api';
 import { APP_ICONS, chooseAppIcon, savedAppIcon } from '@/lib/appIcon';
 import { openLegal } from '@/lib/legal';
-import { manageSubscriptions, restorePurchases } from '@/lib/purchases';
+import { manageSubscriptions, restorePurchases, storeAccountLabel } from '@/lib/purchases';
 import { getSupabase } from '@/lib/supabase';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -104,7 +104,7 @@ export default function Settings() {
     setRestoring(false);
     if ('message' in result) Alert.alert('Restore failed', result.message);
     else if (!result.plan)
-      Alert.alert('Nothing to restore', 'No active htg.chat subscription on this Apple ID.');
+      Alert.alert('Nothing to restore', `No active htg.chat subscription on this ${storeAccountLabel()}.`);
     else {
       await queryClient.invalidateQueries({ queryKey: ME_KEY });
       toast(`Restored ${PLAN_NAME[result.plan]}`);

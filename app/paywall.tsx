@@ -18,6 +18,8 @@ import {
   introLength,
   purchasePlan,
   restorePurchases,
+  storeAccountLabel,
+  storeName,
   syncPlan,
   type PaidPlan,
   type PlanIntro,
@@ -150,7 +152,7 @@ export default function Paywall() {
     const result = await restorePurchases();
     if ('message' in result) Alert.alert('Restore failed', result.message);
     else if (!result.plan)
-      Alert.alert('Nothing to restore', 'No active htg.chat subscription on this Apple ID.');
+      Alert.alert('Nothing to restore', `No active htg.chat subscription on this ${storeAccountLabel()}.`);
     else await unlock();
     setPending(null);
   };
@@ -315,7 +317,7 @@ export default function Paywall() {
           {intros[plan.id]
             ? `${plan.name} is ${intros[plan.id]!.price} a month for ${introLength(intros[plan.id]!)}, then ${prices[plan.id] ?? plan.price} a month`
             : `${plan.name} is ${prices[plan.id] ?? plan.price} a month`}
-          {', renewing automatically until you cancel in your App Store settings.'}
+          {`, renewing automatically until you cancel in your ${storeName()} settings.`}
         </Txt>
         <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 18 }}>
           <FooterLink label="Terms" onPress={() => openLegal('terms')} />

@@ -51,9 +51,22 @@ type PurchasesModule = {
 
 let booted = false;
 
+/** Apple key on iOS, Google key on Android. Never cross-wire — wrong store key breaks billing. */
+function revenueCatKey(): string | undefined {
+  if (Platform.OS === 'ios') {
+    const key = config.revenueCatAppleKey;
+    return key?.startsWith('appl_') ? key : undefined;
+  }
+  if (Platform.OS === 'android') {
+    const key = config.revenueCatGoogleKey;
+    return key?.startsWith('goog_') ? key : undefined;
+  }
+  return undefined;
+}
+
 function native(): PurchasesModule | null {
   if (Platform.OS === 'web') return null;
-  if (!config.revenueCatAppleKey?.startsWith('appl_')) return null;
+  if (!revenueCatKey()) return null;
   if (!hasNativeModule('RNPurchases')) return null;
   try {
     return require('react-native-purchases') as PurchasesModule;
@@ -82,7 +95,7 @@ export function planFrom(info: CustomerInfoLike | null | undefined): PaidPlan | 
 export function initPurchases(): void {
   if (booted) return;
   const mod = native();
-  const apiKey = config.revenueCatAppleKey;
+  const apiKey = revenueCatKey();
   if (!mod || !apiKey) return;
   try {
     mod.default.setLogLevel(__DEV__ ? mod.LOG_LEVEL.VERBOSE : mod.LOG_LEVEL.WARN);
@@ -142,8 +155,8 @@ const INTRO_ELIGIBLE = 2;
 export type PlanIntro = { price: string; cycles: number; unit: 'day' | 'week' | 'month' | 'year' };
 
 /**
- * App Store introductory offers this user can still get, per plan. Apple allows
- * one per subscription group, so only show it when RevenueCat says eligible.
+ * Store introductory offers this user can still get, per plan. Apple allows one
+ * per subscription group; Play has its own rules. Only show when eligible.
  */
 export async function getPlanIntros(): Promise<Partial<Record<PaidPlan, PlanIntro>>> {
   const purchases = sdk();
@@ -175,7 +188,10 @@ export function introLength(intro: PlanIntro): string {
   return `${intro.cycles} ${intro.unit}${intro.cycles === 1 ? '' : 's'}`;
 }
 
-const UNAVAILABLE = 'Billing needs a device build with the App Store.';
+const UNAVAILABLE =
+  Platform.OS === 'android'
+    ? 'Billing needs a device build with Google Play.'
+    : 'Billing needs a device build with the App Store.';
 
 export async function purchasePlan(
   plan: PaidPlan,
@@ -218,14 +234,30 @@ export async function syncPlan(): Promise<string | null> {
   return (data as { plan?: string } | null)?.plan ?? null;
 }
 
-const APPLE_SUBSCRIPTIONS = 'https://apps.apple.com/account/subscriptions';
+const STORE_SUBSCRIPTIONS =
+  Platform.OS === 'android'
+    ? 'https://play.google.com/store/account/subscriptions'
+    : 'https://apps.apple.com/account/subscriptions';
+
+/** Fallback URL when RevenueCat's manage sheet is unavailable. */
+export function storeSubscriptionsUrl(): string {
+  return STORE_SUBSCRIPTIONS;
+}
+
+export function storeAccountLabel(): string {
+  return Platform.OS === 'android' ? 'Google account' : 'Apple ID';
+}
+
+export function storeName(): string {
+  return Platform.OS === 'android' ? 'Google Play' : 'App Store';
+}
 
 export async function manageSubscriptions(): Promise<void> {
   try {
     const purchases = sdk();
     if (purchases) return await purchases.showManageSubscriptions();
   } catch {
-    // Fall through to Apple's page.
+    // Fall through to the store's subscriptions page.
   }
-  await Linking.openURL(APPLE_SUBSCRIPTIONS);
+  await Linking.openURL(STORE_SUBSCRIPTIONS);
 }

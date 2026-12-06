@@ -10,6 +10,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { PostHogProvider } from 'posthog-react-native';
 
 import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { ActionSheetHost } from '@/components/ui/ActionSheetHost';
 import { ToastProvider } from '@/components/ui/Toast';
 import { AuthProvider } from '@/features/auth/AuthProvider';
 import { usePush } from '@/features/push/usePush';
@@ -53,6 +54,7 @@ export default function RootLayout() {
               <AuthProvider>
                 <ToastProvider>
                   <Shell />
+                  <ActionSheetHost />
                 </ToastProvider>
               </AuthProvider>
             </QueryClientProvider>

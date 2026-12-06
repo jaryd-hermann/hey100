@@ -1,7 +1,9 @@
 import { router } from 'expo-router';
-import { ActionSheetIOS, Alert, Linking } from 'react-native';
+import { Alert, Linking } from 'react-native';
 
 import { signOut } from '@/features/auth/signIn';
+import { showActionSheet } from '@/lib/actionSheet';
+import { storeName, storeSubscriptionsUrl } from '@/lib/purchases';
 import { getSupabase } from '@/lib/supabase';
 
 /**
@@ -24,16 +26,15 @@ export async function logOut(): Promise<void> {
   router.replace('/welcome');
 }
 
-const MANAGE_SUBSCRIPTIONS = 'https://apps.apple.com/account/subscriptions';
-
-/** Apple 5.1.1(v): deletion must be reachable without a purchase. */
+/** Apple 5.1.1(v) / Play account deletion: reachable without a purchase. */
 export function confirmDeleteAccount(): void {
+  const store = storeName();
   Alert.alert(
     'Delete your account?',
-    'This removes your profile, product, revenue connection, group memberships, and everything you posted, including answers, messages and media. This cannot be undone.\n\nAn App Store subscription is not cancelled automatically. Cancel it in Manage subscriptions.',
+    `This removes your profile, product, revenue connection, group memberships, and everything you posted, including answers, messages and media. This cannot be undone.\n\nA ${store} subscription is not cancelled automatically. Cancel it in Manage subscriptions.`,
     [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Manage subscriptions', onPress: () => void Linking.openURL(MANAGE_SUBSCRIPTIONS) },
+      { text: 'Manage subscriptions', onPress: () => void Linking.openURL(storeSubscriptionsUrl()) },
       {
         text: 'Delete account',
         style: 'destructive',
@@ -49,7 +50,7 @@ export function confirmDeleteAccount(): void {
 
 /** The `···` menu on onboarding and the paywall. */
 export function openAccountMenu(): void {
-  ActionSheetIOS.showActionSheetWithOptions(
+  showActionSheet(
     {
       options: ['Log out', 'Delete account', 'Cancel'],
       destructiveButtonIndex: 1,

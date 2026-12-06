@@ -4,7 +4,6 @@ import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import {
-  ActionSheetIOS,
   ActivityIndicator,
   Alert,
   Pressable,
@@ -18,6 +17,7 @@ import { Crown } from '@/components/brand/Crown';
 import { Avatar } from '@/components/ui/Avatar';
 import { useToast } from '@/components/ui/Toast';
 import { Txt } from '@/components/ui/Txt';
+import { showActionSheet } from '@/lib/actionSheet';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { BLOCKS_KEY, blockUser, unblockUser, useBlockedIds } from '@/features/chat/api';
 import { dmErrorToast, openDm } from '@/features/dms/api';
@@ -113,7 +113,7 @@ export default function MemberProfile() {
     : null;
 
   const moreMenu = () =>
-    ActionSheetIOS.showActionSheetWithOptions(
+    showActionSheet(
       {
         options: ['Report', isBlocked ? 'Unblock' : 'Block', 'Cancel'],
         destructiveButtonIndex: isBlocked ? 0 : [0, 1],

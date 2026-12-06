@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import React, { useState } from 'react';
-import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, TextInput, View } from 'react-native';
 
 import { Glyph, glyphs } from '@/components/brand/Glyph';
 import { Avatar } from '@/components/ui/Avatar';
@@ -255,13 +255,15 @@ export function SignInSheet({
 
               {mode === 'choose' ? (
                 <>
-                  <PillButton
-                    dark
-                    label="Continue with Apple"
-                    icon={<Image source={APPLE} style={{ width: 18, height: 18 }} />}
-                    disabled={pending}
-                    onPress={() => void run(() => signIn('Apple'))}
-                  />
+                  {Platform.OS === 'ios' ? (
+                    <PillButton
+                      dark
+                      label="Continue with Apple"
+                      icon={<Image source={APPLE} style={{ width: 18, height: 18 }} />}
+                      disabled={pending}
+                      onPress={() => void run(() => signIn('Apple'))}
+                    />
+                  ) : null}
                   <PillButton
                     label="Continue with Google"
                     icon={<Ionicons name="logo-google" size={18} color={INK} />}

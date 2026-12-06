@@ -30,3 +30,7 @@ expo-env.d.ts
 *.tsbuildinfo
 .seed-dev.json
 .seed-review.json
+
+# Firebase / OneSignal (Android)
+google-services.json
+GoogleService-Info.plist

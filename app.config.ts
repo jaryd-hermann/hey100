@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 import { version } from './package.json';
@@ -10,6 +12,10 @@ const EAS_PROJECT_ID = '3eb6e463-d0f8-4949-93c1-f7b93dbb10b7';
 const BUILD_PROFILE = process.env.EAS_BUILD_PROFILE;
 const IS_DEV_CLIENT = BUILD_PROFILE === 'development' || BUILD_PROFILE === 'device';
 const IS_STORE_BUILD = BUILD_PROFILE === 'production';
+/** FCM config for OneSignal on Android. EAS can inject a path via GOOGLE_SERVICES_JSON. */
+const GOOGLE_SERVICES =
+  process.env.GOOGLE_SERVICES_JSON ||
+  (existsSync('./google-services.json') ? './google-services.json' : undefined);
 
 const FONTS = [
   './assets/fonts/HackerNoonV1-Regular.ttf',
@@ -146,6 +152,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       foregroundImage: './assets/images/app-icons/htg-black.png',
       backgroundColor: '#000000',
     },
+    ...(GOOGLE_SERVICES ? { googleServicesFile: GOOGLE_SERVICES } : {}),
     intentFilters: [
       {
         action: 'VIEW',
@@ -156,6 +163,14 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         ],
         category: ['BROWSABLE', 'DEFAULT'],
       },
+    ],
+    permissions: [
+      'android.permission.CAMERA',
+      'android.permission.RECORD_AUDIO',
+      'android.permission.READ_MEDIA_IMAGES',
+      'android.permission.READ_MEDIA_VIDEO',
+      'android.permission.POST_NOTIFICATIONS',
+      'android.permission.VIBRATE',
     ],
   },
 
@@ -232,6 +247,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
           deploymentTarget: '15.1',
           ccacheEnabled: true,
         },
+        android: {
+          minSdkVersion: 24,
+          compileSdkVersion: 35,
+          targetSdkVersion: 35,
+        },
       },
     ],
     './plugins/withIosBuildFixes',
@@ -268,6 +288,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     EXPO_PUBLIC_POSTHOG_HOST: process.env.EXPO_PUBLIC_POSTHOG_HOST,
     EXPO_PUBLIC_ONESIGNAL_APP_ID: process.env.EXPO_PUBLIC_ONESIGNAL_APP_ID,
     EXPO_PUBLIC_REVENUECAT_APPLE_KEY: process.env.EXPO_PUBLIC_REVENUECAT_APPLE_KEY,
+    EXPO_PUBLIC_REVENUECAT_GOOGLE_KEY: process.env.EXPO_PUBLIC_REVENUECAT_GOOGLE_KEY,
     EXPO_PUBLIC_WEB_URL: process.env.EXPO_PUBLIC_WEB_URL,
     EXPO_PUBLIC_GIPHY_KEY: process.env.EXPO_PUBLIC_GIPHY_KEY,
   },

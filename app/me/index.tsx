@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
-import { ActionSheetIOS, Alert, Pressable, ScrollView, View } from 'react-native';
+import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Glyph, glyphs } from '@/components/brand/Glyph';
@@ -11,6 +11,7 @@ import { Avatar } from '@/components/ui/Avatar';
 import { OptionSheet } from '@/components/ui/OptionSheet';
 import { useToast } from '@/components/ui/Toast';
 import { Txt } from '@/components/ui/Txt';
+import { showActionSheet } from '@/lib/actionSheet';
 import { ME_KEY, useMe } from '@/features/account/useMe';
 import { useBandLabel, useCategories } from '@/features/onboarding/useReference';
 import {
@@ -108,7 +109,7 @@ export default function MyProfile() {
       void run(rejoinGroup(g.group_id), `Back in ${g.label}`);
       return;
     }
-    ActionSheetIOS.showActionSheetWithOptions(
+    showActionSheet(
       { title: g.label, options: ['Open', 'Leave group', 'Cancel'], destructiveButtonIndex: 1, cancelButtonIndex: 2 },
       (index) => {
         if (index === 0) router.push({ pathname: '/group/[id]', params: { id: g.group_id } });
@@ -123,7 +124,7 @@ export default function MyProfile() {
       Alert.alert('Nothing to join yet', 'Categories open up as your band grows.');
       return;
     }
-    ActionSheetIOS.showActionSheetWithOptions(
+    showActionSheet(
       { title: 'Join another category', options: [...list.map((g) => `${g.label} · ${g.member_count}`), 'Cancel'], cancelButtonIndex: list.length },
       (index) => {
         const g = list[index];

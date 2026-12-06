@@ -114,15 +114,12 @@ function AuthorLine({ author, size = 24 }: { author: TldrAuthor | null; size?: n
   );
 }
 
-/** Where a card goes: the day itself when you can read it, otherwise the group, which explains the peek. */
+/** Opens the day's question page so the question stays in view (not the reply thread). */
 function useOpen() {
   const router = useRouter();
-  return (groupId: string, messageId?: string | null, readable?: boolean) => {
-    if (messageId && readable)
-      router.push({
-        pathname: '/group/[id]/thread/[messageId]',
-        params: { id: groupId, messageId },
-      });
+  return (groupId: string, date?: string | null) => {
+    if (date)
+      router.push({ pathname: '/group/[id]/day/[date]', params: { id: groupId, date } });
     else router.push({ pathname: '/group/[id]', params: { id: groupId } });
   };
 }
@@ -132,7 +129,7 @@ export function QuestionCard({ q }: { q: TldrQuestion }) {
   const locked = q.above > 0 && !q.readable;
   return (
     <Pressable
-      onPress={() => open(q.group_id)}
+      onPress={() => open(q.group_id, q.question_date)}
       style={{
         padding: 14,
         borderRadius: 18,
@@ -213,7 +210,7 @@ export function AnswerCard({ a }: { a: TldrAnswer }) {
   const pink = a.eavesdropped;
   return (
     <Pressable
-      onPress={() => open(a.group_id, a.message_id, a.readable)}
+      onPress={() => open(a.group_id, a.question_date)}
       style={{
         padding: 14,
         borderRadius: 18,
@@ -303,7 +300,7 @@ export function SavedCard({ b, onUnsave }: { b: Bookmark; onUnsave?: () => void 
       : { bg: '#000', fg: '#FFF' };
   return (
     <Pressable
-      onPress={() => b.group_id && !b.removed && open(b.group_id, b.message_id, true)}
+      onPress={() => b.group_id && !b.removed && open(b.group_id, b.question_date)}
       style={{
         padding: 14,
         borderRadius: 18,

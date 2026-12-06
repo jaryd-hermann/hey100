@@ -43,6 +43,7 @@ export type TldrAnswer = {
   group_id: string;
   label: string;
   question: string;
+  question_date?: string;
   body: string;
   truncated?: boolean;
   readable: boolean;
@@ -85,6 +86,7 @@ export type Bookmark = {
   id: string;
   message_id: string | null;
   group_id: string | null;
+  question_date?: string | null;
   label: string | null;
   question: string | null;
   body: string | null;
@@ -102,6 +104,7 @@ export type Citation = {
   group_id: string;
   label: string;
   question: string;
+  question_date?: string;
   excerpt: string;
   mine: boolean;
   above: number;

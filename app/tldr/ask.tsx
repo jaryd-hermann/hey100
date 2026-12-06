@@ -241,10 +241,17 @@ export default function AskTldr() {
                         key={c.message_id}
                         c={c}
                         onPress={() =>
-                          router.push({
-                            pathname: '/group/[id]/thread/[messageId]',
-                            params: { id: c.group_id, messageId: c.message_id },
-                          })
+                          router.push(
+                            c.question_date
+                              ? {
+                                  pathname: '/group/[id]/day/[date]',
+                                  params: { id: c.group_id, date: c.question_date },
+                                }
+                              : {
+                                  pathname: '/group/[id]',
+                                  params: { id: c.group_id },
+                                },
+                          )
                         }
                       />
                     ))}

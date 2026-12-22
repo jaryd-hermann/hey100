@@ -4,7 +4,14 @@ import * as Haptics from 'expo-haptics';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Pressable, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  FlatList,
+  KeyboardAvoidingView,
+  Pressable,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/ui/Avatar';
@@ -36,10 +43,15 @@ import { ReportSheet } from '@/features/safety/ReportSheet';
 import { useAfterDismiss } from '@/lib/afterDismiss';
 import { useTheme } from '@/theme/ThemeProvider';
 import { htg } from '@/theme/tokens';
+import { tc } from '@/theme/color';
 
 /** [C8] DM, [J1] when the other side is Jaryd. `?quote=` opens with a group answer quoted. */
 export default function DmScreen() {
-  const { id, quote, quoteText } = useLocalSearchParams<{ id: string; quote?: string; quoteText?: string }>();
+  const { id, quote, quoteText } = useLocalSearchParams<{
+    id: string;
+    quote?: string;
+    quoteText?: string;
+  }>();
   const threadId = String(id);
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -52,7 +64,9 @@ export default function DmScreen() {
   const messages = useDmMessages(threadId);
   useDmRealtime(threadId);
 
-  const [quoted, setQuoted] = useState<{ id: string; text: string } | null>(quote ? { id: String(quote), text: String(quoteText ?? '') } : null);
+  const [quoted, setQuoted] = useState<{ id: string; text: string } | null>(
+    quote ? { id: String(quote), text: String(quoteText ?? '') } : null,
+  );
   const [replyTo, setReplyTo] = useState<DmMessage | null>(null);
   const [menuFor, setMenuFor] = useState<DmMessage | null>(null);
   const [options, setOptions] = useState(false);
@@ -63,14 +77,17 @@ export default function DmScreen() {
   const latest = messages.data?.[messages.data.length - 1]?.id;
   useEffect(() => {
     if (userId && thread && !thread.is_request) {
-      void markDmRead(threadId, userId).then(() => queryClient.invalidateQueries({ queryKey: THREADS_KEY }));
+      void markDmRead(threadId, userId).then(() =>
+        queryClient.invalidateQueries({ queryKey: THREADS_KEY }),
+      );
     }
   }, [latest, queryClient, thread, threadId, userId]);
 
   const data = useMemo(() => [...(messages.data ?? [])].reverse(), [messages.data]);
   const refresh = () => queryClient.invalidateQueries({ queryKey: dmKey(threadId) });
   const other = thread?.other;
-  const nameOf = (senderId: string | null) => (senderId === userId ? 'You' : other?.name || 'Member');
+  const nameOf = (senderId: string | null) =>
+    senderId === userId ? 'You' : other?.name || 'Member';
 
   const send = async (body: string, files: Parameters<typeof sendDm>[3], upload: UploadControl) => {
     if (!userId) return;
@@ -86,22 +103,31 @@ export default function DmScreen() {
 
   const block = () => {
     if (!other) return;
-    Alert.alert(`Block ${other.name || 'this person'}?`, 'You won\u2019t see their messages, and they can\u2019t DM you. They aren\u2019t told.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Block',
-        style: 'destructive',
-        onPress: () => {
-          blockUser(other.id)
-            .then(() => Promise.all([queryClient.invalidateQueries({ queryKey: BLOCKS_KEY }), queryClient.invalidateQueries({ queryKey: THREADS_KEY })]))
-            .then(() => {
-              toast('Blocked');
-              router.back();
-            })
-            .catch(() => toast('Could not block. Try again.'));
+    Alert.alert(
+      `Block ${other.name || 'this person'}?`,
+      'You won\u2019t see their messages, and they can\u2019t DM you. They aren\u2019t told.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Block',
+          style: 'destructive',
+          onPress: () => {
+            blockUser(other.id)
+              .then(() =>
+                Promise.all([
+                  queryClient.invalidateQueries({ queryKey: BLOCKS_KEY }),
+                  queryClient.invalidateQueries({ queryKey: THREADS_KEY }),
+                ]),
+              )
+              .then(() => {
+                toast('Blocked');
+                router.back();
+              })
+              .catch(() => toast('Could not block. Try again.'));
+          },
         },
-      },
-    ]);
+      ],
+    );
   };
 
   const hide = async () => {
@@ -113,8 +139,24 @@ export default function DmScreen() {
 
   return (
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: c.bg }}>
-      <View style={{ paddingTop: insets.top + 4, paddingBottom: 10, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 8, borderBottomWidth: 1, borderBottomColor: c.line }}>
-        <Pressable onPress={() => router.back()} hitSlop={10} accessibilityLabel="Back" style={{ padding: 4 }}>
+      <View
+        style={{
+          paddingTop: insets.top + 4,
+          paddingBottom: 10,
+          paddingHorizontal: 12,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 8,
+          borderBottomWidth: 1,
+          borderBottomColor: c.line,
+        }}
+      >
+        <Pressable
+          onPress={() => router.back()}
+          hitSlop={10}
+          accessibilityLabel="Back"
+          style={{ padding: 4 }}
+        >
           <Ionicons name="chevron-back" size={26} color={c.ink} />
         </Pressable>
         <Pressable
@@ -128,18 +170,32 @@ export default function DmScreen() {
               <Txt size={16} weight={700} numberOfLines={1}>
                 {other?.name || 'Member'}
               </Txt>
-              {other?.is_official ? <Ionicons name="checkmark-circle" size={15} color={htg.verified} /> : null}
+              {other?.is_official ? (
+                <Ionicons name="checkmark-circle" size={15} color={tc(htg.verified, 'fg')} />
+              ) : null}
             </View>
             <Txt size={12.5} muted numberOfLines={1}>
               {other?.is_official
                 ? 'founder, htg.chat'
-                : [other?.band_label ? (other.band_label.startsWith('$') ? `${other.band_label} MRR` : other.band_label) : null, other?.product_name ? `building ${other.product_name}` : null]
+                : [
+                    other?.band_label
+                      ? other.band_label.startsWith('$')
+                        ? `${other.band_label} MRR`
+                        : other.band_label
+                      : null,
+                    other?.product_name ? `building ${other.product_name}` : null,
+                  ]
                     .filter(Boolean)
                     .join(' \u00B7 ')}
             </Txt>
           </View>
         </Pressable>
-        <Pressable onPress={() => setOptions(true)} hitSlop={10} accessibilityLabel="Conversation options" style={{ padding: 4 }}>
+        <Pressable
+          onPress={() => setOptions(true)}
+          hitSlop={10}
+          accessibilityLabel="Conversation options"
+          style={{ padding: 4 }}
+        >
           <Ionicons name="ellipsis-horizontal" size={22} color={c.ink} />
         </Pressable>
       </View>
@@ -160,7 +216,13 @@ export default function DmScreen() {
               mine={item.sender_id === userId}
               myId={userId}
               senderName={nameOf(item.sender_id)}
-              replyName={item.reply_snapshot ? (item.reply_snapshot.sender_id === userId ? 'You' : item.reply_snapshot.sender_name || other?.name || 'Member') : null}
+              replyName={
+                item.reply_snapshot
+                  ? item.reply_snapshot.sender_id === userId
+                    ? 'You'
+                    : item.reply_snapshot.sender_name || other?.name || 'Member'
+                  : null
+              }
               onLongPress={() => {
                 if (item.deleted_at) return;
                 void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -173,9 +235,18 @@ export default function DmScreen() {
       )}
 
       {thread?.is_request ? (
-        <View style={{ padding: 16, paddingBottom: insets.bottom + 12, gap: 12, borderTopWidth: 1, borderTopColor: c.line }}>
+        <View
+          style={{
+            padding: 16,
+            paddingBottom: insets.bottom + 12,
+            gap: 12,
+            borderTopWidth: 1,
+            borderTopColor: c.line,
+          }}
+        >
           <Txt size={14.5} center lh={1.4}>
-            {other?.name || 'Someone'} from your group wants to message you. They won&rsquo;t know you&rsquo;ve seen this until you reply.
+            {other?.name || 'Someone'} from your group wants to message you. They won&rsquo;t know
+            you&rsquo;ve seen this until you reply.
           </Txt>
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <SmallButton label="Block" danger onPress={block} />
@@ -183,7 +254,11 @@ export default function DmScreen() {
             <SmallButton
               label="Accept"
               primary
-              onPress={() => void acceptDm(threadId).then(() => queryClient.invalidateQueries({ queryKey: THREADS_KEY }))}
+              onPress={() =>
+                void acceptDm(threadId).then(() =>
+                  queryClient.invalidateQueries({ queryKey: THREADS_KEY }),
+                )
+              }
             />
           </View>
         </View>
@@ -192,7 +267,11 @@ export default function DmScreen() {
           mode="dm"
           context={
             replyTo
-              ? { label: `REPLYING TO ${nameOf(replyTo.sender_id).toUpperCase()}`, text: replyTo.body || mediaLabel(replyTo.media[0]?.kind), onClear: () => setReplyTo(null) }
+              ? {
+                  label: `REPLYING TO ${nameOf(replyTo.sender_id).toUpperCase()}`,
+                  text: replyTo.body || mediaLabel(replyTo.media[0]?.kind),
+                  onClear: () => setReplyTo(null),
+                }
               : quoted
                 ? { label: 'QUOTING AN ANSWER', text: quoted.text, onClear: () => setQuoted(null) }
                 : null
@@ -270,7 +349,10 @@ export default function DmScreen() {
             label={thread?.muted ? 'Unmute' : 'Mute'}
             onPress={() => {
               setOptions(false);
-              if (userId) void setDmState(threadId, userId, { muted: !thread?.muted }).then(() => queryClient.invalidateQueries({ queryKey: THREADS_KEY }));
+              if (userId)
+                void setDmState(threadId, userId, { muted: !thread?.muted }).then(() =>
+                  queryClient.invalidateQueries({ queryKey: THREADS_KEY }),
+                );
             }}
           />
           {!other?.is_official ? (
@@ -323,7 +405,13 @@ function Bubble({
 }) {
   const reactions = Object.entries(m.reactions);
   // A lone video note sits on the background, like Telegram, not inside a bubble.
-  const bare = !!m.deleted_at || (!m.body && !m.reply_snapshot && !m.quote_snapshot && m.media.length > 0 && m.media.every((x) => x.kind === 'video_note'));
+  const bare =
+    !!m.deleted_at ||
+    (!m.body &&
+      !m.reply_snapshot &&
+      !m.quote_snapshot &&
+      m.media.length > 0 &&
+      m.media.every((x) => x.kind === 'video_note'));
   return (
     <View style={{ alignItems: mine ? 'flex-end' : 'flex-start', gap: 4 }}>
       <Pressable
@@ -331,7 +419,11 @@ function Bubble({
         delayLongPress={280}
         style={{
           maxWidth: '82%',
-          backgroundColor: bare ? 'transparent' : mine ? htg.mineBubble : htg.otherBubble,
+          backgroundColor: bare
+            ? 'transparent'
+            : mine
+              ? tc(htg.mineBubble, 'bg')
+              : tc(htg.otherBubble, 'bg'),
           borderRadius: 18,
           paddingHorizontal: bare ? 0 : 14,
           paddingVertical: bare ? 0 : 10,
@@ -339,34 +431,82 @@ function Bubble({
         }}
       >
         {m.deleted_at ? (
-          <Txt size={14} color="#8E968F" style={{ fontStyle: 'italic' }}>
+          <Txt size={14} color={tc('#8E968F', 'fg')} style={{ fontStyle: 'italic' }}>
             Message removed
           </Txt>
         ) : (
           <>
             {m.reply_snapshot ? (
-              <View style={{ borderLeftWidth: 3, borderLeftColor: mine ? 'rgba(0,0,0,0.35)' : '#E8ECE7', backgroundColor: mine ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.06)', borderRadius: 8, paddingVertical: 6, paddingHorizontal: 8, gap: 2 }}>
-                <Txt size={12} weight={700} color={mine ? '#333' : '#E8ECE7'}>
+              <View
+                style={{
+                  borderLeftWidth: 3,
+                  borderLeftColor: mine ? tc('rgba(0,0,0,0.35)', 'line') : tc('#E8ECE7', 'line'),
+                  backgroundColor: mine
+                    ? tc('rgba(0,0,0,0.06)', 'bg')
+                    : tc('rgba(255,255,255,0.06)', 'bg'),
+                  borderRadius: 8,
+                  paddingVertical: 6,
+                  paddingHorizontal: 8,
+                  gap: 2,
+                }}
+              >
+                <Txt size={12} weight={700} color={mine ? tc('#333', 'fg') : tc('#E8ECE7', 'fg')}>
                   {replyName}
                 </Txt>
-                <Txt size={13} color={mine ? '#555' : '#C9CEC8'} numberOfLines={2}>
-                  {m.reply_snapshot.body || (m.reply_snapshot.has_media ? mediaLabel(m.reply_snapshot.media_kind) : 'Message')}
+                <Txt
+                  size={13}
+                  color={mine ? tc('#555', 'fg') : tc('#C9CEC8', 'fg')}
+                  numberOfLines={2}
+                >
+                  {m.reply_snapshot.body ||
+                    (m.reply_snapshot.has_media
+                      ? mediaLabel(m.reply_snapshot.media_kind)
+                      : 'Message')}
                 </Txt>
               </View>
             ) : null}
             {m.quote_snapshot ? (
-              <View style={{ borderLeftWidth: 3, borderLeftColor: htg.verified, paddingLeft: 8, gap: 2 }}>
-                <Txt font="mono" size={10} weight={700} color={mine ? '#555' : '#C9CEC8'}>
+              <View
+                style={{
+                  borderLeftWidth: 3,
+                  borderLeftColor: tc(htg.verified, 'line'),
+                  paddingLeft: 8,
+                  gap: 2,
+                }}
+              >
+                <Txt
+                  font="mono"
+                  size={10}
+                  weight={700}
+                  color={mine ? tc('#555', 'fg') : tc('#C9CEC8', 'fg')}
+                >
                   {m.quote_snapshot.author_name ?? 'Member'} · {m.quote_snapshot.group_label}
                 </Txt>
-                <Txt size={13} color={mine ? '#555' : '#C9CEC8'} numberOfLines={3}>
+                <Txt
+                  size={13}
+                  color={mine ? tc('#555', 'fg') : tc('#C9CEC8', 'fg')}
+                  numberOfLines={3}
+                >
                   {m.quote_snapshot.body}
                 </Txt>
               </View>
             ) : null}
-            {m.media.length ? <MediaGrid media={m.media} mine={mine} sender={senderName} sentAt={m.created_at} onLongPress={onLongPress} /> : null}
+            {m.media.length ? (
+              <MediaGrid
+                media={m.media}
+                mine={mine}
+                sender={senderName}
+                sentAt={m.created_at}
+                onLongPress={onLongPress}
+              />
+            ) : null}
             {m.body ? (
-              <Txt size={15.5} lh={1.4} color={mine ? htg.mineInk : '#FFFFFF'} selectable>
+              <Txt
+                size={15.5}
+                lh={1.4}
+                color={mine ? tc(htg.mineInk, 'fg') : tc('#FFFFFF', 'fg')}
+                selectable
+              >
                 {m.body}
               </Txt>
             ) : null}
@@ -386,7 +526,10 @@ function Bubble({
                 paddingHorizontal: 8,
                 height: 24,
                 borderRadius: 12,
-                backgroundColor: myId && users.includes(myId) ? 'rgba(255,255,0,0.16)' : '#171A18',
+                backgroundColor:
+                  myId && users.includes(myId)
+                    ? tc('rgba(255,255,0,0.16)', 'bg')
+                    : tc('#171A18', 'bg'),
               }}
             >
               <Txt size={12}>{emoji}</Txt>
@@ -401,10 +544,29 @@ function Bubble({
   );
 }
 
-function MenuRow({ icon, label, danger, onPress }: { icon: keyof typeof Ionicons.glyphMap; label: string; danger?: boolean; onPress: () => void }) {
+function MenuRow({
+  icon,
+  label,
+  danger,
+  onPress,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  label: string;
+  danger?: boolean;
+  onPress: () => void;
+}) {
   const { c } = useTheme();
   return (
-    <Pressable onPress={onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, height: 50 }}>
+    <Pressable
+      onPress={onPress}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        paddingHorizontal: 16,
+        height: 50,
+      }}
+    >
       <Ionicons name={icon} size={19} color={danger ? c.danger : c.ink} />
       <Txt size={15.5} color={danger ? c.danger : c.ink}>
         {label}
@@ -413,14 +575,31 @@ function MenuRow({ icon, label, danger, onPress }: { icon: keyof typeof Ionicons
   );
 }
 
-function SmallButton({ label, primary, danger, onPress }: { label: string; primary?: boolean; danger?: boolean; onPress: () => void }) {
+function SmallButton({
+  label,
+  primary,
+  danger,
+  onPress,
+}: {
+  label: string;
+  primary?: boolean;
+  danger?: boolean;
+  onPress: () => void;
+}) {
   const { c } = useTheme();
   return (
     <Pressable
       onPress={onPress}
-      style={{ flex: 1, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: primary ? '#FFFFFF' : c.raised }}
+      style={{
+        flex: 1,
+        height: 44,
+        borderRadius: 22,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: primary ? tc('#FFFFFF', 'bg') : c.raised,
+      }}
     >
-      <Txt size={15} weight={700} color={primary ? '#111' : danger ? c.danger : c.ink}>
+      <Txt size={15} weight={700} color={primary ? tc('#111', 'fg') : danger ? c.danger : c.ink}>
         {label}
       </Txt>
     </Pressable>

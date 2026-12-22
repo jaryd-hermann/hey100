@@ -10,6 +10,7 @@ import { Txt } from '@/components/ui/Txt';
 import { useGroupSearch, useGroupState, type SearchHit } from '@/features/chat/api';
 import { dayLabel } from '@/features/chat/DayDivider';
 import { htg } from '@/theme/tokens';
+import { tc } from '@/theme/color';
 
 /** Search one group: its questions, and messages on days you can read. */
 export default function GroupSearchScreen() {
@@ -45,7 +46,7 @@ export default function GroupSearchScreen() {
   const messages = results.data?.messages ?? [];
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#0E100F' }}>
+    <View style={{ flex: 1, backgroundColor: tc('#0E100F', 'bg') }}>
       <View
         style={{
           paddingTop: insets.top + 6,
@@ -62,7 +63,7 @@ export default function GroupSearchScreen() {
           accessibilityLabel="Back"
           style={{ padding: 4 }}
         >
-          <Ionicons name="chevron-back" size={26} color="#FFFFFF" />
+          <Ionicons name="chevron-back" size={26} color={tc('#FFFFFF', 'fg')} />
         </Pressable>
         <View
           style={{
@@ -73,20 +74,22 @@ export default function GroupSearchScreen() {
             height: 40,
             borderRadius: 20,
             paddingHorizontal: 14,
-            backgroundColor: '#171A18',
+            backgroundColor: tc('#171A18', 'bg'),
           }}
         >
-          <Glyph source={glyphs.search} size={16} color="#8E968F" />
+          <Glyph source={glyphs.search} size={16} color={tc('#8E968F', 'fg')} />
           <TextInput
             value={query}
             onChangeText={setQuery}
             autoFocus
             placeholder={`Search ${state.data?.label ?? 'this group'}`}
-            placeholderTextColor="#5E655F"
+            placeholderTextColor={tc('#5E655F', 'fg')}
             returnKeyType="search"
-            style={{ flex: 1, color: '#FFFFFF', fontSize: 15 }}
+            style={{ flex: 1, color: tc('#FFFFFF', 'fg'), fontSize: 15 }}
           />
-          {results.isFetching ? <ActivityIndicator size="small" color="#8E968F" /> : null}
+          {results.isFetching ? (
+            <ActivityIndicator size="small" color={tc('#8E968F', 'fg')} />
+          ) : null}
         </View>
       </View>
 
@@ -121,12 +124,12 @@ export default function GroupSearchScreen() {
                   font="mono"
                   size={10.5}
                   weight={700}
-                  color={q.date === today ? htg.yours : '#8E968F'}
+                  color={q.date === today ? tc(htg.yours, 'fg') : tc('#8E968F', 'fg')}
                   tracking={1}
                 >
                   {dayLabel(q.date, today)}
                 </Txt>
-                <Txt font="mono" size={14.5} color="#FFFFFF" lh={1.3} numberOfLines={3}>
+                <Txt font="mono" size={14.5} color={tc('#FFFFFF', 'fg')} lh={1.3} numberOfLines={3}>
                   {q.text}
                 </Txt>
               </Pressable>
@@ -158,13 +161,13 @@ export default function GroupSearchScreen() {
                     <Txt
                       size={13}
                       weight={600}
-                      color="#E8ECE7"
+                      color={tc('#E8ECE7', 'fg')}
                       numberOfLines={1}
                       style={{ flexShrink: 1 }}
                     >
                       {m.author?.name || 'Founder'}
                     </Txt>
-                    <Txt font="mono" size={10.5} color="#8E968F">
+                    <Txt font="mono" size={10.5} color={tc('#8E968F', 'fg')}>
                       {m.kind === 'answer'
                         ? 'ANSWER'
                         : m.kind === 'thread_reply'
@@ -173,10 +176,10 @@ export default function GroupSearchScreen() {
                       · {dayLabel(m.date, today)}
                     </Txt>
                   </View>
-                  <Txt size={14} color="#FFFFFF" lh={1.35} numberOfLines={3}>
+                  <Txt size={14} color={tc('#FFFFFF', 'fg')} lh={1.35} numberOfLines={3}>
                     {m.body}
                   </Txt>
-                  <Txt size={12} color="#8E968F" numberOfLines={1}>
+                  <Txt size={12} color={tc('#8E968F', 'fg')} numberOfLines={1}>
                     {m.question}
                   </Txt>
                 </View>
@@ -200,10 +203,10 @@ function Section({ title }: { title: string }) {
         paddingBottom: 4,
       }}
     >
-      <Txt font="mono" size={10.5} weight={700} color="#8E968F" tracking={1}>
+      <Txt font="mono" size={10.5} weight={700} color={tc('#8E968F', 'fg')} tracking={1}>
         {title}
       </Txt>
-      <View style={{ flex: 1, height: 1, backgroundColor: 'rgba(232,236,231,0.11)' }} />
+      <View style={{ flex: 1, height: 1, backgroundColor: tc('rgba(232,236,231,0.11)', 'bg') }} />
     </View>
   );
 }

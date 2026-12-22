@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Txt } from '@/components/ui/Txt';
 import { useTheme } from '@/theme/ThemeProvider';
 import { htg } from '@/theme/tokens';
+import { tc } from '@/theme/color';
 
 type Icon = keyof typeof Ionicons.glyphMap;
 
@@ -16,8 +17,21 @@ export function BackHeader({ title, right }: { title?: string; right?: React.Rea
   const insets = useSafeAreaInsets();
   const { c } = useTheme();
   return (
-    <View style={{ paddingTop: insets.top + 4, paddingHorizontal: 12, paddingBottom: 6, flexDirection: 'row', alignItems: 'center' }}>
-      <Pressable onPress={() => router.back()} hitSlop={10} accessibilityLabel="Back" style={{ padding: 4, width: 44 }}>
+    <View
+      style={{
+        paddingTop: insets.top + 4,
+        paddingHorizontal: 12,
+        paddingBottom: 6,
+        flexDirection: 'row',
+        alignItems: 'center',
+      }}
+    >
+      <Pressable
+        onPress={() => router.back()}
+        hitSlop={10}
+        accessibilityLabel="Back"
+        style={{ padding: 4, width: 44 }}
+      >
         <Ionicons name="chevron-back" size={26} color={c.ink} />
       </Pressable>
       <Txt font="mono" size={16} weight={700} center style={{ flex: 1 }} numberOfLines={1}>
@@ -28,7 +42,15 @@ export function BackHeader({ title, right }: { title?: string; right?: React.Rea
   );
 }
 
-export function Section({ title, children, footer }: { title?: string; children: React.ReactNode; footer?: string }) {
+export function Section({
+  title,
+  children,
+  footer,
+}: {
+  title?: string;
+  children: React.ReactNode;
+  footer?: string;
+}) {
   const { c } = useTheme();
   const items = React.Children.toArray(children).filter(Boolean);
   return (
@@ -82,7 +104,15 @@ export function Row({
       onPress={onPress}
       disabled={!onPress}
       accessibilityRole={onPress ? 'button' : undefined}
-      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, minHeight: 52, paddingVertical: 10, opacity: pressed ? 0.7 : 1 })}
+      style={({ pressed }) => ({
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        paddingHorizontal: 16,
+        minHeight: 52,
+        paddingVertical: 10,
+        opacity: pressed ? 0.7 : 1,
+      })}
     >
       {left ?? (icon ? <Ionicons name={icon} size={19} color={color} /> : null)}
       <View style={{ flex: 1, gap: 2 }}>
@@ -103,15 +133,38 @@ export function Row({
           {value}
         </Txt>
       ) : null}
-      {onPress && chevron && !danger ? <Ionicons name="chevron-forward" size={16} color={c.muted} /> : null}
+      {onPress && chevron && !danger ? (
+        <Ionicons name="chevron-forward" size={16} color={c.muted} />
+      ) : null}
     </Pressable>
   );
 }
 
-export function ToggleRow({ icon, label, sub, value, onChange }: { icon?: Icon; label: string; sub?: string; value: boolean; onChange: (next: boolean) => void }) {
+export function ToggleRow({
+  icon,
+  label,
+  sub,
+  value,
+  onChange,
+}: {
+  icon?: Icon;
+  label: string;
+  sub?: string;
+  value: boolean;
+  onChange: (next: boolean) => void;
+}) {
   const { c } = useTheme();
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, minHeight: 52, paddingVertical: 10 }}>
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        paddingHorizontal: 16,
+        minHeight: 52,
+        paddingVertical: 10,
+      }}
+    >
       {icon ? <Ionicons name={icon} size={19} color={c.ink} /> : null}
       <View style={{ flex: 1, gap: 2 }}>
         <Txt size={15.5}>{label}</Txt>
@@ -121,7 +174,12 @@ export function ToggleRow({ icon, label, sub, value, onChange }: { icon?: Icon; 
           </Txt>
         ) : null}
       </View>
-      <Switch value={value} onValueChange={onChange} trackColor={{ true: htg.verified }} ios_backgroundColor={c.raised} />
+      <Switch
+        value={value}
+        onValueChange={onChange}
+        trackColor={{ true: tc(htg.verified, 'bg') }}
+        ios_backgroundColor={c.raised}
+      />
     </View>
   );
 }

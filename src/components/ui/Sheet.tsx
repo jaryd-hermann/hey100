@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/theme/ThemeProvider';
 import { layout, radii } from '@/theme/tokens';
+import { tc } from '@/theme/color';
 
 export type SheetProps = {
   visible: boolean;
@@ -179,7 +180,7 @@ export function Sheet({
       >
         <Animated.View
           style={{
-            backgroundColor: light ? '#FFFFFF' : c.surface,
+            backgroundColor: light ? tc('#FFFFFF', 'bg') : c.surface,
             borderTopLeftRadius: radii.sheet,
             borderTopRightRadius: radii.sheet,
             borderTopWidth: overlay || light ? 0 : 1,
@@ -190,11 +191,7 @@ export function Sheet({
             maxHeight: sheetMax,
             minHeight:
               keyboardHeight === 0 && (full || tall) ? height * (full ? 0.92 : 0.78) : undefined,
-            height: full
-              ? keyboardHeight === 0
-                ? height * 0.92
-                : sheetMax
-              : undefined,
+            height: full ? (keyboardHeight === 0 ? height * 0.92 : sheetMax) : undefined,
             transform: [
               { translateY: anim.interpolate({ inputRange: [0, 1], outputRange: [600, 0] }) },
             ],
@@ -208,9 +205,7 @@ export function Sheet({
               paddingTop: 10,
               paddingBottom: 2,
               minHeight: 36,
-              ...(overlay
-                ? { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 4 }
-                : null),
+              ...(overlay ? { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 4 } : null),
             }}
           >
             <View
@@ -218,7 +213,11 @@ export function Sheet({
                 width: 38,
                 height: 4,
                 borderRadius: 2,
-                backgroundColor: overlay ? 'rgba(255,255,255,0.55)' : light ? 'rgba(17,17,17,0.2)' : c.muted,
+                backgroundColor: overlay
+                  ? tc('rgba(255,255,255,0.55)', 'bg')
+                  : light
+                    ? tc('rgba(17,17,17,0.2)', 'bg')
+                    : c.muted,
                 opacity: overlay ? 1 : 0.5,
               }}
             />
@@ -234,14 +233,22 @@ export function Sheet({
                 width: light ? 44 : 32,
                 height: light ? 44 : 32,
                 borderRadius: light ? 22 : 16,
-                backgroundColor: overlay ? 'rgba(255,255,255,0.16)' : light ? '#FFFFFF' : c.raised,
+                backgroundColor: overlay
+                  ? tc('rgba(255,255,255,0.16)', 'bg')
+                  : light
+                    ? tc('#FFFFFF', 'bg')
+                    : c.raised,
                 borderWidth: light ? 2 : 0,
-                borderColor: '#111111',
+                borderColor: tc('#111111', 'line'),
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
             >
-              <Ionicons name="close" size={18} color={overlay ? '#FFFFFF' : light ? '#111111' : c.ink} />
+              <Ionicons
+                name="close"
+                size={18}
+                color={overlay ? tc('#FFFFFF', 'fg') : light ? tc('#111111', 'fg') : c.ink}
+              />
             </Pressable>
           </View>
           <Content

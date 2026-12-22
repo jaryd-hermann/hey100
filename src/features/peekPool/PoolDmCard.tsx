@@ -10,6 +10,7 @@ import { useFlag } from '@/lib/flags';
 import { htg } from '@/theme/tokens';
 
 import { usePeekPool } from './api';
+import { tc } from '@/theme/color';
 
 /** [E6] Jaryd's Peek Pool card: live pool for the group, opens Earn → Peek Pool. */
 export function PoolDmCard({ url }: { url: string }) {
@@ -23,16 +24,21 @@ export function PoolDmCard({ url }: { url: string }) {
 
   return (
     <Pressable
-      onPress={() => router.dismissTo({ pathname: '/(tabs)/earn', params: { tab: 'pool', ...(group ? { group } : {}) } })}
+      onPress={() =>
+        router.dismissTo({
+          pathname: '/(tabs)/earn',
+          params: { tab: 'pool', ...(group ? { group } : {}) },
+        })
+      }
       accessibilityRole="link"
       accessibilityLabel="Open Peek Pool in Earn"
       style={({ pressed }) => ({
         width: 270,
         padding: 14,
         borderRadius: 18,
-        backgroundColor: htg.pool,
+        backgroundColor: tc(htg.pool, 'bg'),
         borderWidth: 2,
-        borderColor: '#111111',
+        borderColor: tc('#111111', 'line'),
         shadowColor: '#000000',
         shadowOpacity: 1,
         shadowRadius: 0,
@@ -47,19 +53,19 @@ export function PoolDmCard({ url }: { url: string }) {
             width: 32,
             height: 32,
             borderRadius: 16,
-            backgroundColor: htg.yours,
+            backgroundColor: tc(htg.yours, 'bg'),
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
-          <Glyph source={glyphs.coin} size={20} color="#111111" />
+          <Glyph source={glyphs.coin} size={20} color={tc('#111111', 'fg')} />
         </View>
         <View>
-          <Txt size={15} weight={700} color="#FFFFFF">
+          <Txt size={15} weight={700} color={tc('#FFFFFF', 'fg')}>
             Peek Pool
           </Txt>
           {p?.group ? (
-            <Txt size={11.5} color={htg.poolSoft}>
+            <Txt size={11.5} color={tc(htg.poolSoft, 'fg')}>
               {p.group.label}
             </Txt>
           ) : null}
@@ -74,7 +80,7 @@ export function PoolDmCard({ url }: { url: string }) {
                 flex: 1,
                 height: Math.max(3, Math.round(((d.peeks + d.eavesdrops) / max) * 34)),
                 borderRadius: 2,
-                backgroundColor: 'rgba(255,255,255,0.55)',
+                backgroundColor: tc('rgba(255,255,255,0.55)', 'bg'),
               }}
             />
           ))}
@@ -82,13 +88,13 @@ export function PoolDmCard({ url }: { url: string }) {
       ) : null}
       {p ? (
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Txt size={12} color={htg.poolSoft}>
-            <Txt size={12} weight={700} color={htg.verified}>
+          <Txt size={12} color={tc(htg.poolSoft, 'fg')}>
+            <Txt size={12} weight={700} color={tc(htg.verified, 'fg')}>
               {formatMoney(p.pool_cents)}
             </Txt>{' '}
             pool
           </Txt>
-          <Txt size={12} color={htg.poolSoft}>
+          <Txt size={12} color={tc(htg.poolSoft, 'fg')}>
             {p.reads} {p.reads === 1 ? 'peek' : 'peeks'} this month
           </Txt>
         </View>
@@ -100,13 +106,13 @@ export function PoolDmCard({ url }: { url: string }) {
           alignItems: 'center',
           paddingTop: 9,
           borderTopWidth: 1,
-          borderTopColor: 'rgba(255,255,255,0.25)',
+          borderTopColor: tc('rgba(255,255,255,0.25)', 'line'),
         }}
       >
-        <Txt size={13.5} weight={700} color="#FFFFFF">
+        <Txt size={13.5} weight={700} color={tc('#FFFFFF', 'fg')}>
           Open in Earn
         </Txt>
-        <Ionicons name="chevron-forward" size={16} color="#FFFFFF" />
+        <Ionicons name="chevron-forward" size={16} color={tc('#FFFFFF', 'fg')} />
       </View>
     </Pressable>
   );

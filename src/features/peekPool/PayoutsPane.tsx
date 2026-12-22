@@ -17,6 +17,7 @@ import { openLink } from '@/lib/openLink';
 import { htg } from '@/theme/tokens';
 
 import { exactMoney } from './api';
+import { tc } from '@/theme/color';
 
 type Filter = 'all' | 'bounty' | 'peek_pool';
 
@@ -30,7 +31,7 @@ export function PayoutsPane({ showPool }: { showPool: boolean }) {
   const [filter, setFilter] = useState<Filter>('all');
 
   if (!e) {
-    return <ActivityIndicator color={MUTED} style={{ marginTop: 30 }} />;
+    return <ActivityIndicator color={tc(MUTED, 'fg')} style={{ marginTop: 30 }} />;
   }
 
   const bounty = e.bounty_payable_cents ?? e.payable_cents;
@@ -46,9 +47,9 @@ export function PayoutsPane({ showPool }: { showPool: boolean }) {
             alignSelf: 'flex-start',
             padding: 3,
             borderRadius: 999,
-            backgroundColor: '#171A18',
+            backgroundColor: tc('#171A18', 'bg'),
             borderWidth: 1,
-            borderColor: 'rgba(232,236,231,0.1)',
+            borderColor: tc('rgba(232,236,231,0.1)', 'line'),
           }}
         >
           {(
@@ -68,10 +69,14 @@ export function PayoutsPane({ showPool }: { showPool: boolean }) {
                 paddingHorizontal: 14,
                 borderRadius: 15,
                 justifyContent: 'center',
-                backgroundColor: filter === key ? '#E8ECE7' : 'transparent',
+                backgroundColor: filter === key ? tc('#E8ECE7', 'bg') : 'transparent',
               }}
             >
-              <Txt size={13} weight={600} color={filter === key ? '#111111' : MUTED}>
+              <Txt
+                size={13}
+                weight={600}
+                color={filter === key ? tc('#111111', 'fg') : tc(MUTED, 'fg')}
+              >
                 {label}
               </Txt>
             </Pressable>
@@ -83,9 +88,9 @@ export function PayoutsPane({ showPool }: { showPool: boolean }) {
         style={{
           padding: 16,
           borderRadius: 20,
-          backgroundColor: htg.verified,
+          backgroundColor: tc(htg.verified, 'bg'),
           borderWidth: 2,
-          borderColor: '#111111',
+          borderColor: tc('#111111', 'line'),
           shadowColor: '#000000',
           shadowOpacity: 1,
           shadowRadius: 0,
@@ -93,14 +98,16 @@ export function PayoutsPane({ showPool }: { showPool: boolean }) {
           gap: 10,
         }}
       >
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Txt font="mono" size={10.5} weight={600} tracking={1} color="#0B3A0B">
+        <View
+          style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}
+        >
+          <Txt font="mono" size={10.5} weight={600} tracking={1} color={tc('#0B3A0B', 'fg')}>
             PAYABLE · {payoutDate(e.next_payout).toUpperCase()}
           </Txt>
           <Txt
             size={12}
             weight={700}
-            color="#111111"
+            color={tc('#111111', 'fg')}
             style={{ textDecorationLine: 'underline' }}
             onPress={() => void openLink(EARNINGS_URL)}
             suppressHighlighting
@@ -109,8 +116,8 @@ export function PayoutsPane({ showPool }: { showPool: boolean }) {
           </Txt>
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <Glyph source={glyphs.coin} size={32} color="#111111" />
-          <Txt font="mono" size={42} weight={600} tracking={-2.1} color="#111111">
+          <Glyph source={glyphs.coin} size={32} color={tc('#111111', 'fg')} />
+          <Txt font="mono" size={42} weight={600} tracking={-2.1} color={tc('#111111', 'fg')}>
             {exactMoney(e.payable_cents)}
           </Txt>
         </View>
@@ -123,21 +130,25 @@ export function PayoutsPane({ showPool }: { showPool: boolean }) {
                 borderRadius: 4,
                 overflow: 'hidden',
                 borderWidth: 1.5,
-                borderColor: '#111111',
+                borderColor: tc('#111111', 'line'),
               }}
             >
-              {bounty > 0 ? <View style={{ flex: bounty, backgroundColor: htg.bounty }} /> : null}
-              {pool > 0 ? <View style={{ flex: pool, backgroundColor: htg.pool }} /> : null}
+              {bounty > 0 ? (
+                <View style={{ flex: bounty, backgroundColor: tc(htg.bounty, 'bg') }} />
+              ) : null}
+              {pool > 0 ? (
+                <View style={{ flex: pool, backgroundColor: tc(htg.pool, 'bg') }} />
+              ) : null}
             </View>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              <Txt size={12} color="#111111">
-                <Txt size={12} weight={700} color="#111111">
+              <Txt size={12} color={tc('#111111', 'fg')}>
+                <Txt size={12} weight={700} color={tc('#111111', 'fg')}>
                   {formatMoney(bounty)}
                 </Txt>{' '}
                 bounties
               </Txt>
-              <Txt size={12} color="#111111">
-                <Txt size={12} weight={700} color="#111111">
+              <Txt size={12} color={tc('#111111', 'fg')}>
+                <Txt size={12} weight={700} color={tc('#111111', 'fg')}>
                   {formatMoney(pool)}
                 </Txt>{' '}
                 peek pool
@@ -157,17 +168,17 @@ export function PayoutsPane({ showPool }: { showPool: boolean }) {
         style={({ pressed }) => ({
           height: 50,
           borderRadius: 25,
-          backgroundColor: '#FFFFFF',
+          backgroundColor: tc('#FFFFFF', 'bg'),
           alignItems: 'center',
           justifyContent: 'center',
           opacity: pressed ? 0.85 : 1,
         })}
       >
-        <Txt size={15} weight={700} color="#111111">
+        <Txt size={15} weight={700} color={tc('#111111', 'fg')}>
           {e.payouts_ready ? 'Manage payouts on htg.chat ↗' : 'Set up payouts on htg.chat ↗'}
         </Txt>
       </Pressable>
-      <Txt size={12} lh={1.45} color={MUTED} style={{ marginTop: -4 }}>
+      <Txt size={12} lh={1.45} color={tc(MUTED, 'fg')} style={{ marginTop: -4 }}>
         Payouts go to your bank via Stripe, every Monday, from {formatMoney(e.min_payout_cents)}.
         {showPool ? ' Peek Pool months become payable on the 1st.' : ''} Earnings can&rsquo;t be
         spent in the app.
@@ -181,7 +192,7 @@ export function PayoutsPane({ showPool }: { showPool: boolean }) {
         {rows.length ? (
           rows.map((h) => <EarningRow key={h.id} entry={h} showSource={showPool} />)
         ) : (
-          <Txt size={13.5} color={MUTED} lh={1.4}>
+          <Txt size={13.5} color={tc(MUTED, 'fg')} lh={1.4}>
             {filter === 'peek_pool'
               ? 'Nothing yet. Each month your share of the pool shows up here on the 1st.'
               : 'Nothing yet. Each founder you bring in shows up here once their slot is reserved.'}
@@ -200,13 +211,13 @@ function Stat({ value, label }: { value: string; label: string }) {
         paddingVertical: 8,
         paddingHorizontal: 10,
         borderRadius: 12,
-        backgroundColor: 'rgba(255,255,255,0.45)',
+        backgroundColor: tc('rgba(255,255,255,0.45)', 'bg'),
       }}
     >
-      <Txt font="mono" size={16} weight={600} color="#111111">
+      <Txt font="mono" size={16} weight={600} color={tc('#111111', 'fg')}>
         {value}
       </Txt>
-      <Txt size={11.5} color="#111111">
+      <Txt size={11.5} color={tc('#111111', 'fg')}>
         {label}
       </Txt>
     </View>
@@ -225,10 +236,10 @@ function EarningRow({ entry: h, showSource }: { entry: EarningsEntry; showSource
   const pool = h.source === 'peek_pool';
   const color =
     h.status === 'paid' || h.status === 'payable'
-      ? htg.verified
+      ? tc(htg.verified, 'fg')
       : h.status === 'void'
-        ? '#FF6B61'
-        : '#C9CEC8';
+        ? tc('#FF6B61', 'fg')
+        : tc('#C9CEC8', 'fg');
   return (
     <View
       style={{
@@ -237,7 +248,7 @@ function EarningRow({ entry: h, showSource }: { entry: EarningsEntry; showSource
         gap: 12,
         paddingVertical: 11,
         borderTopWidth: 1,
-        borderTopColor: 'rgba(232,236,231,0.07)',
+        borderTopColor: tc('rgba(232,236,231,0.07)', 'line'),
       }}
     >
       <View style={{ flex: 1, gap: 4 }}>
@@ -251,23 +262,35 @@ function EarningRow({ entry: h, showSource }: { entry: EarningsEntry; showSource
                 paddingHorizontal: 7,
                 paddingVertical: 2,
                 borderRadius: 7,
-                backgroundColor: pool ? htg.pool : htg.bounty,
+                backgroundColor: pool ? tc(htg.pool, 'bg') : tc(htg.bounty, 'bg'),
               }}
             >
-              <Txt font="mono" size={9.5} weight={700} tracking={0.6} color={pool ? '#FFFFFF' : '#111111'}>
+              <Txt
+                font="mono"
+                size={9.5}
+                weight={700}
+                tracking={0.6}
+                color={pool ? tc('#FFFFFF', 'fg') : tc('#111111', 'fg')}
+              >
                 {pool ? 'PEEK POOL' : 'BOUNTY'}
               </Txt>
             </View>
           ) : null}
         </View>
-        <Txt size={12} color={MUTED} numberOfLines={1}>
+        <Txt size={12} color={tc(MUTED, 'fg')} numberOfLines={1}>
           {pool
-            ? [h.label, h.group_label, h.status === 'paid' ? STATUS.paid(h) : null].filter(Boolean).join(' · ')
+            ? [h.label, h.group_label, h.status === 'paid' ? STATUS.paid(h) : null]
+                .filter(Boolean)
+                .join(' · ')
             : `${h.label} · ${STATUS[h.status](h)}`}
         </Txt>
       </View>
       <Txt font="mono" size={15} weight={600} color={color}>
-        {h.status === 'void' ? '—' : pool ? exactMoney(h.amount_cents) : formatMoney(h.amount_cents)}
+        {h.status === 'void'
+          ? '—'
+          : pool
+            ? exactMoney(h.amount_cents)
+            : formatMoney(h.amount_cents)}
       </Txt>
     </View>
   );

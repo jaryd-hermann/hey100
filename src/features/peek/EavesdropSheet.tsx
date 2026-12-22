@@ -17,6 +17,7 @@ import { useToast } from '@/components/ui/Toast';
 import { Txt } from '@/components/ui/Txt';
 import { setEavesdrop, type GroupState } from '@/features/chat/api';
 import { htg } from '@/theme/tokens';
+import { tc } from '@/theme/color';
 
 const PERKS = [
   'Follow their chat with full history',
@@ -80,7 +81,11 @@ export function EavesdropSheet({
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <LinearGradient
         pointerEvents="none"
-        colors={['rgba(0,0,0,0.5)', 'rgba(0,0,0,0.62)', 'rgba(0,0,0,0.85)']}
+        colors={[
+          tc('rgba(0,0,0,0.5)', 'bg'),
+          tc('rgba(0,0,0,0.62)', 'bg'),
+          tc('rgba(0,0,0,0.85)', 'bg'),
+        ]}
         locations={[0, 0.45, 1]}
         style={StyleSheet.absoluteFill}
       />
@@ -88,11 +93,11 @@ export function EavesdropSheet({
       <Animated.View
         style={{
           transform: [{ translateY: slide }],
-          backgroundColor: htg.eavesdrop,
+          backgroundColor: tc(htg.eavesdrop, 'bg'),
           borderTopLeftRadius: 26,
           borderTopRightRadius: 26,
           borderTopWidth: 3,
-          borderColor: '#111111',
+          borderColor: tc('#111111', 'line'),
           paddingHorizontal: 22,
           paddingTop: 10,
           paddingBottom: insets.bottom + 14,
@@ -105,7 +110,7 @@ export function EavesdropSheet({
             width: 36,
             height: 5,
             borderRadius: 3,
-            backgroundColor: 'rgba(255,255,255,0.4)',
+            backgroundColor: tc('rgba(255,255,255,0.4)', 'bg'),
           }}
         />
         <View
@@ -114,14 +119,21 @@ export function EavesdropSheet({
             paddingHorizontal: 8,
             paddingVertical: 4,
             borderRadius: 6,
-            backgroundColor: '#111111',
+            backgroundColor: tc('#111111', 'bg'),
           }}
         >
-          <Txt font="mono" size={10} weight={700} color="#FFFFFF" tracking={1}>
+          <Txt font="mono" size={10} weight={700} color={tc('#FFFFFF', 'fg')} tracking={1}>
             ULTIMATE
           </Txt>
         </View>
-        <Txt font="mono" size={28} weight={600} color="#FFFFFF" tracking={-1.2} lh={1.1}>
+        <Txt
+          font="mono"
+          size={28}
+          weight={600}
+          color={tc('#FFFFFF', 'fg')}
+          tracking={-1.2}
+          lh={1.1}
+        >
           {on ? `Eavesdropping on ${band}.` : `Eavesdrop on ${band}.`}
         </Txt>
         <View style={{ gap: 10 }}>
@@ -132,20 +144,20 @@ export function EavesdropSheet({
                   width: 24,
                   height: 24,
                   borderRadius: 12,
-                  backgroundColor: '#111111',
+                  backgroundColor: tc('#111111', 'bg'),
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}
               >
-                <Ionicons name="checkmark" size={15} color="#FFFFFF" />
+                <Ionicons name="checkmark" size={15} color={tc('#FFFFFF', 'fg')} />
               </View>
-              <Txt size={15} weight={700} color="#FFFFFF" style={{ flex: 1 }}>
+              <Txt size={15} weight={700} color={tc('#FFFFFF', 'fg')} style={{ flex: 1 }}>
                 {perk}
               </Txt>
             </View>
           ))}
         </View>
-        <Txt size={12.5} color="rgba(255,255,255,0.9)">
+        <Txt size={12.5} color={tc('rgba(255,255,255,0.9)', 'fg')}>
           Still read-only. They see a peek count, never who.
         </Txt>
         <Pressable
@@ -156,16 +168,16 @@ export function EavesdropSheet({
             marginTop: 18,
             height: 56,
             borderRadius: 28,
-            backgroundColor: '#111111',
+            backgroundColor: tc('#111111', 'bg'),
             alignItems: 'center',
             justifyContent: 'center',
             opacity: pressed || busy ? 0.85 : 1,
           })}
         >
           {busy ? (
-            <ActivityIndicator color="#FFFFFF" />
+            <ActivityIndicator color={tc('#FFFFFF', 'fg')} />
           ) : (
-            <Txt size={16} weight={700} color="#FFFFFF">
+            <Txt size={16} weight={700} color={tc('#FFFFFF', 'fg')}>
               {!ultimate
                 ? 'Get Ultimate to eavesdrop'
                 : on
@@ -177,7 +189,7 @@ export function EavesdropSheet({
         <Txt
           size={14.5}
           weight={600}
-          color="#FFFFFF"
+          color={tc('#FFFFFF', 'fg')}
           center
           onPress={onClose}
           suppressHighlighting

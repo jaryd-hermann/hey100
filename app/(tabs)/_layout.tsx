@@ -17,6 +17,7 @@ import { nextRoute, useMe } from '@/features/account/useMe';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useFlag } from '@/lib/flags';
 import { layout } from '@/theme/tokens';
+import { tc } from '@/theme/color';
 
 const TABS: { name: string; label: string; Icon: React.FC<TabIconProps> }[] = [
   { name: 'chats', label: 'Chats', Icon: ChatsIcon },
@@ -42,7 +43,9 @@ export default function TabsLayout() {
 
   return (
     <Tabs
-      tabBar={(props) => <TabBar {...props} hidden={bounties || pool ? ['bounties'] : ['bounties', 'earn']} />}
+      tabBar={(props) => (
+        <TabBar {...props} hidden={bounties || pool ? ['bounties'] : ['bounties', 'earn']} />
+      )}
       screenOptions={{ headerShown: false }}
     >
       {TABS.map((tab) => (
@@ -134,7 +137,7 @@ function TabBar({ state, navigation, hidden }: BottomTabBarProps & { hidden: str
               width: TILE_W,
               height: TILE_H,
               borderRadius: 12,
-              backgroundColor: '#FFFFFF',
+              backgroundColor: tc('#FFFFFF', 'bg'),
               transform: [{ translateX: Animated.multiply(slide, SLOT) }],
             }}
           />

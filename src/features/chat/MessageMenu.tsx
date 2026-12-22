@@ -10,6 +10,7 @@ import { Txt } from '@/components/ui/Txt';
 import type { ChatMessage } from './api';
 import { MessageRow } from './MessageRow';
 import { ReactionBar } from './ReactionBar';
+import { tc } from '@/theme/color';
 
 const EDIT_MINUTES = 15;
 const DANGER = '#FF6B61';
@@ -64,7 +65,9 @@ export function MessageMenu({
   if (!message) return null;
 
   const editable =
-    mine && !message.poll && Date.now() - new Date(message.created_at).getTime() < EDIT_MINUTES * 60_000;
+    mine &&
+    !message.poll &&
+    Date.now() - new Date(message.created_at).getTime() < EDIT_MINUTES * 60_000;
   const name = message.author?.name || 'them';
   const act = (action: MenuAction) => {
     onClose();
@@ -92,7 +95,7 @@ export function MessageMenu({
     {
       id: 'bookmark',
       label: bookmarked ? 'Remove bookmark' : 'Bookmark',
-      trailing: <Glyph source={glyphs.save} size={17} color="#FFFFFF" />,
+      trailing: <Glyph source={glyphs.save} size={17} color={tc('#FFFFFF', 'fg')} />,
       show: true,
     },
     // Only your own answers leave the app (spec rule 11).
@@ -136,7 +139,7 @@ export function MessageMenu({
         onPress={onClose}
         pointerEvents={open ? 'auto' : 'none'}
         accessibilityLabel="Close menu"
-        style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.72)' }}
+        style={{ flex: 1, backgroundColor: tc('rgba(0,0,0,0.72)', 'bg') }}
       >
         <ScrollView
           contentContainerStyle={{
@@ -176,9 +179,9 @@ export function MessageMenu({
               {
                 width: 240,
                 borderRadius: 16,
-                backgroundColor: '#232825',
+                backgroundColor: tc('#232825', 'bg'),
                 borderWidth: 1,
-                borderColor: 'rgba(255,255,255,0.12)',
+                borderColor: tc('rgba(255,255,255,0.12)', 'line'),
                 overflow: 'hidden',
               },
             ]}
@@ -197,11 +200,15 @@ export function MessageMenu({
                     paddingHorizontal: 16,
                     paddingVertical: 12,
                     borderTopWidth: i === 0 ? 0 : 1,
-                    borderTopColor: 'rgba(255,255,255,0.08)',
-                    backgroundColor: pressed ? 'rgba(255,255,255,0.06)' : 'transparent',
+                    borderTopColor: tc('rgba(255,255,255,0.08)', 'line'),
+                    backgroundColor: pressed ? tc('rgba(255,255,255,0.06)', 'bg') : 'transparent',
                   })}
                 >
-                  <Txt size={15} weight={500} color={r.danger ? DANGER : '#E8ECE7'}>
+                  <Txt
+                    size={15}
+                    weight={500}
+                    color={r.danger ? tc(DANGER, 'fg') : tc('#E8ECE7', 'fg')}
+                  >
                     {r.label}
                   </Txt>
                   {r.trailing ?? null}

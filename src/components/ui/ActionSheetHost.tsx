@@ -3,12 +3,9 @@ import { Pressable, View } from 'react-native';
 
 import { Sheet } from '@/components/ui/Sheet';
 import { Txt } from '@/components/ui/Txt';
-import {
-  clearActionSheet,
-  subscribeActionSheet,
-  type ActionSheetRequest,
-} from '@/lib/actionSheet';
+import { clearActionSheet, subscribeActionSheet, type ActionSheetRequest } from '@/lib/actionSheet';
 import { useTheme } from '@/theme/ThemeProvider';
+import { tc } from '@/theme/color';
 
 type Pending = ActionSheetRequest & { resolve: (index: number) => void };
 
@@ -69,7 +66,7 @@ export function ActionSheetHost() {
                 size={16}
                 weight={isCancel || isDestructive ? 700 : 500}
                 center
-                color={isDestructive ? '#FF4D4D' : c.ink}
+                color={isDestructive ? tc('#FF4D4D', 'fg') : c.ink}
               >
                 {label}
               </Txt>

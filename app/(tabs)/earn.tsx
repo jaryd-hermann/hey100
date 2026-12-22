@@ -14,6 +14,7 @@ import { PayoutsPane } from '@/features/peekPool/PayoutsPane';
 import { PoolPane } from '@/features/peekPool/PoolPane';
 import { useFlag } from '@/lib/flags';
 import { htg, layout } from '@/theme/tokens';
+import { tc } from '@/theme/color';
 
 type Tab = 'bounties' | 'pool' | 'payouts';
 
@@ -42,9 +43,27 @@ export default function EarnTab() {
   if (!bounties && !pool) return <Redirect href="/(tabs)/chats" />;
 
   const tabs: { key: Tab; label: string; color: string; ink: string }[] = [
-    ...(bounties ? [{ key: 'bounties' as const, label: 'Bounties', color: htg.bounty, ink: '#111111' }] : []),
-    ...(pool ? [{ key: 'pool' as const, label: 'Peek Pool', color: htg.pool, ink: '#FFFFFF' }] : []),
-    { key: 'payouts', label: 'Payouts', color: htg.verified, ink: '#111111' },
+    ...(bounties
+      ? [
+          {
+            key: 'bounties' as const,
+            label: 'Bounties',
+            color: tc(htg.bounty, 'fg'),
+            ink: tc('#111111', 'fg'),
+          },
+        ]
+      : []),
+    ...(pool
+      ? [
+          {
+            key: 'pool' as const,
+            label: 'Peek Pool',
+            color: tc(htg.pool, 'fg'),
+            ink: tc('#FFFFFF', 'fg'),
+          },
+        ]
+      : []),
+    { key: 'payouts', label: 'Payouts', color: tc(htg.verified, 'fg'), ink: tc('#111111', 'fg') },
   ];
 
   const refresh = async () => {
@@ -59,8 +78,10 @@ export default function EarnTab() {
   const myActive = board.data?.my_active ?? 0;
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#0E100F' }}>
-      <View style={{ paddingTop: insets.top + 6, paddingHorizontal: 16, paddingBottom: 4, gap: 11 }}>
+    <View style={{ flex: 1, backgroundColor: tc('#0E100F', 'bg') }}>
+      <View
+        style={{ paddingTop: insets.top + 6, paddingHorizontal: 16, paddingBottom: 4, gap: 11 }}
+      >
         <View
           style={{
             flexDirection: 'row',
@@ -69,7 +90,13 @@ export default function EarnTab() {
             minHeight: 36,
           }}
         >
-          <Txt font="logo" size={22} color="#FFFFFF" style={{ lineHeight: 22 }} accessibilityRole="header">
+          <Txt
+            font="logo"
+            size={22}
+            color={tc('#FFFFFF', 'fg')}
+            style={{ lineHeight: 22 }}
+            accessibilityRole="header"
+          >
             Earn
           </Txt>
           {tab === 'bounties' ? (
@@ -80,12 +107,12 @@ export default function EarnTab() {
                 height: 32,
                 paddingHorizontal: 12,
                 borderRadius: 16,
-                backgroundColor: '#171A18',
+                backgroundColor: tc('#171A18', 'bg'),
                 justifyContent: 'center',
                 opacity: pressed ? 0.8 : 1,
               })}
             >
-              <Txt size={12} weight={700} color="#FFFFFF">
+              <Txt size={12} weight={700} color={tc('#FFFFFF', 'fg')}>
                 {myActive ? `My bounties \u00B7 ${myActive}` : 'My bounties'}
               </Txt>
             </Pressable>
@@ -111,7 +138,11 @@ export default function EarnTab() {
         <ScrollView
           contentContainerStyle={{ paddingBottom: layout.tabBarBottom + layout.tabBarHeight + 40 }}
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={MUTED} />
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={() => void refresh()}
+              tintColor={tc(MUTED, 'fg')}
+            />
           }
         >
           {tab === 'pool' ? (

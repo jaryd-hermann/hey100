@@ -30,6 +30,7 @@ import {
 } from '@/features/tldr/api';
 import { listStamp } from '@/lib/time';
 import { htg } from '@/theme/tokens';
+import { tc } from '@/theme/color';
 
 const MUTED = '#8E968F';
 type Turn = { question: string; result?: AskResult; error?: string; partial?: string };
@@ -120,7 +121,10 @@ export default function AskTldr() {
   const groupId = me.data?.primary_group_id;
 
   return (
-    <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: '#0E100F' }}>
+    <KeyboardAvoidingView
+      behavior="padding"
+      style={{ flex: 1, backgroundColor: tc('#0E100F', 'bg') }}
+    >
       <View
         style={{
           paddingTop: insets.top + 6,
@@ -137,7 +141,7 @@ export default function AskTldr() {
           accessibilityLabel="Back"
           style={{ padding: 4 }}
         >
-          <Ionicons name="chevron-back" size={26} color="#E8ECE7" />
+          <Ionicons name="chevron-back" size={26} color={tc('#E8ECE7', 'fg')} />
         </Pressable>
         <Txt size={15} weight={600} style={{ flex: 1 }}>
           Ask
@@ -147,11 +151,11 @@ export default function AskTldr() {
             height: 26,
             paddingHorizontal: 10,
             borderRadius: 13,
-            backgroundColor: '#171A18',
+            backgroundColor: tc('#171A18', 'bg'),
             justifyContent: 'center',
           }}
         >
-          <Txt size={11.5} weight={600} color="#A9B0A9">
+          <Txt size={11.5} weight={600} color={tc('#A9B0A9', 'fg')}>
             {left == null ? 'Unlimited' : `${left} of ${limit} left`}
           </Txt>
         </View>
@@ -162,12 +166,12 @@ export default function AskTldr() {
             width: 34,
             height: 34,
             borderRadius: 17,
-            backgroundColor: '#171A18',
+            backgroundColor: tc('#171A18', 'bg'),
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
-          <Ionicons name="time-outline" size={18} color="#E8ECE7" />
+          <Ionicons name="time-outline" size={18} color={tc('#E8ECE7', 'fg')} />
         </Pressable>
       </View>
 
@@ -182,7 +186,7 @@ export default function AskTldr() {
             <Txt font="mono" size={20} weight={500} lh={1.25}>
               Ask anything. Answers come from founders you can read, cited.
             </Txt>
-            <Txt size={13.5} color={MUTED} lh={1.45}>
+            <Txt size={13.5} color={tc(MUTED, 'fg')} lh={1.45}>
               Your group&rsquo;s answers count once you&rsquo;ve answered that day. Groups above you
               show up as a Peek suggestion.
             </Txt>
@@ -209,15 +213,15 @@ export default function AskTldr() {
                 paddingVertical: 10,
                 borderRadius: 18,
                 borderBottomRightRadius: 6,
-                backgroundColor: htg.yours,
+                backgroundColor: tc(htg.yours, 'bg'),
               }}
             >
-              <Txt size={14} lh={1.4} color="#111">
+              <Txt size={14} lh={1.4} color={tc('#111', 'fg')}>
                 {t.question}
               </Txt>
             </View>
             {t.error ? (
-              <Txt size={14} color="#FF6B6B">
+              <Txt size={14} color={tc('#FF6B6B', 'fg')}>
                 {t.error}
               </Txt>
             ) : !t.result && t.partial ? (
@@ -225,7 +229,7 @@ export default function AskTldr() {
                 {t.partial}
               </Txt>
             ) : !t.result ? (
-              <ActivityIndicator color={MUTED} style={{ alignSelf: 'flex-start' }} />
+              <ActivityIndicator color={tc(MUTED, 'fg')} style={{ alignSelf: 'flex-start' }} />
             ) : (
               <View style={{ gap: 10 }}>
                 <Txt size={14.5} lh={1.5}>
@@ -233,7 +237,7 @@ export default function AskTldr() {
                 </Txt>
                 {t.result.citations.length ? (
                   <>
-                    <Txt font="mono" size={10.5} weight={600} tracking={1} color={MUTED}>
+                    <Txt font="mono" size={10.5} weight={600} tracking={1} color={tc(MUTED, 'fg')}>
                       FROM
                     </Txt>
                     {t.result.citations.map((c) => (
@@ -299,9 +303,9 @@ export default function AskTldr() {
             paddingLeft: 16,
             paddingRight: 6,
             borderRadius: 26,
-            backgroundColor: '#171A18',
+            backgroundColor: tc('#171A18', 'bg'),
             borderWidth: 1,
-            borderColor: 'rgba(232,236,231,0.16)',
+            borderColor: tc('rgba(232,236,231,0.16)', 'line'),
           }}
         >
           <TextInput
@@ -309,14 +313,14 @@ export default function AskTldr() {
             value={text}
             onChangeText={setText}
             placeholder={turns.length ? 'Ask a follow-up…' : 'Ask anything…'}
-            placeholderTextColor={MUTED}
+            placeholderTextColor={tc(MUTED, 'fg')}
             returnKeyType="send"
             onSubmitEditing={() => void ask(text)}
             multiline
             submitBehavior="submit"
             style={{
               flex: 1,
-              color: '#E8ECE7',
+              color: tc('#E8ECE7', 'fg'),
               fontSize: 15,
               lineHeight: 20,
               paddingTop: 14,
@@ -333,7 +337,7 @@ export default function AskTldr() {
             <Glyph
               source={text.trim() && !busy ? glyphs.sendSolid : glyphs.send}
               size={36}
-              color={text.trim() && !busy ? '#FFFFFF' : '#5E655F'}
+              color={text.trim() && !busy ? tc('#FFFFFF', 'fg') : tc('#5E655F', 'fg')}
             />
           </Pressable>
         </View>
@@ -353,23 +357,25 @@ export default function AskTldr() {
                 height: 32,
                 paddingHorizontal: 12,
                 borderRadius: 16,
-                backgroundColor: '#FFFFFF',
+                backgroundColor: tc('#FFFFFF', 'bg'),
                 justifyContent: 'center',
               }}
             >
-              <Txt size={13} weight={700} color="#111">
+              <Txt size={13} weight={700} color={tc('#111', 'fg')}>
                 New chat
               </Txt>
             </Pressable>
           </View>
           {history.isLoading ? (
-            <ActivityIndicator color={MUTED} style={{ marginVertical: 20 }} />
+            <ActivityIndicator color={tc(MUTED, 'fg')} style={{ marginVertical: 20 }} />
           ) : !history.data?.length ? (
-            <Txt size={14} color={MUTED} style={{ marginVertical: 12 }}>
+            <Txt size={14} color={tc(MUTED, 'fg')} style={{ marginVertical: 12 }}>
               Your questions to TLDR show up here.
             </Txt>
           ) : (
-            <View style={{ borderRadius: 16, backgroundColor: '#0E100F', overflow: 'hidden' }}>
+            <View
+              style={{ borderRadius: 16, backgroundColor: tc('#0E100F', 'bg'), overflow: 'hidden' }}
+            >
               {history.data.map((c, i) => (
                 <Pressable
                   key={c.id}
@@ -379,19 +385,19 @@ export default function AskTldr() {
                     paddingVertical: 12,
                     gap: 3,
                     borderTopWidth: i === 0 ? 0 : 1,
-                    borderTopColor: 'rgba(232,236,231,0.08)',
+                    borderTopColor: tc('rgba(232,236,231,0.08)', 'line'),
                     backgroundColor:
                       c.id === conversation.current
-                        ? 'rgba(255,255,255,0.06)'
+                        ? tc('rgba(255,255,255,0.06)', 'bg')
                         : pressed
-                          ? 'rgba(255,255,255,0.04)'
+                          ? tc('rgba(255,255,255,0.04)', 'bg')
                           : 'transparent',
                   })}
                 >
                   <Txt size={14.5} weight={600} numberOfLines={1}>
                     {c.title || 'Untitled'}
                   </Txt>
-                  <Txt size={12} color={MUTED}>
+                  <Txt size={12} color={tc(MUTED, 'fg')}>
                     {listStamp(c.created_at)} · {c.asks} {c.asks === 1 ? 'question' : 'questions'}
                   </Txt>
                 </Pressable>
@@ -413,7 +419,7 @@ function Suggestion({ label, onPress }: { label: string; onPress: () => void }) 
         paddingHorizontal: 12,
         borderRadius: 16,
         borderWidth: 1,
-        borderColor: 'rgba(232,236,231,0.22)',
+        borderColor: tc('rgba(232,236,231,0.22)', 'line'),
         justifyContent: 'center',
       }}
     >
@@ -434,9 +440,9 @@ function CitationCard({ c, onPress }: { c: Citation; onPress: () => void }) {
         gap: 10,
         padding: 12,
         borderRadius: 14,
-        backgroundColor: '#171A18',
+        backgroundColor: tc('#171A18', 'bg'),
         borderWidth: 1,
-        borderColor: 'rgba(232,236,231,0.1)',
+        borderColor: tc('rgba(232,236,231,0.1)', 'line'),
       }}
     >
       <Avatar name={c.author?.name} path={c.author?.avatar_path} seed={c.author?.id} size={28} />
@@ -446,20 +452,20 @@ function CitationCard({ c, onPress }: { c: Citation; onPress: () => void }) {
             {c.author?.name?.split(' ')[0] ?? 'Member'}
           </Txt>
           {mrr ? (
-            <Txt font="mono" size={11} weight={600} color="#C6F24E">
+            <Txt font="mono" size={11} weight={600} color={tc('#C6F24E', 'fg')}>
               {mrr}
             </Txt>
           ) : null}
           <Txt
             size={11}
-            color={MUTED}
+            color={tc(MUTED, 'fg')}
             numberOfLines={1}
             style={{ flexShrink: 1, marginLeft: 'auto' }}
           >
             {c.label}
           </Txt>
         </View>
-        <Txt size={13.5} lh={1.4} color="#C9CEC8">
+        <Txt size={13.5} lh={1.4} color={tc('#C9CEC8', 'fg')}>
           {`\u201C${c.excerpt}\u201D`}
         </Txt>
       </View>

@@ -17,6 +17,7 @@ import {
 } from '@/features/invites/pendingInvite';
 import { getSupabase } from '@/lib/supabase';
 import { htg, palettes } from '@/theme/tokens';
+import { ForceDark } from '@/theme/ThemeProvider';
 
 const c = palettes.dark;
 const MESSAGE = require('../assets/images/glyphs/message.png');
@@ -38,6 +39,14 @@ const NEEDS_CODE =
 
 /** [O1] Splash. Signed-out entry; Continue opens the invite code + sign-in drawer [O1b]. */
 export default function Welcome() {
+  return (
+    <ForceDark>
+      <WelcomeScreen />
+    </ForceDark>
+  );
+}
+
+function WelcomeScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const queryClient = useQueryClient();

@@ -20,6 +20,7 @@ import {
 } from './attachments';
 import { useDictation } from './useDictation';
 import { VideoNoteRecorder } from './VideoNoteRecorder';
+import { tc } from '@/theme/color';
 
 export type ComposerMode = 'answer' | 'chat' | 'thread' | 'dm';
 
@@ -160,9 +161,9 @@ export function Composer({
   return (
     <View
       style={{
-        backgroundColor: panel ? '#171A18' : '#0E100F',
+        backgroundColor: panel ? tc('#171A18', 'bg') : tc('#0E100F', 'bg'),
         borderTopWidth: panel ? 2 : 1,
-        borderTopColor: panel ? htg.yours : 'rgba(232,236,231,0.11)',
+        borderTopColor: panel ? tc(htg.yours, 'line') : tc('rgba(232,236,231,0.11)', 'line'),
         borderTopLeftRadius: panel ? 22 : 0,
         borderTopRightRadius: panel ? 22 : 0,
         paddingHorizontal: 12,
@@ -177,14 +178,14 @@ export function Composer({
             font="mono"
             size={11}
             weight={700}
-            color={htg.yours}
+            color={tc(htg.yours, 'fg')}
             tracking={1}
             style={{ flex: 1 }}
           >
             YOUR ANSWER
           </Txt>
           <Pressable onPress={panel.onClose} hitSlop={10} accessibilityLabel="Close">
-            <Ionicons name="close" size={18} color="#8E968F" />
+            <Ionicons name="close" size={18} color={tc('#8E968F', 'fg')} />
           </Pressable>
         </View>
       ) : null}
@@ -196,21 +197,21 @@ export function Composer({
             style={{
               flex: 1,
               borderLeftWidth: 3,
-              borderLeftColor: htg.verified,
+              borderLeftColor: tc(htg.verified, 'line'),
               paddingLeft: 8,
               gap: 2,
             }}
           >
-            <Txt font="mono" size={10.5} weight={700} color={htg.yours} tracking={1}>
+            <Txt font="mono" size={10.5} weight={700} color={tc(htg.yours, 'fg')} tracking={1}>
               {context.label}
             </Txt>
-            <Txt size={13} color="#C9CEC8" numberOfLines={2}>
+            <Txt size={13} color={tc('#C9CEC8', 'fg')} numberOfLines={2}>
               {context.text}
             </Txt>
           </View>
           {context.onClear ? (
             <Pressable onPress={context.onClear} hitSlop={8} accessibilityLabel="Clear">
-              <Ionicons name="close" size={18} color="#8E968F" />
+              <Ionicons name="close" size={18} color={tc('#8E968F', 'fg')} />
             </Pressable>
           ) : null}
         </View>
@@ -218,8 +219,17 @@ export function Composer({
 
       {dictation.listening ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4 }}>
-          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: '#FF3B30' }} />
-          <Txt font="mono" size={11} weight={700} color="#FFFFFF" tracking={1} style={{ flex: 1 }}>
+          <View
+            style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: tc('#FF3B30', 'bg') }}
+          />
+          <Txt
+            font="mono"
+            size={11}
+            weight={700}
+            color={tc('#FFFFFF', 'fg')}
+            tracking={1}
+            style={{ flex: 1 }}
+          >
             TRANSCRIBING · {Math.floor(dictation.seconds / 60)}:
             {String(dictation.seconds % 60).padStart(2, '0')}
           </Txt>
@@ -230,11 +240,11 @@ export function Composer({
               paddingHorizontal: 12,
               height: 28,
               borderRadius: 14,
-              backgroundColor: '#FFFFFF',
+              backgroundColor: tc('#FFFFFF', 'bg'),
               justifyContent: 'center',
             }}
           >
-            <Txt size={13} weight={700} color="#111">
+            <Txt size={13} weight={700} color={tc('#111', 'fg')}>
               Stop
             </Txt>
           </Pressable>
@@ -262,12 +272,12 @@ export function Composer({
                     width: 20,
                     height: 20,
                     borderRadius: 10,
-                    backgroundColor: '#000',
+                    backgroundColor: tc('#000', 'bg'),
                     alignItems: 'center',
                     justifyContent: 'center',
                   }}
                 >
-                  <Ionicons name="close" size={12} color="#fff" />
+                  <Ionicons name="close" size={12} color={tc('#fff', 'fg')} />
                 </Pressable>
               ) : null}
             </View>
@@ -278,12 +288,12 @@ export function Composer({
                 width: 58,
                 height: 58,
                 borderRadius: 10,
-                backgroundColor: '#232825',
+                backgroundColor: tc('#232825', 'bg'),
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
             >
-              <ActivityIndicator color="#FFFFFF" />
+              <ActivityIndicator color={tc('#FFFFFF', 'fg')} />
             </View>
           ) : null}
         </ScrollView>
@@ -291,17 +301,19 @@ export function Composer({
 
       {progress !== null ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 4 }}>
-          <View style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: '#232825' }}>
+          <View
+            style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: tc('#232825', 'bg') }}
+          >
             <View
               style={{
                 width: `${Math.round(progress * 100)}%`,
                 height: 4,
                 borderRadius: 2,
-                backgroundColor: htg.yours,
+                backgroundColor: tc(htg.yours, 'bg'),
               }}
             />
           </View>
-          <Txt font="mono" size={11} weight={700} color="#8E968F">
+          <Txt font="mono" size={11} weight={700} color={tc('#8E968F', 'fg')}>
             {Math.round(progress * 100)}%
           </Txt>
           <Pressable
@@ -310,7 +322,7 @@ export function Composer({
             accessibilityRole="button"
             accessibilityLabel="Cancel upload"
           >
-            <Txt size={13} weight={700} color={htg.yours}>
+            <Txt size={13} weight={700} color={tc(htg.yours, 'fg')}>
               Cancel
             </Txt>
           </Pressable>
@@ -326,12 +338,12 @@ export function Composer({
               width: 38,
               height: 38,
               borderRadius: 19,
-              backgroundColor: htg.yours,
+              backgroundColor: tc(htg.yours, 'bg'),
               alignItems: 'center',
               justifyContent: 'center',
             }}
           >
-            <Ionicons name="bulb" size={18} color={htg.yoursInk} />
+            <Ionicons name="bulb" size={18} color={tc(htg.yoursInk, 'fg')} />
           </Pressable>
         ) : null}
         <Pressable
@@ -342,25 +354,25 @@ export function Composer({
             width: 38,
             height: 38,
             borderRadius: 19,
-            backgroundColor: '#232825',
+            backgroundColor: tc('#232825', 'bg'),
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
-          <Ionicons name="add" size={22} color="#FFFFFF" />
+          <Ionicons name="add" size={22} color={tc('#FFFFFF', 'fg')} />
         </Pressable>
         <View
           style={{
             flex: 1,
             minHeight: 38,
             borderRadius: 19,
-            backgroundColor: '#171A18',
+            backgroundColor: tc('#171A18', 'bg'),
             borderWidth: answering ? 1.5 : 1,
             borderColor: dictation.listening
-              ? '#FF3B30'
+              ? tc('#FF3B30', 'line')
               : answering
-                ? htg.yours
-                : 'rgba(232,236,231,0.11)',
+                ? tc(htg.yours, 'line')
+                : tc('rgba(232,236,231,0.11)', 'line'),
             paddingLeft: 14,
             paddingRight: dictation.available ? 4 : 14,
             flexDirection: 'row',
@@ -375,13 +387,13 @@ export function Composer({
               if (error) setError(null);
             }}
             placeholder={PLACEHOLDER[mode]}
-            placeholderTextColor="#8E968F"
+            placeholderTextColor={tc('#8E968F', 'fg')}
             multiline
             autoFocus={!!panel}
             maxLength={4000}
             style={{
               flex: 1,
-              color: '#FFFFFF',
+              color: tc('#FFFFFF', 'fg'),
               fontSize: 15.5,
               paddingVertical: 9,
               maxHeight: answering ? 180 : 120,
@@ -395,7 +407,7 @@ export function Composer({
               hitSlop={6}
               style={{ width: 32, height: 36, alignItems: 'center', justifyContent: 'center' }}
             >
-              <Glyph source={glyphs.podcast} size={20} color="#FFFFFF" />
+              <Glyph source={glyphs.podcast} size={20} color={tc('#FFFFFF', 'fg')} />
             </Pressable>
           ) : null}
         </View>
@@ -407,12 +419,12 @@ export function Composer({
           style={{ width: 38, height: 38, alignItems: 'center', justifyContent: 'center' }}
         >
           {sending ? (
-            <ActivityIndicator color="#FFFFFF" />
+            <ActivityIndicator color={tc('#FFFFFF', 'fg')} />
           ) : (
             <Glyph
               source={ready ? glyphs.sendSolid : glyphs.send}
               size={36}
-              color={ready ? '#FFFFFF' : '#5E655F'}
+              color={ready ? tc('#FFFFFF', 'fg') : tc('#5E655F', 'fg')}
             />
           )}
         </Pressable>
@@ -428,9 +440,9 @@ export function Composer({
           <Ionicons
             name={alsoInGroup ? 'checkbox' : 'square-outline'}
             size={18}
-            color={alsoInGroup ? htg.yours : '#8E968F'}
+            color={alsoInGroup ? tc(htg.yours, 'fg') : tc('#8E968F', 'fg')}
           />
-          <Txt size={13} color="#C9CEC8">
+          <Txt size={13} color={tc('#C9CEC8', 'fg')}>
             Also send to group
           </Txt>
         </Pressable>
@@ -443,7 +455,7 @@ export function Composer({
           accessibilityRole="button"
           style={{ alignSelf: 'center', paddingVertical: 2 }}
         >
-          <Txt size={13} weight={600} color={htg.yours}>
+          <Txt size={13} weight={600} color={tc(htg.yours, 'fg')}>
             {footer.label}
           </Txt>
         </Pressable>
@@ -451,14 +463,14 @@ export function Composer({
 
       {error || dictation.error ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 4 }}>
-          <Txt size={13} color="#FF6B61" style={{ flex: 1 }}>
+          <Txt size={13} color={tc('#FF6B61', 'fg')} style={{ flex: 1 }}>
             {error ?? dictation.error}
           </Txt>
           {failed && error ? (
             <Txt
               size={13}
               weight={700}
-              color={htg.yours}
+              color={tc(htg.yours, 'fg')}
               accessibilityRole="button"
               onPress={() => void send()}
               suppressHighlighting
@@ -503,15 +515,15 @@ function AttachmentThumb({ item }: { item: Attachment }) {
           width: 150,
           height: 58,
           borderRadius: 10,
-          backgroundColor: '#232825',
+          backgroundColor: tc('#232825', 'bg'),
           flexDirection: 'row',
           alignItems: 'center',
           gap: 8,
           paddingHorizontal: 10,
         }}
       >
-        <Glyph source={glyphs.file} size={22} color="#FFFFFF" />
-        <Txt size={12.5} color="#FFFFFF" numberOfLines={2} style={{ flex: 1 }}>
+        <Glyph source={glyphs.file} size={22} color={tc('#FFFFFF', 'fg')} />
+        <Txt size={12.5} color={tc('#FFFFFF', 'fg')} numberOfLines={2} style={{ flex: 1 }}>
           {item.name}
         </Txt>
       </View>
@@ -526,7 +538,7 @@ function AttachmentThumb({ item }: { item: Attachment }) {
         height: 58,
         borderRadius: 10,
         overflow: 'hidden',
-        backgroundColor: '#232825',
+        backgroundColor: tc('#232825', 'bg'),
       }}
     >
       {uri ? <Image source={{ uri }} autoplay style={{ width: 58, height: 58 }} /> : null}
@@ -541,11 +553,13 @@ function AttachmentThumb({ item }: { item: Attachment }) {
             gap: 2,
             paddingHorizontal: 3,
             borderRadius: 4,
-            backgroundColor: 'rgba(0,0,0,0.6)',
+            backgroundColor: tc('rgba(0,0,0,0.6)', 'bg'),
           }}
         >
-          {item.kind === 'video' ? <Ionicons name="videocam" size={10} color="#FFFFFF" /> : null}
-          <Txt font="mono" size={9.5} weight={700} color="#FFFFFF">
+          {item.kind === 'video' ? (
+            <Ionicons name="videocam" size={10} color={tc('#FFFFFF', 'fg')} />
+          ) : null}
+          <Txt font="mono" size={9.5} weight={700} color={tc('#FFFFFF', 'fg')}>
             {item.kind === 'gif' ? 'GIF' : formatDuration(item.durationMs)}
           </Txt>
         </View>

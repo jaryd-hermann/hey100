@@ -32,6 +32,7 @@ import { formatMrr } from '@/features/revenue/api';
 import { publicUrl } from '@/lib/supabase';
 import { useTheme } from '@/theme/ThemeProvider';
 import { htg } from '@/theme/tokens';
+import { tc } from '@/theme/color';
 
 const PROVIDER = { stripe: 'STRIPE', revenuecat: 'REVENUECAT', github: 'GITHUB' } as const;
 
@@ -54,8 +55,10 @@ export default function MyProfile() {
   const product = me.data?.product;
   const revenue = me.data?.revenue;
   const changesLeft = me.data?.entitlements.category_changes_left ?? 0;
-  const categoryLabel = categories.data?.find((cat) => cat.slug === product?.category)?.label ?? null;
-  const secondLabel = categories.data?.find((cat) => cat.slug === product?.category_2)?.label ?? null;
+  const categoryLabel =
+    categories.data?.find((cat) => cat.slug === product?.category)?.label ?? null;
+  const secondLabel =
+    categories.data?.find((cat) => cat.slug === product?.category_2)?.label ?? null;
 
   const refreshGroups = () =>
     Promise.all([
@@ -72,7 +75,10 @@ export default function MyProfile() {
 
   const changeCategory = () => {
     if (changesLeft <= 0) {
-      Alert.alert('No changes left', 'You can change your category twice a month. Try again next month.');
+      Alert.alert(
+        'No changes left',
+        'You can change your category twice a month. Try again next month.',
+      );
       return;
     }
     setCategorySheet(true);
@@ -110,10 +116,16 @@ export default function MyProfile() {
       return;
     }
     showActionSheet(
-      { title: g.label, options: ['Open', 'Leave group', 'Cancel'], destructiveButtonIndex: 1, cancelButtonIndex: 2 },
+      {
+        title: g.label,
+        options: ['Open', 'Leave group', 'Cancel'],
+        destructiveButtonIndex: 1,
+        cancelButtonIndex: 2,
+      },
       (index) => {
         if (index === 0) router.push({ pathname: '/group/[id]', params: { id: g.group_id } });
-        if (index === 1) confirmLeave(g.label, () => void run(leaveGroup(g.group_id), `Left ${g.label}`));
+        if (index === 1)
+          confirmLeave(g.label, () => void run(leaveGroup(g.group_id), `Left ${g.label}`));
       },
     );
   };
@@ -125,7 +137,11 @@ export default function MyProfile() {
       return;
     }
     showActionSheet(
-      { title: 'Join another category', options: [...list.map((g) => `${g.label} · ${g.member_count}`), 'Cancel'], cancelButtonIndex: list.length },
+      {
+        title: 'Join another category',
+        options: [...list.map((g) => `${g.label} · ${g.member_count}`), 'Cancel'],
+        cancelButtonIndex: list.length,
+      },
       (index) => {
         const g = list[index];
         if (g) void run(joinCategoryGroup(g.group_id), `Joined ${g.label}`);
@@ -149,25 +165,68 @@ export default function MyProfile() {
       <BackHeader
         title="Profile"
         right={
-          <Pressable onPress={() => router.push('/settings')} hitSlop={10} accessibilityLabel="Settings">
+          <Pressable
+            onPress={() => router.push('/settings')}
+            hitSlop={10}
+            accessibilityLabel="Settings"
+          >
             <Glyph source={glyphs.cog} size={22} color={c.ink} />
           </Pressable>
         }
       />
-      <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: insets.bottom + 30, gap: 22 }}>
+      <ScrollView
+        contentContainerStyle={{ padding: 18, paddingBottom: insets.bottom + 30, gap: 22 }}
+      >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-          <Pressable onPress={() => router.push('/me/edit/about')} accessibilityLabel="Edit photo and name">
-            <Avatar name={profile.name} path={profile.avatar_path} seed={profile.id} size={76} ring={htg.yours} ringWidth={2.5} />
-            <View style={{ position: 'absolute', right: -3, bottom: -3, width: 28, height: 28, borderRadius: 14, backgroundColor: '#FFFFFF', borderWidth: 2, borderColor: c.bg, alignItems: 'center', justifyContent: 'center' }}>
-              <Ionicons name="pencil" size={13} color="#111111" />
+          <Pressable
+            onPress={() => router.push('/me/edit/about')}
+            accessibilityLabel="Edit photo and name"
+          >
+            <Avatar
+              name={profile.name}
+              path={profile.avatar_path}
+              seed={profile.id}
+              size={76}
+              ring={tc(htg.yours, 'bg')}
+              ringWidth={2.5}
+            />
+            <View
+              style={{
+                position: 'absolute',
+                right: -3,
+                bottom: -3,
+                width: 28,
+                height: 28,
+                borderRadius: 14,
+                backgroundColor: tc('#FFFFFF', 'bg'),
+                borderWidth: 2,
+                borderColor: c.bg,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Ionicons name="pencil" size={13} color={tc('#111111', 'fg')} />
             </View>
           </Pressable>
           <View style={{ flex: 1, gap: 7, alignItems: 'flex-start' }}>
             <Txt font="mono" size={22} weight={700} tracking={-0.6} numberOfLines={1}>
               {profile.name || 'You'}
             </Txt>
-            <View style={{ paddingHorizontal: 10, height: 26, borderRadius: 13, justifyContent: 'center', backgroundColor: verified ? htg.yours : c.raised }}>
-              <Txt font="mono" size={12} weight={700} color={verified ? htg.yoursInk : c.ink}>
+            <View
+              style={{
+                paddingHorizontal: 10,
+                height: 26,
+                borderRadius: 13,
+                justifyContent: 'center',
+                backgroundColor: verified ? tc(htg.yours, 'bg') : c.raised,
+              }}
+            >
+              <Txt
+                font="mono"
+                size={12}
+                weight={700}
+                color={verified ? tc(htg.yoursInk, 'fg') : c.ink}
+              >
                 {revenueLine}
               </Txt>
             </View>
@@ -175,7 +234,14 @@ export default function MyProfile() {
           <Pressable
             onPress={() => router.push({ pathname: '/u/[id]', params: { id: profile.id } })}
             hitSlop={6}
-            style={{ paddingHorizontal: 14, height: 32, borderRadius: 16, justifyContent: 'center', borderWidth: 1.5, borderColor: 'rgba(232,236,231,0.35)' }}
+            style={{
+              paddingHorizontal: 14,
+              height: 32,
+              borderRadius: 16,
+              justifyContent: 'center',
+              borderWidth: 1.5,
+              borderColor: tc('rgba(232,236,231,0.35)', 'line'),
+            }}
           >
             <Txt size={13} weight={700}>
               Preview
@@ -187,20 +253,36 @@ export default function MyProfile() {
           <Row
             left={
               product?.icon_path ? (
-                <Image source={{ uri: publicUrl('product-icons', product.icon_path) }} style={{ width: 36, height: 36, borderRadius: 9 }} />
+                <Image
+                  source={{ uri: publicUrl('product-icons', product.icon_path) }}
+                  style={{ width: 36, height: 36, borderRadius: 9 }}
+                />
               ) : (
-                <View style={{ width: 36, height: 36, borderRadius: 9, backgroundColor: c.raised }} />
+                <View
+                  style={{ width: 36, height: 36, borderRadius: 9, backgroundColor: c.raised }}
+                />
               )
             }
             label={product?.name ?? 'Add your product'}
             sub={product?.one_liner || null}
             onPress={() => router.push('/me/edit/product')}
           />
-          <Row icon="grid-outline" label="Category" value={categoryLabel} sub={`${secondLabel ? `Also ${secondLabel} · ` : ''}${changesLeft} of 2 changes left this month`} onPress={changeCategory} />
+          <Row
+            icon="grid-outline"
+            label="Category"
+            value={categoryLabel}
+            sub={`${secondLabel ? `Also ${secondLabel} · ` : ''}${changesLeft} of 2 changes left this month`}
+            onPress={changeCategory}
+          />
         </Section>
 
         <Section title="About">
-          <Row icon="person-outline" label="Name, bio and socials" sub={profile.bio || null} onPress={() => router.push('/me/edit/about')} />
+          <Row
+            icon="person-outline"
+            label="Name, bio and socials"
+            sub={profile.bio || null}
+            onPress={() => router.push('/me/edit/about')}
+          />
           <Row
             icon="cash-outline"
             label="Revenue"
@@ -211,11 +293,22 @@ export default function MyProfile() {
         </Section>
 
         <Section title="Activity">
-          <Row icon="chatbubble-outline" label="Answers" value={String(activity.data?.answers ?? 0)} />
-          <Row icon="help-circle-outline" label="Questions asked" value={`${activity.data?.questions_asked ?? 0} · ${activity.data?.questions_picked ?? 0} picked`} />
+          <Row
+            icon="chatbubble-outline"
+            label="Answers"
+            value={String(activity.data?.answers ?? 0)}
+          />
+          <Row
+            icon="help-circle-outline"
+            label="Questions asked"
+            value={`${activity.data?.questions_asked ?? 0} · ${activity.data?.questions_picked ?? 0} picked`}
+          />
         </Section>
 
-        <Section title="Your groups" footer="Leaving a group hides it until you rejoin. Your placement doesn\u2019t change.">
+        <Section
+          title="Your groups"
+          footer="Leaving a group hides it until you rejoin. Your placement doesn\u2019t change."
+        >
           {(groups.data ?? []).map((g) => (
             <Row
               key={g.group_id}

@@ -8,6 +8,7 @@ import { useFlag } from '@/lib/flags';
 import { htg } from '@/theme/tokens';
 
 import { formatMoney, maxPayout, useBountiesBoard } from './api';
+import { tc } from '@/theme/color';
 
 /** [B0] Chats entry: only with the flag on, the server switch on and a live bounty. */
 export function BountiesBanner() {
@@ -31,9 +32,9 @@ export function BountiesBanner() {
         paddingHorizontal: 12,
         marginBottom: 10,
         borderRadius: 16,
-        backgroundColor: htg.bounty,
+        backgroundColor: tc(htg.bounty, 'bg'),
         borderWidth: 2,
-        borderColor: '#111111',
+        borderColor: tc('#111111', 'line'),
         shadowColor: '#000000',
         shadowOpacity: 1,
         shadowRadius: 0,
@@ -41,16 +42,16 @@ export function BountiesBanner() {
         transform: [{ translateY: pressed ? 2 : 0 }],
       })}
     >
-      <Glyph source={glyphs.coin} size={26} color={htg.bountyInk} />
+      <Glyph source={glyphs.coin} size={26} color={tc(htg.bountyInk, 'fg')} />
       <View style={{ flex: 1, gap: 1 }}>
-        <Txt size={14} weight={700} color={htg.bountyInk}>
+        <Txt size={14} weight={700} color={tc(htg.bountyInk, 'fg')}>
           {top ? `Bounties \u00B7 earn up to ${formatMoney(top)}` : 'Bounties'}
         </Txt>
-        <Txt size={12} color={htg.bountyInk}>
+        <Txt size={12} color={tc(htg.bountyInk, 'fg')}>
           Bring in founders with verified revenue
         </Txt>
       </View>
-      <Txt size={18} weight={700} color={htg.bountyInk}>
+      <Txt size={18} weight={700} color={tc(htg.bountyInk, 'fg')}>
         ›
       </Txt>
     </Pressable>

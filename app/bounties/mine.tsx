@@ -33,6 +33,7 @@ import {
 } from '@/features/bounties/parts';
 import { useBandLabel } from '@/features/onboarding/useReference';
 import { htg } from '@/theme/tokens';
+import { tc } from '@/theme/color';
 
 export default function MyBountiesRoute() {
   return (
@@ -51,7 +52,7 @@ function MyBounties() {
   const rows = mine.data ?? [];
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#0E100F' }}>
+    <View style={{ flex: 1, backgroundColor: tc('#0E100F', 'bg') }}>
       <View
         style={{
           paddingTop: insets.top + 4,
@@ -67,7 +68,7 @@ function MyBounties() {
           accessibilityLabel="Back"
           style={{ paddingVertical: 4, width: 44 }}
         >
-          <Ionicons name="chevron-back" size={26} color="#E8ECE7" />
+          <Ionicons name="chevron-back" size={26} color={tc('#E8ECE7', 'fg')} />
         </Pressable>
         <Pressable
           onPress={() => router.push('/bounties/earnings')}
@@ -79,11 +80,11 @@ function MyBounties() {
             height: 32,
             paddingHorizontal: 12,
             borderRadius: 16,
-            backgroundColor: '#171A18',
+            backgroundColor: tc('#171A18', 'bg'),
             opacity: pressed ? 0.8 : 1,
           })}
         >
-          <Glyph source={glyphs.coin} size={16} color={htg.bounty} />
+          <Glyph source={glyphs.coin} size={16} color={tc(htg.bounty, 'fg')} />
           <Txt size={12.5} weight={700}>
             Earnings
           </Txt>
@@ -101,7 +102,7 @@ function MyBounties() {
           <RefreshControl
             refreshing={mine.isRefetching}
             onRefresh={() => void mine.refetch()}
-            tintColor={MUTED}
+            tintColor={tc(MUTED, 'fg')}
           />
         }
       >
@@ -109,10 +110,10 @@ function MyBounties() {
           My bounties
         </Txt>
         {mine.isLoading ? (
-          <ActivityIndicator color={MUTED} style={{ marginTop: 30 }} />
+          <ActivityIndicator color={tc(MUTED, 'fg')} style={{ marginTop: 30 }} />
         ) : !rows.length ? (
           <View style={{ gap: 14, paddingTop: 8 }}>
-            <Txt size={14.5} color={MUTED} lh={1.45}>
+            <Txt size={14.5} color={tc(MUTED, 'fg')} lh={1.45}>
               Accept a bounty and every founder who joins with your code shows up here, step by
               step, until it&rsquo;s paid.
             </Txt>
@@ -151,26 +152,26 @@ function AcceptBlock({ row, myBand }: { row: MyBounty; myBand: string | null }) 
           paddingHorizontal: 14,
           borderRadius: 16,
           borderWidth: 1.5,
-          borderColor: live ? htg.bounty : CARD_LINE,
+          borderColor: live ? tc(htg.bounty, 'line') : tc(CARD_LINE, 'line'),
           gap: 8,
         }}
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <BandChip label={row.band_label} mine={row.band_label === myBand} />
-          <Txt size={13} weight={600} color="#C9CEC8">
+          <Txt size={13} weight={600} color={tc('#C9CEC8', 'fg')}>
             {row.category_label}
           </Txt>
           <Txt
             font="mono"
             size={18}
             weight={600}
-            color={htg.verified}
+            color={tc(htg.verified, 'fg')}
             style={{ marginLeft: 'auto' }}
           >
             {formatMoney(row.price_cents)}
           </Txt>
         </View>
-        <Txt size={12} color={MUTED}>
+        <Txt size={12} color={tc(MUTED, 'fg')}>
           Accepted {shortDate(row.accepted_at)} ·{' '}
           {live
             ? `${row.slots_left} of ${row.slots} left · ends ${shortDate(row.ends_at)}`
@@ -184,22 +185,22 @@ function AcceptBlock({ row, myBand }: { row: MyBounty; myBand: string | null }) 
               gap: 10,
               paddingTop: 8,
               borderTopWidth: 1,
-              borderTopColor: CARD_LINE,
+              borderTopColor: tc(CARD_LINE, 'line'),
             }}
           >
             <View style={{ flex: 1 }}>
               <Txt size={13.5} weight={600}>
                 Show me on &ldquo;Who&rsquo;s on this&rdquo;
               </Txt>
-              <Txt size={12} color={MUTED}>
+              <Txt size={12} color={tc(MUTED, 'fg')}>
                 Name, product and band only
               </Txt>
             </View>
             <Switch
               value={row.show_on_board}
               onValueChange={setShow}
-              trackColor={{ true: htg.bounty }}
-              ios_backgroundColor="#232825"
+              trackColor={{ true: tc(htg.bounty, 'bg') }}
+              ios_backgroundColor={tc('#232825', 'bg')}
               accessibilityLabel="Show me on Who's on this"
             />
           </View>
@@ -210,7 +211,7 @@ function AcceptBlock({ row, myBand }: { row: MyBounty; myBand: string | null }) 
       {row.founders.length ? (
         row.founders.map((f) => <FounderCard key={f.id} founder={f} myBand={myBand} />)
       ) : (
-        <Txt size={13.5} color={MUTED} lh={1.4}>
+        <Txt size={13.5} color={tc(MUTED, 'fg')} lh={1.4}>
           Nobody yet. Founders count once they use your code after you accepted.
         </Txt>
       )}

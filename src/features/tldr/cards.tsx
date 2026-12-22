@@ -18,6 +18,7 @@ import {
   type TldrQuestion,
   type TldrTheme,
 } from './api';
+import { tc } from '@/theme/color';
 
 const MUTED = '#8E968F';
 const CARD = '#171A18';
@@ -29,7 +30,7 @@ const THEME_INK: Record<string, string> = {
   '#E8ECE7': '#111',
 };
 
-function Kicker({ children, color = MUTED }: { children: string; color?: string }) {
+function Kicker({ children, color = tc(MUTED, 'bg') }: { children: string; color?: string }) {
   return (
     <Txt
       font="mono"
@@ -55,11 +56,11 @@ function PeekPill({ open }: { open?: boolean }) {
         height: 28,
         paddingHorizontal: 10,
         borderRadius: 14,
-        backgroundColor: '#FFFFFF',
+        backgroundColor: tc('#FFFFFF', 'bg'),
       }}
     >
-      <Glyph source={open ? glyphs.unlock : glyphs.eye} size={14} color="#111" />
-      <Txt size={11.5} weight={700} color="#111">
+      <Glyph source={open ? glyphs.unlock : glyphs.eye} size={14} color={tc('#111', 'fg')} />
+      <Txt size={11.5} weight={700} color={tc('#111', 'fg')}>
         {open ? 'Open' : 'Peek'}
       </Txt>
     </View>
@@ -76,11 +77,11 @@ function TopPeekedTag() {
         paddingHorizontal: 7,
         paddingVertical: 2,
         borderRadius: 8,
-        backgroundColor: '#FFFFFF',
+        backgroundColor: tc('#FFFFFF', 'bg'),
       }}
     >
-      <Glyph source={glyphs.eye} size={10} color="#111" />
-      <Txt font="mono" size={9} weight={700} color="#111">
+      <Glyph source={glyphs.eye} size={10} color={tc('#111', 'fg')} />
+      <Txt font="mono" size={9} weight={700} color={tc('#111', 'fg')}>
         TOP PEEKED
       </Txt>
     </View>
@@ -101,12 +102,18 @@ function AuthorLine({ author, size = 24 }: { author: TldrAuthor | null; size?: n
         {author.name?.split(' ')[0] ?? 'Member'}
       </Txt>
       {author.product_name ? (
-        <Txt size={12} color={MUTED} numberOfLines={1} style={{ flexShrink: 1 }}>
+        <Txt size={12} color={tc(MUTED, 'fg')} numberOfLines={1} style={{ flexShrink: 1 }}>
           building {author.product_name}
         </Txt>
       ) : null}
       {mrr ? (
-        <Txt font="mono" size={11} weight={600} color="#C6F24E" style={{ marginLeft: 'auto' }}>
+        <Txt
+          font="mono"
+          size={11}
+          weight={600}
+          color={tc('#C6F24E', 'fg')}
+          style={{ marginLeft: 'auto' }}
+        >
           {mrr}
         </Txt>
       ) : null}
@@ -118,8 +125,7 @@ function AuthorLine({ author, size = 24 }: { author: TldrAuthor | null; size?: n
 function useOpen() {
   const router = useRouter();
   return (groupId: string, date?: string | null) => {
-    if (date)
-      router.push({ pathname: '/group/[id]/day/[date]', params: { id: groupId, date } });
+    if (date) router.push({ pathname: '/group/[id]/day/[date]', params: { id: groupId, date } });
     else router.push({ pathname: '/group/[id]', params: { id: groupId } });
   };
 }
@@ -133,9 +139,11 @@ export function QuestionCard({ q }: { q: TldrQuestion }) {
       style={{
         padding: 14,
         borderRadius: 18,
-        backgroundColor: '#000',
+        backgroundColor: tc('#000', 'bg'),
         borderWidth: 1,
-        borderColor: q.eavesdropped ? htg.eavesdrop : 'rgba(232,236,231,0.2)',
+        borderColor: q.eavesdropped
+          ? tc(htg.eavesdrop, 'line')
+          : tc('rgba(232,236,231,0.2)', 'line'),
         gap: 8,
       }}
     >
@@ -149,15 +157,15 @@ export function QuestionCard({ q }: { q: TldrQuestion }) {
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 }}>
           <Kicker
-            color={q.eavesdropped ? htg.eavesdrop : MUTED}
+            color={q.eavesdropped ? tc(htg.eavesdrop, 'fg') : tc(MUTED, 'fg')}
           >{`Top question · ${q.label}`}</Kicker>
           {q.top_peeked ? <TopPeekedTag /> : null}
         </View>
-        <Txt font="mono" size={12} weight={700} color={MONEY}>
+        <Txt font="mono" size={12} weight={700} color={tc(MONEY, 'fg')}>
           {formatMrr(q.participant_mrr_cents)}
         </Txt>
       </View>
-      <Txt font="mono" size={16} weight={500} lh={1.25} color="#FFFFFF">
+      <Txt font="mono" size={16} weight={500} lh={1.25} color={tc('#FFFFFF', 'fg')}>
         {q.question}
       </Txt>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -170,14 +178,14 @@ export function QuestionCard({ q }: { q: TldrQuestion }) {
                   marginLeft: i ? -7 : 0,
                   borderRadius: 13,
                   borderWidth: 2,
-                  borderColor: '#000',
+                  borderColor: tc('#000', 'line'),
                 }}
               >
                 <Avatar name={a.name} path={a.avatar_path} seed={a.id} size={22} />
               </View>
             ))}
           </View>
-          <Txt size={12} color={MUTED} numberOfLines={1}>
+          <Txt size={12} color={tc(MUTED, 'fg')} numberOfLines={1}>
             {`${q.answers} ${q.answers === 1 ? 'answer' : 'answers'} · ${q.replies} ${q.replies === 1 ? 'reply' : 'replies'}`}
           </Txt>
         </View>
@@ -194,11 +202,11 @@ function AnswerPill() {
         height: 28,
         paddingHorizontal: 10,
         borderRadius: 14,
-        backgroundColor: htg.yours,
+        backgroundColor: tc(htg.yours, 'bg'),
         justifyContent: 'center',
       }}
     >
-      <Txt size={11.5} weight={700} color="#111">
+      <Txt size={11.5} weight={700} color={tc('#111', 'fg')}>
         Answer to read
       </Txt>
     </View>
@@ -214,9 +222,9 @@ export function AnswerCard({ a }: { a: TldrAnswer }) {
       style={{
         padding: 14,
         borderRadius: 18,
-        backgroundColor: CARD,
+        backgroundColor: tc(CARD, 'bg'),
         borderWidth: 1,
-        borderColor: pink ? htg.eavesdrop : 'rgba(232,236,231,0.12)',
+        borderColor: pink ? tc(htg.eavesdrop, 'line') : tc('rgba(232,236,231,0.12)', 'line'),
         gap: 8,
       }}
     >
@@ -229,16 +237,18 @@ export function AnswerCard({ a }: { a: TldrAnswer }) {
         }}
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 }}>
-          <Kicker color={pink ? htg.eavesdrop : MUTED}>{`Top answer · ${a.label}`}</Kicker>
+          <Kicker
+            color={pink ? tc(htg.eavesdrop, 'fg') : tc(MUTED, 'fg')}
+          >{`Top answer · ${a.label}`}</Kicker>
           {a.top_peeked ? <TopPeekedTag /> : null}
         </View>
         {a.reply_mrr_cents ? (
-          <Txt font="mono" size={12} weight={700} color={MONEY}>
+          <Txt font="mono" size={12} weight={700} color={tc(MONEY, 'fg')}>
             {`${formatMrr(a.reply_mrr_cents)} in replies`}
           </Txt>
         ) : null}
       </View>
-      <Txt size={12.5} color={MUTED} numberOfLines={2}>
+      <Txt size={12.5} color={tc(MUTED, 'fg')} numberOfLines={2}>
         {a.question}
       </Txt>
       <AuthorLine author={a.author} />
@@ -249,7 +259,7 @@ export function AnswerCard({ a }: { a: TldrAnswer }) {
         <View
           style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
         >
-          <Txt size={12} color={MUTED}>
+          <Txt size={12} color={tc(MUTED, 'fg')}>
             Peek to read the rest and the replies
           </Txt>
           <PeekPill />
@@ -262,8 +272,8 @@ export function AnswerCard({ a }: { a: TldrAnswer }) {
 export function InsightCard({ i }: { i: TldrInsight }) {
   const pink = i.eavesdropped && !i.yours;
   const group = i.kind === 'group_insight';
-  const bg = pink ? htg.eavesdrop : group ? htg.yours : CARD;
-  const ink = pink ? '#FFFFFF' : group ? '#111' : '#E8ECE7';
+  const bg = pink ? tc(htg.eavesdrop, 'bg') : group ? tc(htg.yours, 'bg') : tc(CARD, 'bg');
+  const ink = pink ? tc('#FFFFFF', 'fg') : group ? tc('#111', 'fg') : tc('#E8ECE7', 'fg');
   const kicker = group
     ? `${i.yours ? 'Your group' : (i.label ?? 'Group')}${i.theme_label ? ` · ${i.theme_label}` : ''}`
     : `Across groups · ${i.theme_label ?? 'Theme'}`;
@@ -274,11 +284,13 @@ export function InsightCard({ i }: { i: TldrInsight }) {
         borderRadius: 18,
         backgroundColor: bg,
         borderWidth: group ? 2 : 1,
-        borderColor: group ? '#111' : 'rgba(232,236,231,0.12)',
+        borderColor: group ? tc('#111', 'line') : tc('rgba(232,236,231,0.12)', 'line'),
         gap: 6,
       }}
     >
-      <Kicker color={group ? (pink ? '#FFFFFF' : '#3A3A14') : MUTED}>{kicker}</Kicker>
+      <Kicker color={group ? (pink ? tc('#FFFFFF', 'fg') : tc('#3A3A14', 'fg')) : tc(MUTED, 'fg')}>
+        {kicker}
+      </Kicker>
       <Txt font="mono" size={15} weight={500} lh={1.25} color={ink}>
         {i.text}
       </Txt>
@@ -294,19 +306,19 @@ export function InsightCard({ i }: { i: TldrInsight }) {
 export function SavedCard({ b, onUnsave }: { b: Bookmark; onUnsave?: () => void }) {
   const open = useOpen();
   const tag = b.mine
-    ? { bg: htg.yours, fg: '#111' }
+    ? { bg: tc(htg.yours, 'bg'), fg: tc('#111', 'fg') }
     : b.eavesdropped
-      ? { bg: htg.eavesdrop, fg: '#FFF' }
-      : { bg: '#000', fg: '#FFF' };
+      ? { bg: tc(htg.eavesdrop, 'bg'), fg: tc('#FFF', 'fg') }
+      : { bg: tc('#000', 'bg'), fg: tc('#FFF', 'fg') };
   return (
     <Pressable
       onPress={() => b.group_id && !b.removed && open(b.group_id, b.question_date)}
       style={{
         padding: 14,
         borderRadius: 18,
-        backgroundColor: CARD,
+        backgroundColor: tc(CARD, 'bg'),
         borderWidth: 1,
-        borderColor: 'rgba(232,236,231,0.12)',
+        borderColor: tc('rgba(232,236,231,0.12)', 'line'),
         gap: 9,
       }}
     >
@@ -319,7 +331,7 @@ export function SavedCard({ b, onUnsave }: { b: Bookmark; onUnsave?: () => void 
               borderRadius: 8,
               backgroundColor: tag.bg,
               borderWidth: tag.bg === '#000' ? 1 : 0,
-              borderColor: 'rgba(255,255,255,0.4)',
+              borderColor: tc('rgba(255,255,255,0.4)', 'line'),
             }}
           >
             <Txt font="mono" size={10} weight={700} color={tag.fg}>
@@ -330,7 +342,7 @@ export function SavedCard({ b, onUnsave }: { b: Bookmark; onUnsave?: () => void 
           <View />
         )}
         <Pressable onPress={onUnsave} hitSlop={10} accessibilityLabel="Remove bookmark">
-          <Glyph source={glyphs.save} size={16} color={htg.yours} />
+          <Glyph source={glyphs.save} size={16} color={tc(htg.yours, 'fg')} />
         </Pressable>
       </View>
       {b.question ? (
@@ -338,9 +350,9 @@ export function SavedCard({ b, onUnsave }: { b: Bookmark; onUnsave?: () => void 
           {b.question}
         </Txt>
       ) : null}
-      <View style={{ padding: 12, borderRadius: 14, backgroundColor: '#232825', gap: 6 }}>
+      <View style={{ padding: 12, borderRadius: 14, backgroundColor: tc('#232825', 'bg'), gap: 6 }}>
         <AuthorLine author={b.author} size={22} />
-        <Txt size={13.5} lh={1.4} color={b.removed ? MUTED : '#E8ECE7'}>
+        <Txt size={13.5} lh={1.4} color={b.removed ? tc(MUTED, 'fg') : tc('#E8ECE7', 'fg')}>
           {b.body || (b.removed ? 'This message was removed.' : '')}
         </Txt>
       </View>
@@ -349,7 +361,7 @@ export function SavedCard({ b, onUnsave }: { b: Bookmark; onUnsave?: () => void 
 }
 
 export function ThemeCard({ t, onPress }: { t: TldrTheme; onPress: () => void }) {
-  const ink = THEME_INK[t.color.toUpperCase()] ?? '#FFFFFF';
+  const ink = THEME_INK[t.color.toUpperCase()] ?? tc('#FFFFFF', 'fg');
   return (
     <Pressable
       onPress={onPress}
@@ -357,9 +369,9 @@ export function ThemeCard({ t, onPress }: { t: TldrTheme; onPress: () => void })
         width: 210,
         padding: 14,
         borderRadius: 18,
-        backgroundColor: t.color,
+        backgroundColor: tc(t.color, 'bg'),
         borderWidth: 2,
-        borderColor: '#111',
+        borderColor: tc('#111', 'line'),
         gap: 8,
       }}
     >
@@ -373,10 +385,10 @@ export function ThemeCard({ t, onPress }: { t: TldrTheme; onPress: () => void })
               paddingHorizontal: 7,
               paddingVertical: 2,
               borderRadius: 8,
-              backgroundColor: '#111',
+              backgroundColor: tc('#111', 'bg'),
             }}
           >
-            <Txt font="mono" size={9} weight={700} color="#FFF">
+            <Txt font="mono" size={9} weight={700} color={tc('#FFF', 'fg')}>
               🔥 HOT
             </Txt>
           </View>
@@ -403,7 +415,7 @@ export function ThemeRow({ t, onPress }: { t: TldrTheme; onPress: () => void }) 
         paddingVertical: 12,
         paddingHorizontal: 14,
         borderRadius: 16,
-        backgroundColor: CARD,
+        backgroundColor: tc(CARD, 'bg'),
       }}
     >
       <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: t.color }} />
@@ -411,14 +423,14 @@ export function ThemeRow({ t, onPress }: { t: TldrTheme; onPress: () => void }) 
         <Txt size={14.5} weight={700}>
           {t.label}
         </Txt>
-        <Txt size={12} color={MUTED} numberOfLines={1}>
+        <Txt size={12} color={tc(MUTED, 'fg')} numberOfLines={1}>
           {t.blurb}
         </Txt>
       </View>
-      <Txt font="mono" size={12} weight={600} color="#C6F24E">
+      <Txt font="mono" size={12} weight={600} color={tc('#C6F24E', 'fg')}>
         {String(t.answers)}
       </Txt>
-      <Ionicons name="chevron-forward" size={15} color={MUTED} />
+      <Ionicons name="chevron-forward" size={15} color={tc(MUTED, 'fg')} />
     </Pressable>
   );
 }

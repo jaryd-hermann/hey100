@@ -23,16 +23,20 @@ function reloadOnForeground(): void {
   });
 }
 
+/** Launched flags: on for everyone regardless of PostHog (D57). */
+const ALWAYS_ON: readonly FlagKey[] = ['bounties', 'peek_pool'];
+
 export function useFlag(key: FlagKey): boolean {
-  const [on, setOn] = useState(() => getPostHog()?.isFeatureEnabled(key) === true);
+  const launched = ALWAYS_ON.includes(key);
+  const [on, setOn] = useState(() => launched || getPostHog()?.isFeatureEnabled(key) === true);
 
   useEffect(() => {
     const client = getPostHog();
-    if (!client) return;
+    if (launched || !client) return;
     reloadOnForeground();
     setOn(client.isFeatureEnabled(key) === true);
     return client.onFeatureFlags(() => setOn(client.isFeatureEnabled(key) === true));
-  }, [key]);
+  }, [key, launched]);
 
   return on;
 }

@@ -21,6 +21,7 @@ import {
   type PeekPool,
 } from './api';
 import { BandTiles, InkCard, Pill, PoolCard, PoolChart, PoolExplainer } from './parts';
+import { tc } from '@/theme/color';
 
 const PLAN_NAME: Record<string, string> = { member: 'Member', pro: 'Pro', ultimate: 'Ultimate' };
 
@@ -59,19 +60,25 @@ export function PoolPane({ initialGroup }: { initialGroup?: string | null }) {
   return (
     <View style={{ paddingHorizontal: 16, paddingTop: 14, gap: 10 }}>
       <PoolExplainer visible={explainer} onClose={closeExplainer} />
-      <Txt size={14} weight={500} lh={1.4} color="#C9CEC8" style={{ paddingHorizontal: 2 }}>
+      <Txt
+        size={14}
+        weight={500}
+        lh={1.4}
+        color={tc('#C9CEC8', 'fg')}
+        style={{ paddingHorizontal: 2 }}
+      >
         Get paid cash for adding intel to your chats.
       </Txt>
       {!p ? (
         pool.isError ? (
-          <Txt size={14} color={MUTED} center style={{ marginTop: 30 }}>
+          <Txt size={14} color={tc(MUTED, 'fg')} center style={{ marginTop: 30 }}>
             Couldn&rsquo;t load Peek Pool. Pull to refresh.
           </Txt>
         ) : (
-          <ActivityIndicator color={MUTED} style={{ marginTop: 30 }} />
+          <ActivityIndicator color={tc(MUTED, 'fg')} style={{ marginTop: 30 }} />
         )
       ) : !p.group ? (
-        <Txt size={14} color={MUTED} center lh={1.45} style={{ marginTop: 30 }}>
+        <Txt size={14} color={tc(MUTED, 'fg')} center lh={1.45} style={{ marginTop: 30 }}>
           Peek Pool starts once you&rsquo;re in a group.
         </Txt>
       ) : (
@@ -85,7 +92,7 @@ export function PoolPane({ initialGroup }: { initialGroup?: string | null }) {
             <Pill label={monthName(p.month)} chevron={false} />
           </View>
           {!p.enabled ? (
-            <Txt size={12.5} color={htg.poolLink} lh={1.4}>
+            <Txt size={12.5} color={tc(htg.poolLink, 'fg')} lh={1.4}>
               Peek Pool is in preview. Only admins can see this.
             </Txt>
           ) : null}
@@ -97,10 +104,10 @@ export function PoolPane({ initialGroup }: { initialGroup?: string | null }) {
                   onPress={openHistory}
                   style={{ flexDirection: 'row', justifyContent: 'space-between' }}
                 >
-                  <Txt font="mono" size={10.5} weight={600} tracking={1} color={MUTED}>
+                  <Txt font="mono" size={10.5} weight={600} tracking={1} color={tc(MUTED, 'fg')}>
                     WHO PEEKED · 14 DAYS
                   </Txt>
-                  <Txt size={12} weight={600} color={htg.poolLink}>
+                  <Txt size={12} weight={600} color={tc(htg.poolLink, 'fg')}>
                     {p.reads} peeks · History ›
                   </Txt>
                 </Pressable>
@@ -122,22 +129,31 @@ export function PoolPane({ initialGroup }: { initialGroup?: string | null }) {
                   paddingVertical: 10,
                   paddingHorizontal: 14,
                   borderRadius: 14,
-                  backgroundColor: '#171A18',
+                  backgroundColor: tc('#171A18', 'bg'),
                   opacity: pressed ? 0.8 : 1,
                 })}
               >
-                <Txt size={13} weight={600} color="#C9CEC8">
+                <Txt size={13} weight={600} color={tc('#C9CEC8', 'fg')}>
                   {p.reads} {p.reads === 1 ? 'peek' : 'peeks'} into your group
                 </Txt>
-                <Txt size={13} weight={600} color={htg.poolLink}>
+                <Txt size={13} weight={600} color={tc(htg.poolLink, 'fg')}>
                   History ›
                 </Txt>
               </Pressable>
-              <Eligibility p={p} onUpgrade={() => router.push({ pathname: '/paywall', params: { upgrade: '1', plan: 'pro' } })} />
+              <Eligibility
+                p={p}
+                onUpgrade={() =>
+                  router.push({ pathname: '/paywall', params: { upgrade: '1', plan: 'pro' } })
+                }
+              />
             </>
           )}
-          <Pressable onPress={() => setExplainer(true)} hitSlop={8} style={{ alignSelf: 'center', paddingVertical: 8 }}>
-            <Txt size={12.5} weight={600} color={MUTED}>
+          <Pressable
+            onPress={() => setExplainer(true)}
+            hitSlop={8}
+            style={{ alignSelf: 'center', paddingVertical: 8 }}
+          >
+            <Txt size={12.5} weight={600} color={tc(MUTED, 'fg')}>
               How Peek Pool works
             </Txt>
           </Pressable>
@@ -165,7 +181,9 @@ export function PoolPane({ initialGroup }: { initialGroup?: string | null }) {
               <Txt font="mono" size={15} weight={700}>
                 {g.label}
               </Txt>
-              {g.group_id === groupId ? <Ionicons name="checkmark" size={20} color={htg.verified} /> : null}
+              {g.group_id === groupId ? (
+                <Ionicons name="checkmark" size={20} color={tc(htg.verified, 'fg')} />
+              ) : null}
             </Pressable>
           ))}
         </View>
@@ -179,34 +197,42 @@ function PoolSummary({ p }: { p: PeekPool }) {
   return (
     <PoolCard>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <Txt font="mono" size={10.5} weight={600} tracking={1} color={MUTED}>
+        <Txt font="mono" size={10.5} weight={600} tracking={1} color={tc(MUTED, 'fg')}>
           GROUP POOL THIS MONTH
         </Txt>
-        <Txt size={11.5} color={MUTED}>
+        <Txt size={11.5} color={tc(MUTED, 'fg')}>
           Pays out {dayMonth(p.pays_out)}
         </Txt>
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
-        <Txt font="mono" size={42} weight={600} tracking={-2.1} color={htg.verified}>
+        <Txt font="mono" size={42} weight={600} tracking={-2.1} color={tc(htg.verified, 'fg')}>
           {formatMoney(p.pool_cents)}
         </Txt>
-        <Txt size={12} weight={600} color="#C9CEC8">
+        <Txt size={12} weight={600} color={tc('#C9CEC8', 'fg')}>
           from {formatMoney(p.gross_cents)} in peeks
         </Txt>
       </View>
       <View style={{ gap: 6 }}>
-        <View style={{ flexDirection: 'row', height: 10, borderRadius: 5, overflow: 'hidden', backgroundColor: '#3A3F3B' }}>
-          <View style={{ flex: Math.max(groupPct, 1), backgroundColor: htg.verified }} />
+        <View
+          style={{
+            flexDirection: 'row',
+            height: 10,
+            borderRadius: 5,
+            overflow: 'hidden',
+            backgroundColor: tc('#3A3F3B', 'bg'),
+          }}
+        >
+          <View style={{ flex: Math.max(groupPct, 1), backgroundColor: tc(htg.verified, 'bg') }} />
           <View style={{ flex: Math.max(100 - groupPct, 1) }} />
         </View>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Txt size={11.5} color="#A9B0A9">
-            <Txt size={11.5} weight={700} color={htg.verified}>
+          <Txt size={11.5} color={tc('#A9B0A9', 'fg')}>
+            <Txt size={11.5} weight={700} color={tc(htg.verified, 'fg')}>
               {p.pct}%
             </Txt>{' '}
             to the group · {formatMoney(p.group_cents)}
           </Txt>
-          <Txt size={11.5} color="#A9B0A9">
+          <Txt size={11.5} color={tc('#A9B0A9', 'fg')}>
             {100 - p.pct}% htg · {formatMoney(p.htg_cents)}
           </Txt>
         </View>
@@ -220,14 +246,14 @@ function PoolSummary({ p }: { p: PeekPool }) {
             paddingVertical: 8,
             paddingHorizontal: 10,
             borderRadius: 12,
-            backgroundColor: 'rgba(123,0,255,0.18)',
+            backgroundColor: tc('rgba(123,0,255,0.18)', 'bg'),
           }}
         >
           <Avatar name="Jaryd" path={null} seed="jaryd" size={22} />
           <Txt size={12.5} style={{ flex: 1 }}>
             Boosted by Jaryd
           </Txt>
-          <Txt size={12.5} weight={700} color={htg.verified}>
+          <Txt size={12.5} weight={700} color={tc(htg.verified, 'fg')}>
             +{formatMoney(p.boost_cents)}
           </Txt>
         </View>
@@ -242,21 +268,26 @@ function ShareCard({ p, onPress }: { p: PeekPool; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel="Your share">
       <InkCard style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <View style={{ borderRadius: 24, borderWidth: 2, borderColor: '#111111' }}>
-          <Avatar name={me?.profile.name} path={me?.profile.avatar_path} seed={me?.profile.id} size={44} />
+        <View style={{ borderRadius: 24, borderWidth: 2, borderColor: tc('#111111', 'line') }}>
+          <Avatar
+            name={me?.profile.name}
+            path={me?.profile.avatar_path}
+            seed={me?.profile.id}
+            size={44}
+          />
         </View>
         <View style={{ flex: 1, gap: 2 }}>
-          <Txt size={14} weight={700} color="#111111">
+          <Txt size={14} weight={700} color={tc('#111111', 'fg')}>
             Your share · {p.me.share_pct}%
           </Txt>
-          <Txt size={12} color="#5B625C">
+          <Txt size={12} color={tc('#5B625C', 'fg')}>
             ✓ Eligible · {plan} · renewed · {p.me.answers_needed}+ answers
           </Txt>
         </View>
-        <Txt font="mono" size={24} weight={600} tracking={-1} color="#111111">
+        <Txt font="mono" size={24} weight={600} tracking={-1} color={tc('#111111', 'fg')}>
           {formatMoney(Math.floor(p.me.amount_cents / 100) * 100)}
         </Txt>
-        <Ionicons name="chevron-forward" size={20} color="#111111" />
+        <Ionicons name="chevron-forward" size={20} color={tc('#111111', 'fg')} />
       </InkCard>
     </Pressable>
   );
@@ -270,13 +301,13 @@ function Check({ done }: { done: boolean }) {
         height: 24,
         borderRadius: 12,
         borderWidth: 2,
-        borderColor: done ? '#111111' : '#B9BDB7',
-        backgroundColor: done ? htg.verified : 'transparent',
+        borderColor: done ? tc('#111111', 'line') : tc('#B9BDB7', 'line'),
+        backgroundColor: done ? tc(htg.verified, 'bg') : 'transparent',
         alignItems: 'center',
         justifyContent: 'center',
       }}
     >
-      {done ? <Ionicons name="checkmark" size={14} color="#111111" /> : null}
+      {done ? <Ionicons name="checkmark" size={14} color={tc('#111111', 'fg')} /> : null}
     </View>
   );
 }
@@ -296,10 +327,10 @@ function Step({
     <View style={{ flexDirection: 'row', gap: 11, alignItems: 'flex-start' }}>
       <Check done={done} />
       <View style={{ flex: 1, gap: 5 }}>
-        <Txt size={14.5} weight={700} color="#111111">
+        <Txt size={14.5} weight={700} color={tc('#111111', 'fg')}>
           {title}
         </Txt>
-        <Txt size={12.5} color="#5B625C">
+        <Txt size={12.5} color={tc('#5B625C', 'fg')}>
           {sub}
         </Txt>
         {children}
@@ -317,17 +348,21 @@ function Eligibility({ p, onUpgrade }: { p: PeekPool; onUpgrade: () => void }) {
   return (
     <InkCard>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <Txt font="mono" size={10.5} weight={600} tracking={1} color="#5B625C">
+        <Txt font="mono" size={10.5} weight={600} tracking={1} color={tc('#5B625C', 'fg')}>
           YOUR ELIGIBILITY
         </Txt>
-        <Txt font="mono" size={12} weight={700} color="#111111">
+        <Txt font="mono" size={12} weight={700} color={tc('#111111', 'fg')}>
           {done} of 3
         </Txt>
       </View>
       <Step
         done={m.pro_or_ultimate}
         title="Pro or Ultimate"
-        sub={m.pro_or_ultimate ? `You're on ${plan}` : `You're on ${plan ?? 'no plan'}. Upgrade to qualify.`}
+        sub={
+          m.pro_or_ultimate
+            ? `You're on ${plan}`
+            : `You're on ${plan ?? 'no plan'}. Upgrade to qualify.`
+        }
       />
       <Step
         done={m.answers >= m.answers_needed}
@@ -342,7 +377,7 @@ function Eligibility({ p, onUpgrade }: { p: PeekPool; onUpgrade: () => void }) {
                 flex: 1,
                 height: 6,
                 borderRadius: 3,
-                backgroundColor: i < answered ? htg.pool : '#E2E4DF',
+                backgroundColor: i < answered ? tc(htg.pool, 'bg') : tc('#E2E4DF', 'bg'),
               }}
             />
           ))}
@@ -359,8 +394,16 @@ function Eligibility({ p, onUpgrade }: { p: PeekPool; onUpgrade: () => void }) {
               : 'Your first full-price renewal counts'
         }
       />
-      <View style={{ paddingTop: 9, borderTopWidth: 1.5, borderStyle: 'dashed', borderTopColor: 'rgba(17,17,17,0.15)', gap: 10 }}>
-        <Txt size={12.5} lh={1.4} color="#5B625C">
+      <View
+        style={{
+          paddingTop: 9,
+          borderTopWidth: 1.5,
+          borderStyle: 'dashed',
+          borderTopColor: tc('rgba(17,17,17,0.15)', 'line'),
+          gap: 10,
+        }}
+      >
+        <Txt size={12.5} lh={1.4} color={tc('#5B625C', 'fg')}>
           {m.reads > 0
             ? `Your answers were peeked ${m.reads} ${m.reads === 1 ? 'time' : 'times'} this month.${
                 m.could_cents > 0 ? ` You could have earnt ${exactMoney(m.could_cents)}.` : ''
@@ -374,13 +417,13 @@ function Eligibility({ p, onUpgrade }: { p: PeekPool; onUpgrade: () => void }) {
             style={({ pressed }) => ({
               height: 46,
               borderRadius: 23,
-              backgroundColor: '#111111',
+              backgroundColor: tc('#111111', 'bg'),
               alignItems: 'center',
               justifyContent: 'center',
               opacity: pressed ? 0.85 : 1,
             })}
           >
-            <Txt size={15} weight={700} color="#FFFFFF">
+            <Txt size={15} weight={700} color={tc('#FFFFFF', 'fg')}>
               Upgrade to Pro
             </Txt>
           </Pressable>

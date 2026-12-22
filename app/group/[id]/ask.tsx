@@ -21,6 +21,7 @@ import { ReportSheet } from '@/features/safety/ReportSheet';
 import { blockedPhrase } from '@/lib/contentFilter';
 import { useTheme } from '@/theme/ThemeProvider';
 import { htg } from '@/theme/tokens';
+import { tc } from '@/theme/color';
 
 function closesIn(closesAt: string, now: number): string {
   const ms = Math.max(new Date(closesAt).getTime() - now, 0);
@@ -168,7 +169,7 @@ export default function AskScreen() {
                   backgroundColor: c.raised,
                 }}
               >
-                <Ionicons name="checkmark-circle" size={20} color={htg.verified} />
+                <Ionicons name="checkmark-circle" size={20} color={tc(htg.verified, 'fg')} />
                 <Txt size={14} lh={1.35} style={{ flex: 1 }}>
                   You&rsquo;ve asked today. Vote on the rest, and ask again tomorrow.
                 </Txt>
@@ -180,7 +181,7 @@ export default function AskScreen() {
                     borderRadius: 16,
                     backgroundColor: c.raised,
                     borderWidth: 1.5,
-                    borderColor: text ? htg.yours : c.line,
+                    borderColor: text ? tc(htg.yours, 'line') : c.line,
                     padding: 14,
                     gap: 10,
                   }}
@@ -221,15 +222,19 @@ export default function AskScreen() {
                         height: 34,
                         paddingHorizontal: 16,
                         borderRadius: 17,
-                        backgroundColor: canSend ? htg.yours : '#3C3C3B',
+                        backgroundColor: canSend ? tc(htg.yours, 'bg') : tc('#3C3C3B', 'bg'),
                         alignItems: 'center',
                         justifyContent: 'center',
                       }}
                     >
                       {sending ? (
-                        <ActivityIndicator color={htg.yoursInk} />
+                        <ActivityIndicator color={tc(htg.yoursInk, 'fg')} />
                       ) : (
-                        <Txt size={14} weight={700} color={canSend ? htg.yoursInk : '#8E968F'}>
+                        <Txt
+                          size={14}
+                          weight={700}
+                          color={canSend ? tc(htg.yoursInk, 'fg') : tc('#8E968F', 'fg')}
+                        >
                           Submit
                         </Txt>
                       )}
@@ -321,12 +326,21 @@ function QueueRow({
           paddingVertical: 7,
           borderRadius: 12,
           alignItems: 'center',
-          backgroundColor: item.voted ? htg.yours : '#232825',
+          backgroundColor: item.voted ? tc(htg.yours, 'bg') : tc('#232825', 'bg'),
           opacity: item.mine ? 0.6 : 1,
         }}
       >
-        <Ionicons name="caret-up" size={14} color={item.voted ? htg.yoursInk : '#FFFFFF'} />
-        <Txt font="mono" size={14} weight={700} color={item.voted ? htg.yoursInk : '#FFFFFF'}>
+        <Ionicons
+          name="caret-up"
+          size={14}
+          color={item.voted ? tc(htg.yoursInk, 'fg') : tc('#FFFFFF', 'fg')}
+        />
+        <Txt
+          font="mono"
+          size={14}
+          weight={700}
+          color={item.voted ? tc(htg.yoursInk, 'fg') : tc('#FFFFFF', 'fg')}
+        >
           {item.votes}
         </Txt>
       </Pressable>
@@ -336,7 +350,11 @@ function QueueRow({
         </Txt>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           {item.source === 'ai' ? <Ionicons name="sparkles" size={11} color={c.muted} /> : null}
-          <Txt size={12.5} weight={item.mine ? 700 : 500} color={item.mine ? htg.yours : c.muted}>
+          <Txt
+            size={12.5}
+            weight={item.mine ? 700 : 500}
+            color={item.mine ? tc(htg.yours, 'fg') : c.muted}
+          >
             {byline}
           </Txt>
         </View>

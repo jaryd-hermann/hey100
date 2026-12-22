@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import { publicUrl } from '@/lib/supabase';
 
 import { Identicon } from './Identicon';
+import { tc } from '@/theme/color';
 
 type Person = { id: string; name: string | null; avatar_path: string | null };
 
@@ -12,7 +13,7 @@ type Person = { id: string; name: string | null; avatar_path: string | null };
 export function AvatarStack({
   people,
   size = 32,
-  ring = '#111111',
+  ring = tc('#111111', 'bg'),
   ringWidth = 2,
 }: {
   people: Person[];
@@ -32,7 +33,7 @@ export function AvatarStack({
             borderWidth: ringWidth,
             borderColor: ring,
             marginLeft: i === 0 ? 0 : -size * 0.32,
-            backgroundColor: '#3C3C3B',
+            backgroundColor: tc('#3C3C3B', 'bg'),
             overflow: 'hidden',
             alignItems: 'center',
             justifyContent: 'center',

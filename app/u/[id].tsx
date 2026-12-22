@@ -3,14 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  Pressable,
-  ScrollView,
-  Share,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, Share, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Crown } from '@/components/brand/Crown';
@@ -30,6 +23,7 @@ import { openLink } from '@/lib/openLink';
 import { getSupabase, publicUrl } from '@/lib/supabase';
 import { useTheme } from '@/theme/ThemeProvider';
 import { htg } from '@/theme/tokens';
+import { tc } from '@/theme/color';
 
 /** [R8] Member profile (also your own Preview). Report and block are always reachable here (Guideline 1.2). */
 export default function MemberProfile() {
@@ -181,7 +175,7 @@ export default function MemberProfile() {
             accessibilityLabel="Report or block"
             style={{ padding: 4 }}
           >
-            <Ionicons name="ellipsis-horizontal" size={22} color={MUTED} />
+            <Ionicons name="ellipsis-horizontal" size={22} color={tc(MUTED, 'fg')} />
           </Pressable>
         ) : null}
       </View>
@@ -207,7 +201,7 @@ export default function MemberProfile() {
               path={p.avatar_path}
               seed={p.id}
               size={76}
-              ring={htg.yours}
+              ring={tc(htg.yours, 'bg')}
               ringWidth={3}
             />
             <View style={{ flex: 1, gap: 6, alignItems: 'flex-start' }}>
@@ -217,7 +211,7 @@ export default function MemberProfile() {
                 </Txt>
                 {crowned.data ? <Crown size={20} /> : null}
                 {p.is_official ? (
-                  <Ionicons name="checkmark-circle" size={18} color={htg.verified} />
+                  <Ionicons name="checkmark-circle" size={18} color={tc(htg.verified, 'fg')} />
                 ) : null}
               </View>
               {verifiedLine ? (
@@ -226,10 +220,10 @@ export default function MemberProfile() {
                     paddingHorizontal: 9,
                     paddingVertical: 3,
                     borderRadius: 9,
-                    backgroundColor: htg.yours,
+                    backgroundColor: tc(htg.yours, 'bg'),
                   }}
                 >
-                  <Txt font="mono" size={11} weight={700} color={htg.yoursInk}>
+                  <Txt font="mono" size={11} weight={700} color={tc(htg.yoursInk, 'fg')}>
                     {verifiedLine}
                   </Txt>
                 </View>
@@ -247,9 +241,9 @@ export default function MemberProfile() {
                 gap: 12,
                 padding: 12,
                 borderRadius: 16,
-                backgroundColor: '#171A18',
+                backgroundColor: tc('#171A18', 'bg'),
                 borderWidth: 1,
-                borderColor: 'rgba(232,236,231,0.1)',
+                borderColor: tc('rgba(232,236,231,0.1)', 'line'),
               }}
             >
               {p.product_icon_path ? (
@@ -267,7 +261,7 @@ export default function MemberProfile() {
                   {p.product_name}
                 </Txt>
                 {p.product_one_liner ? (
-                  <Txt size={13} color={MUTED} numberOfLines={2}>
+                  <Txt size={13} color={tc(MUTED, 'fg')} numberOfLines={2}>
                     {p.product_one_liner}
                   </Txt>
                 ) : null}
@@ -276,7 +270,7 @@ export default function MemberProfile() {
                 <Ionicons
                   name="arrow-up-outline"
                   size={18}
-                  color={MUTED}
+                  color={tc(MUTED, 'fg')}
                   style={{ transform: [{ rotate: '45deg' }] }}
                 />
               ) : null}
@@ -310,13 +304,13 @@ export default function MemberProfile() {
                   flex: 1,
                   height: 46,
                   borderRadius: 23,
-                  backgroundColor: htg.verified,
+                  backgroundColor: tc(htg.verified, 'bg'),
                   alignItems: 'center',
                   justifyContent: 'center',
                   opacity: pressed ? 0.85 : 1,
                 })}
               >
-                <Txt size={15} weight={700} color={htg.verifiedInk}>
+                <Txt size={15} weight={700} color={tc(htg.verifiedInk, 'fg')}>
                   Message
                 </Txt>
               </Pressable>
@@ -328,7 +322,7 @@ export default function MemberProfile() {
                   paddingHorizontal: 18,
                   borderRadius: 23,
                   borderWidth: 1,
-                  borderColor: 'rgba(232,236,231,0.2)',
+                  borderColor: tc('rgba(232,236,231,0.2)', 'line'),
                   alignItems: 'center',
                   justifyContent: 'center',
                   opacity: pressed ? 0.7 : 1,
@@ -346,7 +340,7 @@ export default function MemberProfile() {
               flexDirection: 'row',
               gap: 20,
               borderBottomWidth: 1,
-              borderBottomColor: 'rgba(232,236,231,0.1)',
+              borderBottomColor: tc('rgba(232,236,231,0.1)', 'line'),
               marginTop: 4,
             }}
           >
@@ -370,7 +364,12 @@ export default function MemberProfile() {
                   onPress={() =>
                     router.push({ pathname: '/group/[id]', params: { id: a.group_id } })
                   }
-                  style={{ padding: 13, borderRadius: 16, backgroundColor: '#171A18', gap: 7 }}
+                  style={{
+                    padding: 13,
+                    borderRadius: 16,
+                    backgroundColor: tc('#171A18', 'bg'),
+                    gap: 7,
+                  }}
                 >
                   {a.question ? (
                     <Txt
@@ -378,7 +377,7 @@ export default function MemberProfile() {
                       size={11.5}
                       weight={600}
                       lh={1.35}
-                      color={MUTED}
+                      color={tc(MUTED, 'fg')}
                       numberOfLines={2}
                     >
                       {a.question}
@@ -403,13 +402,18 @@ export default function MemberProfile() {
             questions.data.map((q) => (
               <View
                 key={q.id}
-                style={{ padding: 13, borderRadius: 16, backgroundColor: '#171A18', gap: 7 }}
+                style={{
+                  padding: 13,
+                  borderRadius: 16,
+                  backgroundColor: tc('#171A18', 'bg'),
+                  gap: 7,
+                }}
               >
                 <Txt
                   font="mono"
                   size={11.5}
                   weight={600}
-                  color={q.status === 'picked' ? htg.yours : MUTED}
+                  color={q.status === 'picked' ? tc(htg.yours, 'fg') : tc(MUTED, 'fg')}
                 >
                   {q.status === 'picked' ? `PICKED · ${q.group_label}` : q.group_label}
                 </Txt>
@@ -460,17 +464,17 @@ function SocialTile({ id, onPress }: { id: string; onPress: () => void }) {
         width: 40,
         height: 40,
         borderRadius: 12,
-        backgroundColor: '#232624',
+        backgroundColor: tc('#232624', 'bg'),
         borderWidth: 1,
-        borderColor: 'rgba(255,255,255,0.08)',
+        borderColor: tc('rgba(255,255,255,0.08)', 'line'),
         alignItems: 'center',
         justifyContent: 'center',
       }}
     >
       {icon ? (
-        <Ionicons name={icon} size={19} color="#FFFFFF" />
+        <Ionicons name={icon} size={19} color={tc('#FFFFFF', 'fg')} />
       ) : (
-        <Txt size={15} weight={700} color="#FFFFFF">
+        <Txt size={15} weight={700} color={tc('#FFFFFF', 'fg')}>
           {id === 'substack' ? 'S' : id.slice(0, 1).toUpperCase()}
         </Txt>
       )}
@@ -487,11 +491,11 @@ function TabLabel({ label, on, onPress }: { label: string; on: boolean; onPress:
       style={{
         paddingBottom: 9,
         borderBottomWidth: 2,
-        borderBottomColor: on ? htg.yours : 'transparent',
+        borderBottomColor: on ? tc(htg.yours, 'line') : 'transparent',
         marginBottom: -1,
       }}
     >
-      <Txt size={15} weight={on ? 700 : 500} color={on ? undefined : MUTED}>
+      <Txt size={15} weight={on ? 700 : 500} color={on ? undefined : tc(MUTED, 'fg')}>
         {label}
       </Txt>
     </Pressable>
@@ -506,14 +510,14 @@ function Placeholder({ title, body }: { title: string; body: string }) {
         borderRadius: 16,
         borderWidth: 1,
         borderStyle: 'dashed',
-        borderColor: 'rgba(232,236,231,0.18)',
+        borderColor: tc('rgba(232,236,231,0.18)', 'line'),
         gap: 6,
       }}
     >
       <Txt size={15} weight={700}>
         {title}
       </Txt>
-      <Txt size={13.5} lh={1.4} color={MUTED}>
+      <Txt size={13.5} lh={1.4} color={tc(MUTED, 'fg')}>
         {body}
       </Txt>
     </View>

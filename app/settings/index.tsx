@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { Image } from 'expo-image';
@@ -42,7 +43,7 @@ function peekLine(me: Me): string {
 export default function Settings() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { c } = useTheme();
+  const { c, name: theme, setTheme } = useTheme();
   const toast = useToast();
   const queryClient = useQueryClient();
   const me = useMe();
@@ -248,6 +249,21 @@ export default function Settings() {
             value={blocked.size ? String(blocked.size) : null}
             onPress={() => router.push('/settings/blocked')}
           />
+        </Section>
+
+        <Section title="Theme">
+          {(['dark', 'light'] as const).map((t) => (
+            <Row
+              key={t}
+              icon={t === 'dark' ? 'moon-outline' : 'sunny-outline'}
+              label={t === 'dark' ? 'Dark' : 'Light'}
+              chevron={false}
+              badge={
+                theme === t ? <Ionicons name="checkmark" size={18} color={c.ink} /> : undefined
+              }
+              onPress={theme === t ? undefined : () => setTheme(t)}
+            />
+          ))}
         </Section>
 
         <Section title="App icon">

@@ -1,10 +1,10 @@
 import '@/lib/secureStoreGuard';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Stack } from 'expo-router';
+import { router, Stack, usePathname, type Href } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { PostHogProvider } from 'posthog-react-native';
@@ -17,7 +17,7 @@ import { usePush } from '@/features/push/usePush';
 import { getPostHog } from '@/lib/analytics';
 import { restoreAppIcon } from '@/lib/appIcon';
 import { isPostHogConfigured, warnOnMissingConfig } from '@/lib/config';
-import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
+import { statusBarFor, ThemeProvider, useTheme } from '@/theme/ThemeProvider';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -85,7 +85,7 @@ function AnalyticsGate({ children }: { children: React.ReactNode }) {
 }
 
 function Shell() {
-  const { c } = useTheme();
+  const { c, name } = useTheme();
 
   useEffect(() => {
     void restoreAppIcon().catch(() => {});
@@ -93,9 +93,31 @@ function Shell() {
 
   usePush();
 
+  // Hard-coded colours resolve through tc() at render, so a theme change remounts the
+  // navigator; reopen the screen the switch was made on (Settings) once it lands.
+  const pathname = usePathname();
+  const lastPath = useRef(pathname);
+  const restore = useRef<string | null>(null);
+  const shown = useRef(name);
+  if (shown.current !== name) {
+    shown.current = name;
+    restore.current = lastPath.current;
+  } else {
+    lastPath.current = pathname;
+  }
+  useEffect(() => {
+    const target = restore.current;
+    if (!target) return;
+    restore.current = null;
+    const t = setTimeout(() => {
+      if (lastPath.current !== target) router.push(target as Href);
+    }, 250);
+    return () => clearTimeout(t);
+  }, [name]);
+
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <StatusBar style="light" />
+    <View key={name} style={{ flex: 1, backgroundColor: c.bg }}>
+      <StatusBar style={statusBarFor(name)} />
       <Stack
         screenOptions={{
           headerShown: false,

@@ -7,6 +7,7 @@ import { Txt } from '@/components/ui/Txt';
 import { htg } from '@/theme/tokens';
 
 import type { Ladder, LadderRow } from './useLadder';
+import { tc } from '@/theme/color';
 
 const MUTED = '#8E968F';
 const OTHERS_PREVIEW = 2;
@@ -28,11 +29,14 @@ export function LadderSection({ ladder }: { ladder: Ladder }) {
             paddingHorizontal: 4,
             borderRadius: 20,
             borderWidth: 1.5,
-            borderColor: 'rgba(232,236,231,0.28)',
-            backgroundColor: '#121412',
+            borderColor: tc('rgba(232,236,231,0.28)', 'line'),
+            backgroundColor: tc('#121412', 'bg'),
           }}
         >
-          <Header title="htg.ladder" right={ladder.category_label ? `${ladder.category_label} · suggested` : 'suggested'} />
+          <Header
+            title="htg.ladder"
+            right={ladder.category_label ? `${ladder.category_label} · suggested` : 'suggested'}
+          />
           {ladder.own.map((row, i) => (
             <React.Fragment key={row.group_id ?? row.label}>
               {i > 0 ? <Divider /> : null}
@@ -46,7 +50,9 @@ export function LadderSection({ ladder }: { ladder: Ladder }) {
         <View style={{ gap: 2 }}>
           <Header
             title="Other categories"
-            right={ladder.others.length > OTHERS_PREVIEW ? (showAll ? 'Show less' : 'See all ›') : null}
+            right={
+              ladder.others.length > OTHERS_PREVIEW ? (showAll ? 'Show less' : 'See all ›') : null
+            }
             onPress={() => setShowAll((v) => !v)}
           />
           {others.map((row, i) => (
@@ -61,14 +67,30 @@ export function LadderSection({ ladder }: { ladder: Ladder }) {
   );
 }
 
-function Header({ title, right, onPress }: { title: string; right: string | null; onPress?: () => void }) {
+function Header({
+  title,
+  right,
+  onPress,
+}: {
+  title: string;
+  right: string | null;
+  onPress?: () => void;
+}) {
   return (
-    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', paddingHorizontal: 6, paddingVertical: 2 }}>
+    <View
+      style={{
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'baseline',
+        paddingHorizontal: 6,
+        paddingVertical: 2,
+      }}
+    >
       <Txt font="mono" size={15} weight={600} tracking={-0.3}>
         {title}
       </Txt>
       {right ? (
-        <Txt size={12} color={MUTED} onPress={onPress} suppressHighlighting>
+        <Txt size={12} color={tc(MUTED, 'fg')} onPress={onPress} suppressHighlighting>
           {right}
         </Txt>
       ) : null}
@@ -78,7 +100,16 @@ function Header({ title, right, onPress }: { title: string; right: string | null
 
 /** Hairline between rows, starting after the lock circle. */
 function Divider() {
-  return <View style={{ height: 1, marginLeft: 74, marginRight: 10, backgroundColor: 'rgba(232,236,231,0.12)' }} />;
+  return (
+    <View
+      style={{
+        height: 1,
+        marginLeft: 74,
+        marginRight: 10,
+        backgroundColor: tc('rgba(232,236,231,0.12)', 'bg'),
+      }}
+    />
+  );
 }
 
 function LadderItem({ row }: { row: LadderRow }) {
@@ -86,40 +117,65 @@ function LadderItem({ row }: { row: LadderRow }) {
   return (
     <Pressable
       disabled={!row.group_id}
-      onPress={() => row.group_id && router.push({ pathname: '/group/[id]', params: { id: row.group_id } })}
+      onPress={() =>
+        row.group_id && router.push({ pathname: '/group/[id]', params: { id: row.group_id } })
+      }
       accessibilityRole="button"
       accessibilityLabel={`${row.label}, ${STATE_LABEL[row.state]}`}
-      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingHorizontal: 10, borderRadius: 16, opacity: pressed ? 0.7 : 1 })}
+      style={({ pressed }) => ({
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        paddingVertical: 8,
+        paddingHorizontal: 10,
+        borderRadius: 16,
+        opacity: pressed ? 0.7 : 1,
+      })}
     >
       <View
         style={{
           width: 52,
           height: 52,
           borderRadius: 26,
-          backgroundColor: '#000000',
+          backgroundColor: tc('#000000', 'bg'),
           borderWidth: 1.5,
-          borderColor: 'rgba(255,255,255,0.55)',
+          borderColor: tc('rgba(255,255,255,0.55)', 'line'),
           alignItems: 'center',
           justifyContent: 'center',
         }}
       >
-        <Glyph source={glyphs.lockSolid} size={22} color="#FFFFFF" />
+        <Glyph source={glyphs.lockSolid} size={22} color={tc('#FFFFFF', 'fg')} />
       </View>
       <View style={{ flex: 1, gap: 2 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <Txt size={15} weight={700} color="#FFFFFF" numberOfLines={1} style={{ flexShrink: 1 }}>
+          <Txt
+            size={15}
+            weight={700}
+            color={tc('#FFFFFF', 'fg')}
+            numberOfLines={1}
+            style={{ flexShrink: 1 }}
+          >
             {row.label}
           </Txt>
           {row.state === 'eavesdropping' ? (
-            <View style={{ paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, backgroundColor: htg.eavesdrop }}>
-              <Txt font="mono" size={8.5} weight={700} color="#FFFFFF">
+            <View
+              style={{
+                paddingHorizontal: 6,
+                paddingVertical: 2,
+                borderRadius: 6,
+                backgroundColor: tc(htg.eavesdrop, 'bg'),
+              }}
+            >
+              <Txt font="mono" size={8.5} weight={700} color={tc('#FFFFFF', 'fg')}>
                 EAVESDROPPING
               </Txt>
             </View>
           ) : null}
         </View>
-        <Txt size={12.5} color={MUTED} lh={1.35}>
-          {row.state === 'empty' ? 'No founders here yet' : row.question ?? 'Today\u2019s question is on its way'}
+        <Txt size={12.5} color={tc(MUTED, 'fg')} lh={1.35}>
+          {row.state === 'empty'
+            ? 'No founders here yet'
+            : (row.question ?? 'Today\u2019s question is on its way')}
         </Txt>
       </View>
       <StateBadge row={row} />
@@ -141,11 +197,26 @@ const STATE_LABEL: Record<LadderRow['state'], string> = {
 /** Every populated group above offers the peek; the group screen explains what that takes on your plan. */
 function StateBadge({ row }: { row: LadderRow }) {
   if (row.state === 'empty') return null;
-  if (row.state === 'eavesdropping') return <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: htg.eavesdrop }} />;
+  if (row.state === 'eavesdropping')
+    return (
+      <View
+        style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: tc(htg.eavesdrop, 'bg') }}
+      />
+    );
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, height: 28, paddingHorizontal: 10, borderRadius: 14, backgroundColor: '#FFFFFF' }}>
-      <Glyph source={glyphs.eye} size={14} color="#111111" />
-      <Txt size={11.5} weight={700} color="#111111">
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 5,
+        height: 28,
+        paddingHorizontal: 10,
+        borderRadius: 14,
+        backgroundColor: tc('#FFFFFF', 'bg'),
+      }}
+    >
+      <Glyph source={glyphs.eye} size={14} color={tc('#111111', 'fg')} />
+      <Txt size={11.5} weight={700} color={tc('#111111', 'fg')}>
         {row.state === 'peeked_today' ? 'Open' : 'Peek'}
       </Txt>
     </View>

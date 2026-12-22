@@ -2,6 +2,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { Linking } from 'react-native';
 
 import { htg } from '@/theme/tokens';
+import { tc } from '@/theme/color';
 
 /**
  * Opens web links in the in-app browser (Safari view) so people stay in htg.chat.
@@ -18,8 +19,8 @@ export async function openLink(url: string): Promise<void> {
   try {
     await WebBrowser.openBrowserAsync(href, {
       presentationStyle: WebBrowser.WebBrowserPresentationStyle.PAGE_SHEET,
-      controlsColor: htg.yours,
-      toolbarColor: '#0E100F',
+      controlsColor: tc(htg.yours, 'fg'),
+      toolbarColor: tc('#0E100F', 'bg'),
       dismissButtonStyle: 'done',
     });
   } catch {

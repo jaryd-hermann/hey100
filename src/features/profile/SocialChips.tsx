@@ -10,6 +10,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { fonts, radii } from '@/theme/tokens';
 
 import { SOCIALS, toHandle, type Socials } from './socials';
+import { tc } from '@/theme/color';
 
 const INK = '#111111';
 
@@ -21,11 +22,22 @@ const LOGO: Record<string, keyof typeof Ionicons.glyphMap> = {
 };
 
 /** Platform mark. Ionicons has no Substack, so that one is its SVG. */
-export function SocialIcon({ id, size = 16, color = INK }: { id: string; size?: number; color?: string }) {
+export function SocialIcon({
+  id,
+  size = 16,
+  color = tc(INK, 'bg'),
+}: {
+  id: string;
+  size?: number;
+  color?: string;
+}) {
   if (id === 'substack') {
     return (
       <Svg width={size * 0.85} height={size * 0.85} viewBox="0 0 24 24">
-        <Path fill={color} d="M22.539 8.242H1.46V5.406h21.08v2.836zM1.46 10.812V24L12 18.11 22.54 24V10.812H1.46zM22.54 0H1.46v2.836h21.08V0z" />
+        <Path
+          fill={color}
+          d="M22.539 8.242H1.46V5.406h21.08v2.836zM1.46 10.812V24L12 18.11 22.54 24V10.812H1.46zM22.54 0H1.46v2.836h21.08V0z"
+        />
       </Svg>
     );
   }
@@ -74,9 +86,9 @@ export function SocialChips({
                   flexBasis: '100%',
                   height: 44,
                   borderRadius: radii.pill,
-                  backgroundColor: '#FFFFFF',
+                  backgroundColor: tc('#FFFFFF', 'bg'),
                   borderWidth: 2,
-                  borderColor: '#00FF00',
+                  borderColor: tc('#00FF00', 'line'),
                   flexDirection: 'row',
                   alignItems: 'center',
                   paddingLeft: 14,
@@ -87,7 +99,7 @@ export function SocialChips({
                   <SocialIcon id={s.id} size={18} />
                 </View>
                 {s.prefix ? (
-                  <Txt size={15} color="rgba(17,17,17,0.45)">
+                  <Txt size={15} color={tc('rgba(17,17,17,0.45)', 'fg')}>
                     {s.prefix}
                   </Txt>
                 ) : null}
@@ -98,7 +110,7 @@ export function SocialChips({
                   onSubmitEditing={commit}
                   onBlur={commit}
                   placeholder={s.id === 'substack' ? 'yourname' : 'handle'}
-                  placeholderTextColor="rgba(17,17,17,0.3)"
+                  placeholderTextColor={tc('rgba(17,17,17,0.3)', 'fg')}
                   autoCapitalize="none"
                   autoCorrect={false}
                   autoComplete="off"
@@ -106,10 +118,22 @@ export function SocialChips({
                   returnKeyType="done"
                   maxLength={100}
                   accessibilityLabel={`${s.label} handle`}
-                  style={{ flex: s.suffix ? 0 : 1, minWidth: 60, fontFamily: fonts.bodySemi, fontSize: 15, color: INK, paddingVertical: 0 }}
+                  style={{
+                    flex: s.suffix ? 0 : 1,
+                    minWidth: 60,
+                    fontFamily: fonts.bodySemi,
+                    fontSize: 15,
+                    color: tc(INK, 'fg'),
+                    paddingVertical: 0,
+                  }}
                 />
                 {s.suffix ? (
-                  <Txt size={15} color="rgba(17,17,17,0.45)" style={{ flex: 1 }} numberOfLines={1}>
+                  <Txt
+                    size={15}
+                    color={tc('rgba(17,17,17,0.45)', 'fg')}
+                    style={{ flex: 1 }}
+                    numberOfLines={1}
+                  >
                     {s.suffix}
                   </Txt>
                 ) : null}
@@ -124,13 +148,13 @@ export function SocialChips({
                     width: 34,
                     height: 34,
                     borderRadius: 17,
-                    backgroundColor: '#00FF00',
+                    backgroundColor: tc('#00FF00', 'bg'),
                     alignItems: 'center',
                     justifyContent: 'center',
                     opacity: pressed ? 0.7 : 1,
                   })}
                 >
-                  <Ionicons name="checkmark" size={20} color="#0020A1" />
+                  <Ionicons name="checkmark" size={20} color={tc('#0020A1', 'fg')} />
                 </Pressable>
               </View>
             );
@@ -147,7 +171,7 @@ export function SocialChips({
           ) : (
             <Chip
               key={s.id}
-              left={<SocialIcon id={s.id} color={emptyTone === 'white' ? INK : c.ink} />}
+              left={<SocialIcon id={s.id} color={emptyTone === 'white' ? tc(INK, 'fg') : c.ink} />}
               label={`+ ${s.label}`}
               tone={emptyTone}
               onPress={() => open(s.id)}

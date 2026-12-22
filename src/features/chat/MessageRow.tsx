@@ -13,6 +13,7 @@ import { htg } from '@/theme/tokens';
 import { useMyBookmarks, type ChatMessage } from './api';
 import { MediaGrid } from './MediaView';
 import { PollCard } from './PollCard';
+import { tc } from '@/theme/color';
 
 const MUTED = '#8E968F';
 
@@ -59,7 +60,7 @@ export const MessageRow = memo(function MessageRow({
 
   if (m.kind === 'system') {
     return (
-      <Txt size={12.5} color={MUTED} center style={{ paddingVertical: 6 }}>
+      <Txt size={12.5} color={tc(MUTED, 'fg')} center style={{ paddingVertical: 6 }}>
         {m.body}
       </Txt>
     );
@@ -103,7 +104,7 @@ export const MessageRow = memo(function MessageRow({
             <Txt
               size={13.5}
               weight={700}
-              color="#FFFFFF"
+              color={tc('#FFFFFF', 'fg')}
               numberOfLines={1}
               style={{ flexShrink: 1 }}
             >
@@ -111,11 +112,11 @@ export const MessageRow = memo(function MessageRow({
             </Txt>
             {m.author?.crowned ? <Crown size={14} /> : null}
             {m.author?.product_name ? (
-              <Txt size={12.5} color={MUTED} numberOfLines={1} style={{ flexShrink: 1 }}>
+              <Txt size={12.5} color={tc(MUTED, 'fg')} numberOfLines={1} style={{ flexShrink: 1 }}>
                 building {m.author.product_name}
               </Txt>
             ) : null}
-            <Txt font="mono" size={11.5} weight={600} color={htg.verified}>
+            <Txt font="mono" size={11.5} weight={600} color={tc(htg.verified, 'fg')}>
               {m.author?.exact_mrr_cents != null
                 ? formatMrr(m.author.exact_mrr_cents)
                 : (band ?? '')}
@@ -141,10 +142,10 @@ export const MessageRow = memo(function MessageRow({
               backgroundColor: removed
                 ? 'transparent'
                 : mine
-                  ? htg.mineBubble
+                  ? tc(htg.mineBubble, 'bg')
                   : highlighted
-                    ? '#2E332F'
-                    : htg.otherBubble,
+                    ? tc('#2E332F', 'bg')
+                    : tc(htg.otherBubble, 'bg'),
               borderRadius: 18,
               borderTopLeftRadius: mine ? 18 : 6,
               borderBottomRightRadius: mine ? 6 : 18,
@@ -152,11 +153,11 @@ export const MessageRow = memo(function MessageRow({
               paddingVertical: removed ? 0 : 10,
               gap: 8,
               borderWidth: highlighted ? 1.5 : 0,
-              borderColor: htg.yours,
+              borderColor: tc(htg.yours, 'line'),
             }}
           >
             {removed ? (
-              <Txt size={14} color={MUTED} style={{ fontStyle: 'italic' }}>
+              <Txt size={14} color={tc(MUTED, 'fg')} style={{ fontStyle: 'italic' }}>
                 {m.kind === 'answer' ? 'Answer removed by author' : 'Message removed'}
               </Txt>
             ) : (
@@ -169,15 +170,23 @@ export const MessageRow = memo(function MessageRow({
                     accessibilityHint="Shows the original message"
                     style={{
                       borderLeftWidth: 3,
-                      borderLeftColor: htg.verified,
+                      borderLeftColor: tc(htg.verified, 'line'),
                       paddingLeft: 8,
                       gap: 2,
                     }}
                   >
-                    <Txt size={12} weight={700} color={mine ? '#555' : '#C9CEC8'}>
+                    <Txt
+                      size={12}
+                      weight={700}
+                      color={mine ? tc('#555', 'fg') : tc('#C9CEC8', 'fg')}
+                    >
                       {m.quoted.author_name ?? 'Member'}
                     </Txt>
-                    <Txt size={13} color={mine ? '#555' : '#C9CEC8'} numberOfLines={2}>
+                    <Txt
+                      size={13}
+                      color={mine ? tc('#555', 'fg') : tc('#C9CEC8', 'fg')}
+                      numberOfLines={2}
+                    >
                       {m.quoted.deleted_at ? 'Message removed' : m.quoted.body}
                     </Txt>
                   </Pressable>
@@ -199,14 +208,21 @@ export const MessageRow = memo(function MessageRow({
                     onLongPress={onLongPress ? () => onLongPress(m) : undefined}
                   />
                 ) : m.body ? (
-                  <Txt size={15.5} lh={1.4} color={mine ? htg.mineInk : '#FFFFFF'} selectable>
+                  <Txt
+                    size={15.5}
+                    lh={1.4}
+                    color={mine ? tc(htg.mineInk, 'fg') : tc('#FFFFFF', 'fg')}
+                    selectable
+                  >
                     {m.body}
                   </Txt>
                 ) : null}
               </>
             )}
           </Pressable>
-          {bookmarked && !removed ? <Glyph source={glyphs.save} size={14} color={MUTED} /> : null}
+          {bookmarked && !removed ? (
+            <Glyph source={glyphs.save} size={14} color={tc(MUTED, 'fg')} />
+          ) : null}
         </View>
 
         {m.answered_late || m.edited_at || (m.kind === 'thread_reply' && m.also_in_group) ? (
@@ -216,7 +232,7 @@ export const MessageRow = memo(function MessageRow({
                 font="mono"
                 size={10.5}
                 weight={onPressThread ? 700 : 400}
-                color={onPressThread ? htg.yours : MUTED}
+                color={onPressThread ? tc(htg.yours, 'fg') : tc(MUTED, 'fg')}
                 onPress={onPressThread ? () => onPressThread(m) : undefined}
                 suppressHighlighting
                 accessibilityRole={onPressThread ? 'link' : undefined}
@@ -225,7 +241,7 @@ export const MessageRow = memo(function MessageRow({
               </Txt>
             ) : null}
             {m.answered_late || (m.edited_at && !removed) ? (
-              <Txt font="mono" size={10.5} color={MUTED}>
+              <Txt font="mono" size={10.5} color={tc(MUTED, 'fg')}>
                 {[
                   m.answered_late ? 'answered late' : null,
                   m.edited_at && !removed ? 'edited' : null,
@@ -240,19 +256,27 @@ export const MessageRow = memo(function MessageRow({
         {mine && pool && pool.reads > 0 && !removed ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-              <Glyph source={glyphs.eye} size={13} color="#C9CEC8" />
-              <Txt size={12} weight={600} color="#C9CEC8">
-                {pool.reads - pool.eavesdrops} {pool.reads - pool.eavesdrops === 1 ? 'peek' : 'peeks'}
+              <Glyph source={glyphs.eye} size={13} color={tc('#C9CEC8', 'fg')} />
+              <Txt size={12} weight={600} color={tc('#C9CEC8', 'fg')}>
+                {pool.reads - pool.eavesdrops}{' '}
+                {pool.reads - pool.eavesdrops === 1 ? 'peek' : 'peeks'}
               </Txt>
             </View>
             {pool.eavesdrops ? (
-              <Txt size={12} weight={600} color={htg.eavesdrop}>
+              <Txt size={12} weight={600} color={tc(htg.eavesdrop, 'fg')}>
                 {pool.eavesdrops} {pool.eavesdrops === 1 ? 'eavesdrop' : 'eavesdrops'}
               </Txt>
             ) : null}
             {pool.amount_cents > 0 ? (
-              <View style={{ paddingHorizontal: 8, paddingVertical: 2, borderRadius: 9, backgroundColor: htg.pool }}>
-                <Txt size={12} weight={600} color="#FFFFFF">
+              <View
+                style={{
+                  paddingHorizontal: 8,
+                  paddingVertical: 2,
+                  borderRadius: 9,
+                  backgroundColor: tc(htg.pool, 'bg'),
+                }}
+              >
+                <Txt size={12} weight={600} color={tc('#FFFFFF', 'fg')}>
                   +${(pool.amount_cents / 100).toFixed(2)}
                 </Txt>
               </View>
@@ -283,14 +307,14 @@ export const MessageRow = memo(function MessageRow({
                     paddingHorizontal: 8,
                     height: 26,
                     borderRadius: 13,
-                    backgroundColor: on ? 'rgba(255,255,0,0.16)' : '#171A18',
+                    backgroundColor: on ? tc('rgba(255,255,0,0.16)', 'bg') : tc('#171A18', 'bg'),
                     borderWidth: 1,
-                    borderColor: on ? htg.yours : 'rgba(232,236,231,0.11)',
+                    borderColor: on ? tc(htg.yours, 'line') : tc('rgba(232,236,231,0.11)', 'line'),
                   }}
                   accessibilityLabel={`${emoji} ${users.length}`}
                 >
                   <Txt size={13}>{emoji}</Txt>
-                  <Txt font="mono" size={11.5} weight={600} color="#FFFFFF">
+                  <Txt font="mono" size={11.5} weight={600} color={tc('#FFFFFF', 'fg')}>
                     {users.length}
                   </Txt>
                 </Pressable>
@@ -302,10 +326,10 @@ export const MessageRow = memo(function MessageRow({
                 hitSlop={6}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}
               >
-                <Txt size={13} weight={700} color={htg.yours}>
+                <Txt size={13} weight={700} color={tc(htg.yours, 'fg')}>
                   {m.reply_count} {m.reply_count === 1 ? 'reply' : 'replies'}
                 </Txt>
-                <Ionicons name="chevron-forward" size={13} color={htg.yours} />
+                <Ionicons name="chevron-forward" size={13} color={tc(htg.yours, 'fg')} />
               </Pressable>
             ) : null}
           </View>

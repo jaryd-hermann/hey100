@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import { Glyph, glyphs } from '@/components/brand/Glyph';
 import { Txt } from '@/components/ui/Txt';
 import { htg } from '@/theme/tokens';
+import { tc } from '@/theme/color';
 
 const STAND_IN = [0.62, 0.78, 0.5, 0.86, 0.58, 0.72, 0.66, 0.8, 0.54, 0.7];
 
@@ -35,13 +36,20 @@ export function LockedRoom({
       {STAND_IN.map((w, i) => (
         <View key={i} style={{ gap: 6 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: '#3C3C3B' }} />
+            <View
+              style={{
+                width: 28,
+                height: 28,
+                borderRadius: 14,
+                backgroundColor: tc('#3C3C3B', 'bg'),
+              }}
+            />
             <View
               style={{
                 width: 70 + (i % 3) * 24,
                 height: 10,
                 borderRadius: 5,
-                backgroundColor: '#2A2E2B',
+                backgroundColor: tc('#2A2E2B', 'bg'),
               }}
             />
           </View>
@@ -51,7 +59,7 @@ export function LockedRoom({
               width: `${w * 88}%`,
               height: 34 + (i % 3) * 16,
               borderRadius: 16,
-              backgroundColor: htg.otherBubble,
+              backgroundColor: tc(htg.otherBubble, 'bg'),
             }}
           />
         </View>
@@ -81,15 +89,15 @@ export function LockedRoom({
             paddingHorizontal: 18,
             height: 42,
             borderRadius: 21,
-            backgroundColor: '#FFFFFF',
+            backgroundColor: tc('#FFFFFF', 'bg'),
             shadowColor: '#000',
             shadowOpacity: 0.5,
             shadowRadius: 0,
             shadowOffset: { width: 0, height: 3 },
           }}
         >
-          <Glyph source={glyphs.lockSolid} size={14} color="#111111" />
-          <Txt size={14.5} weight={700} color="#111111">
+          <Glyph source={glyphs.lockSolid} size={14} color={tc('#111111', 'fg')} />
+          <Txt size={14.5} weight={700} color={tc('#111111', 'fg')}>
             {label}
           </Txt>
         </View>

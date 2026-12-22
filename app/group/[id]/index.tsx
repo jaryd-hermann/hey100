@@ -54,6 +54,8 @@ import { useQueue } from '@/features/questions/api';
 import { formatXp } from '@/features/revenue/api';
 import { useFlag } from '@/lib/flags';
 import { htg } from '@/theme/tokens';
+import { colorTheme, tc } from '@/theme/color';
+import { statusBarFor } from '@/theme/ThemeProvider';
 
 type AnswerTarget = { id: string; date: string; text: string; asked_by?: string | null };
 
@@ -215,7 +217,7 @@ export default function GroupScreen() {
   useFocusEffect(
     useCallback(() => {
       setStatusBarStyle('dark');
-      return () => setStatusBarStyle('light');
+      return () => setStatusBarStyle(statusBarFor(colorTheme()));
     }, []),
   );
   const openThread = (messageId: string) =>
@@ -258,7 +260,7 @@ export default function GroupScreen() {
       <View
         style={{
           flex: 1,
-          backgroundColor: '#0E100F',
+          backgroundColor: tc('#0E100F', 'bg'),
           alignItems: 'center',
           justifyContent: 'center',
         }}
@@ -266,7 +268,7 @@ export default function GroupScreen() {
         {state.isError ? (
           <Txt muted>Couldn&rsquo;t open this group.</Txt>
         ) : (
-          <ActivityIndicator color={htg.yours} />
+          <ActivityIndicator color={tc(htg.yours, 'fg')} />
         )}
       </View>
     );
@@ -324,12 +326,12 @@ export default function GroupScreen() {
   return (
     <KeyboardAvoidingView
       behavior="padding"
-      style={{ flex: 1, backgroundColor: locked ? htg.yours : '#0E100F' }}
+      style={{ flex: 1, backgroundColor: locked ? tc(htg.yours, 'bg') : tc('#0E100F', 'bg') }}
     >
       {/* Yellow top band with the day's question */}
       <View
         style={{
-          backgroundColor: htg.yours,
+          backgroundColor: tc(htg.yours, 'bg'),
           paddingTop: insets.top + 4,
           paddingBottom: 14,
           paddingHorizontal: 12,
@@ -343,7 +345,7 @@ export default function GroupScreen() {
             accessibilityLabel="Back"
             style={{ padding: 4 }}
           >
-            <Ionicons name="chevron-back" size={26} color={htg.yoursInk} />
+            <Ionicons name="chevron-back" size={26} color={tc(htg.yoursInk, 'fg')} />
           </Pressable>
           <Pressable
             style={{ flex: 1 }}
@@ -355,35 +357,37 @@ export default function GroupScreen() {
               font="mono"
               size={18}
               weight={700}
-              color={htg.yoursInk}
+              color={tc(htg.yoursInk, 'fg')}
               numberOfLines={1}
               tracking={-0.4}
             >
               {s.label}
             </Txt>
-            <Txt size={12.5} weight={500} color="rgba(17,17,17,0.7)">
+            <Txt size={12.5} weight={500} color={tc('rgba(17,17,17,0.7)', 'fg')}>
               {s.member_count} founders · {formatXp(s.combined_mrr_cents)} XP
             </Txt>
           </Pressable>
-          {pool ? <PoolChip cents={formatMoney(pool.pool_cents)} onPress={openPool} /> : (
-          <Pressable
-            onPress={poolFlag ? openPool : openInfo}
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 6,
-              backgroundColor: '#111',
-              paddingHorizontal: 12,
-              height: 32,
-              borderRadius: 16,
-            }}
-            accessibilityLabel={`${s.peeks_total} peeks all time`}
-          >
-            <Glyph source={glyphs.eye} size={15} color="#FFFFFF" />
-            <Txt font="mono" size={12.5} weight={700} color="#FFFFFF">
-              {s.peeks_total} {s.peeks_total === 1 ? 'peek' : 'peeks'}
-            </Txt>
-          </Pressable>
+          {pool ? (
+            <PoolChip cents={formatMoney(pool.pool_cents)} onPress={openPool} />
+          ) : (
+            <Pressable
+              onPress={poolFlag ? openPool : openInfo}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 6,
+                backgroundColor: tc('#111', 'bg'),
+                paddingHorizontal: 12,
+                height: 32,
+                borderRadius: 16,
+              }}
+              accessibilityLabel={`${s.peeks_total} peeks all time`}
+            >
+              <Glyph source={glyphs.eye} size={15} color={tc('#FFFFFF', 'fg')} />
+              <Txt font="mono" size={12.5} weight={700} color={tc('#FFFFFF', 'fg')}>
+                {s.peeks_total} {s.peeks_total === 1 ? 'peek' : 'peeks'}
+              </Txt>
+            </Pressable>
           )}
           <Pressable
             onPress={openInfo}
@@ -392,33 +396,33 @@ export default function GroupScreen() {
               width: 32,
               height: 32,
               borderRadius: 16,
-              backgroundColor: '#111',
+              backgroundColor: tc('#111', 'bg'),
               alignItems: 'center',
               justifyContent: 'center',
             }}
           >
-            <Ionicons name="ellipsis-horizontal" size={17} color="#FFFFFF" />
+            <Ionicons name="ellipsis-horizontal" size={17} color={tc('#FFFFFF', 'fg')} />
           </Pressable>
         </View>
 
         {headerDay ? (
           <View
             style={{
-              backgroundColor: '#111111',
+              backgroundColor: tc('#111111', 'bg'),
               borderRadius: 16,
               paddingHorizontal: 16,
               paddingVertical: 14,
               gap: 6,
             }}
           >
-            <Txt font="mono" size={10.5} weight={700} color={htg.yours} tracking={1}>
+            <Txt font="mono" size={10.5} weight={700} color={tc(htg.yours, 'fg')} tracking={1}>
               {dayLabel(headerDay.date, s.today?.date)}
             </Txt>
             <Txt
               font="mono"
               size={17}
               weight={500}
-              color="#FFFFFF"
+              color={tc('#FFFFFF', 'fg')}
               lh={1.32}
               tracking={-0.3}
               numberOfLines={4}
@@ -426,7 +430,7 @@ export default function GroupScreen() {
               {headerDay.text}
             </Txt>
             {headerDay.asked_by ? (
-              <Txt size={12} color="#8E968F">
+              <Txt size={12} color={tc('#8E968F', 'fg')}>
                 Asked by {headerDay.asked_by}
               </Txt>
             ) : null}
@@ -438,7 +442,7 @@ export default function GroupScreen() {
         style={{
           flex: 1,
           opacity: reveal,
-          backgroundColor: '#0E100F',
+          backgroundColor: tc('#0E100F', 'bg'),
           borderTopLeftRadius: locked ? 28 : 0,
           borderTopRightRadius: locked ? 28 : 0,
           overflow: 'hidden',
@@ -462,7 +466,7 @@ export default function GroupScreen() {
           }
           ListFooterComponent={
             days.isFetchingNextPage ? (
-              <ActivityIndicator color="#8E968F" style={{ margin: 16 }} />
+              <ActivityIndicator color={tc('#8E968F', 'fg')} style={{ margin: 16 }} />
             ) : null
           }
           contentContainerStyle={{ paddingVertical: 8 }}
@@ -521,9 +525,13 @@ export default function GroupScreen() {
               case 'pool':
                 return pool ? (
                   <View style={{ gap: 2 }}>
-                    <PoolBanner peekers={pool.peekers} cents={formatMoney(pool.pool_cents)} onPress={openPool} />
+                    <PoolBanner
+                      peekers={pool.peekers}
+                      cents={formatMoney(pool.pool_cents)}
+                      onPress={openPool}
+                    />
                     {Object.keys(pool.answers).length ? (
-                      <Txt size={12} color="#8E968F" center>
+                      <Txt size={12} color={tc('#8E968F', 'fg')} center>
                         Only you see earnings on your own messages.
                       </Txt>
                     ) : null}
@@ -577,16 +585,16 @@ export default function GroupScreen() {
               flexDirection: 'row',
               alignItems: 'center',
               gap: 4,
-              backgroundColor: htg.idle,
+              backgroundColor: tc(htg.idle, 'bg'),
               paddingHorizontal: 14,
               height: 34,
               borderRadius: 17,
             }}
           >
-            <Txt size={13.5} weight={700} color="#FFFFFF">
+            <Txt size={13.5} weight={700} color={tc('#FFFFFF', 'fg')}>
               {newCount > 0 ? `${newCount} new` : 'Latest'}
             </Txt>
-            <Ionicons name="arrow-down" size={14} color="#FFFFFF" />
+            <Ionicons name="arrow-down" size={14} color={tc('#FFFFFF', 'fg')} />
           </Pressable>
         ) : null}
       </Animated.View>
@@ -626,10 +634,10 @@ export default function GroupScreen() {
             padding: 16,
             paddingBottom: insets.bottom + 12,
             borderTopWidth: 1,
-            borderTopColor: 'rgba(232,236,231,0.11)',
+            borderTopColor: tc('rgba(232,236,231,0.11)', 'line'),
           }}
         >
-          <Txt size={14} color="#8E968F" center>
+          <Txt size={14} color={tc('#8E968F', 'fg')} center>
             {s.is_member
               ? 'Your plan has lapsed. Renew to answer and chat.'
               : 'You\u2019re not a member of this group.'}
@@ -650,7 +658,7 @@ export default function GroupScreen() {
             left: 0,
             right: 0,
             bottom: 0,
-            backgroundColor: 'rgba(0,0,0,0.55)',
+            backgroundColor: tc('rgba(0,0,0,0.55)', 'bg'),
           }}
         />
       ) : null}
@@ -659,7 +667,15 @@ export default function GroupScreen() {
 }
 
 /** [Entry] Peek Pool banner under today's question. */
-function PoolBanner({ peekers, cents, onPress }: { peekers: number; cents: string; onPress: () => void }) {
+function PoolBanner({
+  peekers,
+  cents,
+  onPress,
+}: {
+  peekers: number;
+  cents: string;
+  onPress: () => void;
+}) {
   return (
     <Pressable
       onPress={onPress}
@@ -674,19 +690,19 @@ function PoolBanner({ peekers, cents, onPress }: { peekers: number; cents: strin
         paddingHorizontal: 14,
         paddingVertical: 10,
         borderRadius: 16,
-        backgroundColor: 'rgba(123,0,255,0.2)',
+        backgroundColor: tc('rgba(123,0,255,0.2)', 'bg'),
         borderWidth: 1,
-        borderColor: htg.pool,
+        borderColor: tc(htg.pool, 'line'),
         opacity: pressed ? 0.8 : 1,
       })}
     >
-      <Glyph source={glyphs.eye} size={16} color="#FFFFFF" />
-      <Txt size={13} lh={1.35} color="#E8ECE7" style={{ flexShrink: 1 }}>
-        <Txt size={13} weight={700} color="#FFFFFF">
+      <Glyph source={glyphs.eye} size={16} color={tc('#FFFFFF', 'fg')} />
+      <Txt size={13} lh={1.35} color={tc('#E8ECE7', 'fg')} style={{ flexShrink: 1 }}>
+        <Txt size={13} weight={700} color={tc('#FFFFFF', 'fg')}>
           {peekers} {peekers === 1 ? 'founder' : 'founders'} peeked
         </Txt>{' '}
         into your group this month. Your group&rsquo;s pool is{' '}
-        <Txt size={13} weight={700} color={htg.verified}>
+        <Txt size={13} weight={700} color={tc(htg.verified, 'fg')}>
           {cents}
         </Txt>
         .
@@ -710,18 +726,18 @@ function AskCard({ queued, onPress }: { queued: number; onPress: () => void }) {
         paddingHorizontal: 12,
         paddingVertical: 10,
         borderRadius: 14,
-        backgroundColor: '#171A18',
+        backgroundColor: tc('#171A18', 'bg'),
         borderWidth: 1.5,
         borderStyle: 'dashed',
-        borderColor: 'rgba(255,255,0,0.5)',
+        borderColor: tc('rgba(255,255,0,0.5)', 'line'),
         opacity: pressed ? 0.75 : 1,
       })}
     >
-      <Ionicons name="bulb-outline" size={18} color="#FFFFFF" />
-      <Txt size={13.5} weight={600} color="#FFFFFF" style={{ flex: 1 }}>
+      <Ionicons name="bulb-outline" size={18} color={tc('#FFFFFF', 'fg')} />
+      <Txt size={13.5} weight={600} color={tc('#FFFFFF', 'fg')} style={{ flex: 1 }}>
         Ask the group tomorrow
       </Txt>
-      <Txt size={12} weight={600} color={htg.yours}>
+      <Txt size={12} weight={600} color={tc(htg.yours, 'fg')}>
         {queued ? `${queued} in queue ›` : 'Ask ›'}
       </Txt>
     </Pressable>

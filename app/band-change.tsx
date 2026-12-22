@@ -10,6 +10,7 @@ import { useRefreshMe } from '@/features/account/useMe';
 import { StepButton, StickerCard } from '@/features/onboarding/StepScreen';
 import { useAckBandChange, useBandChange } from '@/features/revenue/bandChange';
 import { shift } from '@/theme/tokens';
+import { tc } from '@/theme/color';
 
 const INK = '#111111';
 
@@ -29,7 +30,7 @@ export default function BandChange() {
   if (!c) {
     return (
       <View style={{ flex: 1, backgroundColor: shift.dark, justifyContent: 'center' }}>
-        <ActivityIndicator color="#FFFFFF" />
+        <ActivityIndicator color={tc('#FFFFFF', 'fg')} />
       </View>
     );
   }
@@ -53,10 +54,20 @@ export default function BandChange() {
       }}
     >
       <StatusBar style={up ? 'dark' : 'light'} />
-      <Txt size={36} weight={700} color={up ? INK : '#FFFFFF'} tracking={-1} lh={1.05}>
+      <Txt
+        size={36}
+        weight={700}
+        color={up ? tc(INK, 'fg') : tc('#FFFFFF', 'fg')}
+        tracking={-1}
+        lh={1.05}
+      >
         {up ? `You moved up to ${c.to_label}.` : 'Your group changed.'}
       </Txt>
-      <Txt size={16} lh={1.4} color={up ? 'rgba(17,17,17,0.7)' : 'rgba(255,255,255,0.7)'}>
+      <Txt
+        size={16}
+        lh={1.4}
+        color={up ? tc('rgba(17,17,17,0.7)', 'fg') : tc('rgba(255,255,255,0.7)', 'fg')}
+      >
         {up && c.pending
           ? `You unlocked the ${c.pending.title} group. It opens when ${c.pending.min_members} founders are in. We'll let you know.`
           : up
@@ -73,12 +84,12 @@ export default function BandChange() {
             font="mono"
             size={20}
             weight={700}
-            color="rgba(17,17,17,0.45)"
+            color={tc('rgba(17,17,17,0.45)', 'fg')}
             style={{ textDecorationLine: 'line-through' }}
           >
             {c.from_label}
           </Txt>
-          <Txt font="mono" size={20} weight={700} color={INK}>
+          <Txt font="mono" size={20} weight={700} color={tc(INK, 'fg')}>
             →
           </Txt>
           <View
@@ -86,24 +97,24 @@ export default function BandChange() {
               paddingHorizontal: 12,
               paddingVertical: 5,
               borderRadius: 11,
-              backgroundColor: '#FFFF00',
+              backgroundColor: tc('#FFFF00', 'bg'),
               borderWidth: 2,
-              borderColor: INK,
+              borderColor: tc(INK, 'line'),
             }}
           >
-            <Txt font="mono" size={20} weight={700} color={INK}>
+            <Txt font="mono" size={20} weight={700} color={tc(INK, 'fg')}>
               {c.to_label}
             </Txt>
           </View>
         </View>
-        <View style={{ height: 1, backgroundColor: 'rgba(17,17,17,0.15)' }} />
-        <Txt size={14} weight={600} color={INK}>
+        <View style={{ height: 1, backgroundColor: tc('rgba(17,17,17,0.15)', 'bg') }} />
+        <Txt size={14} weight={600} color={tc(INK, 'fg')}>
           {c.pending ? 'In the meantime' : 'Your new group'}
         </Txt>
-        <Txt size={20} weight={700} color={INK}>
+        <Txt size={20} weight={700} color={tc(INK, 'fg')}>
           {c.group_label}
         </Txt>
-        <Txt size={13.5} lh={1.35} color="rgba(17,17,17,0.65)">
+        <Txt size={13.5} lh={1.35} color={tc('rgba(17,17,17,0.65)', 'fg')}>
           Your DMs stay as they are, and today&rsquo;s question is waiting there.
         </Txt>
       </StickerCard>

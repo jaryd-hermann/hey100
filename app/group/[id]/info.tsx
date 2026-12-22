@@ -32,6 +32,7 @@ import { confirmLeave } from '@/features/profile/confirmLeave';
 import { formatXp } from '@/features/revenue/api';
 import { ReportSheet } from '@/features/safety/ReportSheet';
 import { htg } from '@/theme/tokens';
+import { tc } from '@/theme/color';
 
 const PREVIEW = 6;
 
@@ -125,7 +126,7 @@ export default function GroupInfo() {
   const invite = () => router.push('/invite');
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#171A18' }}>
+    <View style={{ flex: 1, backgroundColor: tc('#171A18', 'bg') }}>
       <ScrollView
         contentContainerStyle={{
           paddingHorizontal: 16,
@@ -160,21 +161,21 @@ export default function GroupInfo() {
               width: 36,
               height: 36,
               borderRadius: 18,
-              backgroundColor: '#232825',
+              backgroundColor: tc('#232825', 'bg'),
               alignItems: 'center',
               justifyContent: 'center',
             }}
           >
-            <Glyph source={glyphs.search} size={17} color="#FFFFFF" />
+            <Glyph source={glyphs.search} size={17} color={tc('#FFFFFF', 'fg')} />
           </Pressable>
         </View>
 
         <View
           style={{
-            backgroundColor: '#0E100F',
+            backgroundColor: tc('#0E100F', 'bg'),
             borderRadius: 20,
             borderWidth: 1,
-            borderColor: 'rgba(232,236,231,0.12)',
+            borderColor: tc('rgba(232,236,231,0.12)', 'line'),
             padding: 16,
             gap: 10,
           }}
@@ -182,7 +183,7 @@ export default function GroupInfo() {
           <View
             style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}
           >
-            <Txt font="mono" size={10.5} weight={600} color="#8E968F" tracking={1}>
+            <Txt font="mono" size={10.5} weight={600} color={tc('#8E968F', 'fg')} tracking={1}>
               COMBINED GROUP XP
             </Txt>
             <View
@@ -190,15 +191,15 @@ export default function GroupInfo() {
                 paddingHorizontal: 8,
                 paddingVertical: 3,
                 borderRadius: 8,
-                backgroundColor: '#00FF00',
+                backgroundColor: tc('#00FF00', 'bg'),
               }}
             >
-              <Txt font="mono" size={9.5} weight={700} color="#0020A1">
+              <Txt font="mono" size={9.5} weight={700} color={tc('#0020A1', 'fg')}>
                 ✓ VERIFIED
               </Txt>
             </View>
           </View>
-          <Txt font="mono" size={32} weight={600} color={htg.yours} tracking={-1.6}>
+          <Txt font="mono" size={32} weight={600} color={tc(htg.yours, 'fg')} tracking={-1.6}>
             {formatXp(s?.combined_mrr_cents ?? 0)}
           </Txt>
           <View style={{ flexDirection: 'row', gap: 6 }}>
@@ -217,7 +218,7 @@ export default function GroupInfo() {
           <View
             style={{
               borderRadius: 16,
-              backgroundColor: '#0E100F',
+              backgroundColor: tc('#0E100F', 'bg'),
               paddingHorizontal: 12,
               paddingVertical: 2,
             }}
@@ -227,7 +228,7 @@ export default function GroupInfo() {
                 key={m.id}
                 style={{
                   borderTopWidth: i === 0 ? 0 : 1,
-                  borderTopColor: 'rgba(232,236,231,0.07)',
+                  borderTopColor: tc('rgba(232,236,231,0.07)', 'line'),
                 }}
               >
                 <MemberRow
@@ -246,7 +247,7 @@ export default function GroupInfo() {
             hitSlop={8}
             style={{ alignSelf: 'center' }}
           >
-            <Txt size={13.5} weight={600} color={htg.yours}>
+            <Txt size={13.5} weight={600} color={tc(htg.yours, 'fg')}>
               All {list.length} members ›
             </Txt>
           </Pressable>
@@ -262,13 +263,13 @@ export default function GroupInfo() {
                 paddingTop: 6,
               }}
             >
-              <Txt font="mono" size={10.5} weight={600} color="#8E968F" tracking={1}>
+              <Txt font="mono" size={10.5} weight={600} color={tc('#8E968F', 'fg')} tracking={1}>
                 LATEST QUESTIONS
               </Txt>
               <Txt
                 size={13}
                 weight={600}
-                color={htg.yours}
+                color={tc(htg.yours, 'fg')}
                 onPress={() =>
                   leaveTo({ pathname: '/group/[id]/questions', params: { id: groupId } })
                 }
@@ -277,13 +278,15 @@ export default function GroupInfo() {
                 All questions ›
               </Txt>
             </View>
-            <View style={{ borderRadius: 16, backgroundColor: '#0E100F', overflow: 'hidden' }}>
+            <View
+              style={{ borderRadius: 16, backgroundColor: tc('#0E100F', 'bg'), overflow: 'hidden' }}
+            >
               {latest.map((d, i) => (
                 <View
                   key={d.id}
                   style={{
                     borderTopWidth: i === 0 ? 0 : 1,
-                    borderTopColor: 'rgba(232,236,231,0.07)',
+                    borderTopColor: tc('rgba(232,236,231,0.07)', 'line'),
                   }}
                 >
                   <QuestionRow
@@ -303,7 +306,7 @@ export default function GroupInfo() {
               <Txt
                 size={13}
                 weight={600}
-                color={htg.yours}
+                color={tc(htg.yours, 'fg')}
                 onPress={() =>
                   leaveTo({ pathname: '/group/[id]/questions', params: { id: parent.data! } })
                 }
@@ -360,13 +363,13 @@ function Action({
         flexGrow: 1,
         height: 46,
         borderRadius: 14,
-        backgroundColor: '#232825',
+        backgroundColor: tc('#232825', 'bg'),
         alignItems: 'center',
         justifyContent: 'center',
         opacity: pressed ? 0.75 : 1,
       })}
     >
-      <Txt size={14} weight={600} color={danger ? '#FF6B61' : '#E8ECE7'}>
+      <Txt size={14} weight={600} color={danger ? tc('#FF6B61', 'fg') : tc('#E8ECE7', 'fg')}>
         {label}
       </Txt>
     </Pressable>
@@ -375,11 +378,19 @@ function Action({
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <View style={{ flex: 1, padding: 9, borderRadius: 12, backgroundColor: '#171A18', gap: 2 }}>
-      <Txt font="mono" size={15} weight={600} color="#FFFFFF">
+    <View
+      style={{
+        flex: 1,
+        padding: 9,
+        borderRadius: 12,
+        backgroundColor: tc('#171A18', 'bg'),
+        gap: 2,
+      }}
+    >
+      <Txt font="mono" size={15} weight={600} color={tc('#FFFFFF', 'fg')}>
         {value}
       </Txt>
-      <Txt size={10.5} color="#8E968F" numberOfLines={1}>
+      <Txt size={10.5} color={tc('#8E968F', 'fg')} numberOfLines={1}>
         {label}
       </Txt>
     </View>

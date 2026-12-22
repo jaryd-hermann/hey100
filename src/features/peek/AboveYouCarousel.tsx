@@ -8,6 +8,7 @@ import { Txt } from '@/components/ui/Txt';
 import { htg } from '@/theme/tokens';
 
 import type { Ladder, LadderRow } from './useLadder';
+import { tc } from '@/theme/color';
 
 const MAX_CARDS = 6;
 
@@ -31,22 +32,22 @@ export function AboveYouCarousel({ rows }: { rows: LadderRow[] }) {
         gap: 8,
         paddingVertical: 12,
         marginVertical: 8,
-        backgroundColor: '#131614',
+        backgroundColor: tc('#131614', 'bg'),
         borderTopWidth: 1,
         borderBottomWidth: 1,
-        borderColor: 'rgba(232,236,231,0.08)',
+        borderColor: tc('rgba(232,236,231,0.08)', 'line'),
       }}
     >
       <View
         style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 14 }}
       >
-        <Txt font="mono" size={10.5} weight={600} color={htg.verified} tracking={1}>
+        <Txt font="mono" size={10.5} weight={600} color={tc(htg.verified, 'fg')} tracking={1}>
           ANSWERED TODAY ABOVE YOU
         </Txt>
         <Txt
           size={12}
           weight={600}
-          color="#8E968F"
+          color={tc('#8E968F', 'fg')}
           onPress={() => router.dismissTo('/(tabs)/chats')}
           suppressHighlighting
         >
@@ -71,26 +72,34 @@ export function AboveYouCarousel({ rows }: { rows: LadderRow[] }) {
               padding: 12,
               gap: 7,
               borderRadius: 16,
-              backgroundColor: '#000000',
+              backgroundColor: tc('#000000', 'bg'),
               borderWidth: 1,
-              borderColor: 'rgba(232,236,231,0.18)',
+              borderColor: tc('rgba(232,236,231,0.18)', 'line'),
               opacity: pressed ? 0.75 : 1,
             })}
           >
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              {locked(row) ? <Glyph source={glyphs.lockSolid} size={12} color="#FFFFFF" /> : null}
+              {locked(row) ? (
+                <Glyph source={glyphs.lockSolid} size={12} color={tc('#FFFFFF', 'fg')} />
+              ) : null}
               <Txt
                 font="mono"
                 size={13}
                 weight={700}
-                color="#FFFFFF"
+                color={tc('#FFFFFF', 'fg')}
                 numberOfLines={1}
                 style={{ flex: 1 }}
               >
                 {row.label}
               </Txt>
             </View>
-            <Txt size={13} lh={1.35} color="#E8ECE7" numberOfLines={3} style={{ flex: 1 }}>
+            <Txt
+              size={13}
+              lh={1.35}
+              color={tc('#E8ECE7', 'fg')}
+              numberOfLines={3}
+              style={{ flex: 1 }}
+            >
               {row.question ?? 'Today\u2019s question is on its way'}
             </Txt>
             <View
@@ -101,7 +110,12 @@ export function AboveYouCarousel({ rows }: { rows: LadderRow[] }) {
               }}
             >
               {row.faces?.length ? (
-                <AvatarStack people={row.faces} size={22} ring="#000000" ringWidth={1.5} />
+                <AvatarStack
+                  people={row.faces}
+                  size={22}
+                  ring={tc('#000000', 'bg')}
+                  ringWidth={1.5}
+                />
               ) : (
                 <View />
               )}
@@ -113,11 +127,11 @@ export function AboveYouCarousel({ rows }: { rows: LadderRow[] }) {
                   height: 26,
                   paddingHorizontal: 10,
                   borderRadius: 13,
-                  backgroundColor: '#FFFFFF',
+                  backgroundColor: tc('#FFFFFF', 'bg'),
                 }}
               >
-                <Glyph source={glyphs.eye} size={14} color="#111111" />
-                <Txt size={11.5} weight={700} color="#111111">
+                <Glyph source={glyphs.eye} size={14} color={tc('#111111', 'fg')} />
+                <Txt size={11.5} weight={700} color={tc('#111111', 'fg')}>
                   {locked(row) ? 'Peek' : 'Open'}
                 </Txt>
               </View>

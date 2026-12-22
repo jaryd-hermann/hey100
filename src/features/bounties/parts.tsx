@@ -16,6 +16,7 @@ import {
   type BountyFounder,
   type BountyPerson,
 } from './api';
+import { tc } from '@/theme/color';
 
 export const MUTED = '#8E968F';
 export const CARD = '#171A18';
@@ -29,7 +30,7 @@ export function BountyGate({ children }: { children: React.ReactNode }) {
   const on = useFlag('bounties');
   if (on) return children;
   return (
-    <View style={{ flex: 1, backgroundColor: '#0E100F' }}>
+    <View style={{ flex: 1, backgroundColor: tc('#0E100F', 'bg') }}>
       <BackHeader />
     </View>
   );
@@ -45,12 +46,17 @@ export function BandChip({ label, mine }: { label: string | null; mine?: boolean
         paddingHorizontal: 9,
         borderRadius: 8,
         justifyContent: 'center',
-        backgroundColor: mine ? htg.yours : htg.above,
+        backgroundColor: mine ? tc(htg.yours, 'bg') : tc(htg.above, 'bg'),
         borderWidth: mine ? 0 : 1.5,
-        borderColor: 'rgba(255,255,255,0.7)',
+        borderColor: tc('rgba(255,255,255,0.7)', 'line'),
       }}
     >
-      <Txt font="mono" size={12} weight={700} color={mine ? htg.yoursInk : '#FFFFFF'}>
+      <Txt
+        font="mono"
+        size={12}
+        weight={700}
+        color={mine ? tc(htg.yoursInk, 'fg') : tc('#FFFFFF', 'fg')}
+      >
         {label}
       </Txt>
     </View>
@@ -61,9 +67,9 @@ export function BandChip({ label, mine }: { label: string | null; mine?: boolean
 export function SegmentBar({
   total,
   filled,
-  color = htg.bounty,
+  color = tc(htg.bounty, 'bg'),
   lastColor,
-  idle = TRACK_IDLE,
+  idle = tc(TRACK_IDLE, 'bg'),
 }: {
   total: number;
   filled: number;
@@ -113,9 +119,9 @@ export function BountyButton({
       style={({ pressed }) => ({
         height: 56,
         borderRadius: 28,
-        backgroundColor: dark ? '#111111' : htg.bounty,
+        backgroundColor: dark ? tc('#111111', 'bg') : tc(htg.bounty, 'bg'),
         borderWidth: dark ? 0 : 2,
-        borderColor: '#111111',
+        borderColor: tc('#111111', 'line'),
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
@@ -128,7 +134,7 @@ export function BountyButton({
         transform: [{ translateY: pressed && !dark ? 3 : 0 }],
       })}
     >
-      <Txt size={16} weight={700} color={dark ? '#FFFFFF' : htg.bountyInk}>
+      <Txt size={16} weight={700} color={dark ? tc('#FFFFFF', 'fg') : tc(htg.bountyInk, 'fg')}>
         {label}
       </Txt>
       {hint ? (
@@ -136,7 +142,7 @@ export function BountyButton({
           font="mono"
           size={13}
           weight={600}
-          color={dark ? '#FFFFFF' : htg.bountyInk}
+          color={dark ? tc('#FFFFFF', 'fg') : tc(htg.bountyInk, 'fg')}
           style={{ opacity: 0.75 }}
         >
           {hint}
@@ -148,7 +154,7 @@ export function BountyButton({
 
 export function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <Txt font="mono" size={10.5} weight={600} tracking={1} color={MUTED}>
+    <Txt font="mono" size={10.5} weight={600} tracking={1} color={tc(MUTED, 'fg')}>
       {children}
     </Txt>
   );
@@ -172,7 +178,7 @@ export function PersonRow({
           {person.name?.split(' ')[0] || 'Founder'}
         </Txt>
         {person.product_name ? (
-          <Txt size={12} color={MUTED} numberOfLines={1}>
+          <Txt size={12} color={tc(MUTED, 'fg')} numberOfLines={1}>
             {person.product_name}
           </Txt>
         ) : null}
@@ -201,7 +207,7 @@ export function trackerState(f: BountyFounder, now = Date.now()) {
           : !f.subscribed
             ? 'Verified \u00B7 needs a paid plan'
             : 'Joined \u00B7 not a match for this bounty',
-        labelColor: MUTED,
+        labelColor: tc(MUTED, 'bg'),
         right: `Since ${shortDate(f.since)}`,
       };
     case 'reserved':
@@ -209,7 +215,7 @@ export function trackerState(f: BountyFounder, now = Date.now()) {
         total,
         filled: 1 + Math.min(f.answers, need),
         label: `Answer ${Math.min(f.answers + 1, need)} of ${need}`,
-        labelColor: htg.bounty,
+        labelColor: tc(htg.bounty, 'bg'),
         right: f.answer_deadline
           ? `Slot reserved \u00B7 ${daysLeft(f.answer_deadline, now)}d`
           : 'Slot reserved',
@@ -219,7 +225,7 @@ export function trackerState(f: BountyFounder, now = Date.now()) {
         total,
         filled: 1 + need,
         label: f.review ? 'Qualified \u00B7 in review' : 'Waiting on renewal',
-        labelColor: htg.bounty,
+        labelColor: tc(htg.bounty, 'bg'),
         right: f.renews_at ? `Renews ${shortDate(f.renews_at)}` : `${plan}${amount}`,
       };
     case 'payable':
@@ -227,25 +233,25 @@ export function trackerState(f: BountyFounder, now = Date.now()) {
         total,
         filled: 2 + need,
         label: f.review ? `Payable \u00B7 in review` : `Payable \u00B7 ${amount}`,
-        labelColor: htg.bounty,
+        labelColor: tc(htg.bounty, 'bg'),
         right: `${plan}${amount}`,
       };
     case 'paid':
       return {
         total,
         filled: total,
-        lastColor: htg.verified,
+        lastColor: tc(htg.verified, 'bg'),
         label: `Paid \u00B7 ${amount}`,
-        labelColor: htg.verified,
+        labelColor: tc(htg.verified, 'bg'),
         right: shortDate(f.paid_at),
       };
     case 'void':
       return {
         total,
         filled: total,
-        color: TRACK_VOID,
+        color: tc(TRACK_VOID, 'fg'),
         label: 'Void',
-        labelColor: VOID,
+        labelColor: tc(VOID, 'bg'),
         right: voidReasonText(f.void_reason),
       };
   }
@@ -264,9 +270,9 @@ export function FounderCard({
       style={{
         padding: 12,
         borderRadius: 16,
-        backgroundColor: CARD,
+        backgroundColor: tc(CARD, 'bg'),
         borderWidth: 1,
-        borderColor: CARD_LINE,
+        borderColor: tc(CARD_LINE, 'line'),
         gap: 9,
       }}
     >
@@ -282,7 +288,7 @@ export function FounderCard({
         >
           {t.label}
         </Txt>
-        <Txt size={12} color={MUTED} numberOfLines={1}>
+        <Txt size={12} color={tc(MUTED, 'fg')} numberOfLines={1}>
           {t.right}
         </Txt>
       </View>

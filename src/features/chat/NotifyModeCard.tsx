@@ -13,6 +13,7 @@ import {
   type GroupNotify,
   type NotifyMode,
 } from './api';
+import { tc } from '@/theme/color';
 
 const OPTIONS: {
   mode: NotifyMode;
@@ -57,7 +58,7 @@ export function NotifyModeCard({ groupId }: { groupId: string }) {
 
   return (
     <View style={{ gap: 8 }}>
-      <Txt font="mono" size={10.5} weight={600} color="#8E968F" tracking={1}>
+      <Txt font="mono" size={10.5} weight={600} color={tc('#8E968F', 'fg')} tracking={1}>
         NOTIFICATIONS
       </Txt>
       <View style={{ gap: 8, opacity: n.muted ? 0.45 : 1 }}>
@@ -78,8 +79,8 @@ export function NotifyModeCard({ groupId }: { groupId: string }) {
                 padding: 14,
                 borderRadius: 16,
                 borderWidth: 1.5,
-                borderColor: on ? '#FFFFFF' : 'rgba(232,236,231,0.12)',
-                backgroundColor: pressed ? '#1C201E' : '#0E100F',
+                borderColor: on ? tc('#FFFFFF', 'line') : tc('rgba(232,236,231,0.12)', 'line'),
+                backgroundColor: pressed ? tc('#1C201E', 'bg') : tc('#0E100F', 'bg'),
               })}
             >
               <View
@@ -87,16 +88,20 @@ export function NotifyModeCard({ groupId }: { groupId: string }) {
                   width: 40,
                   height: 40,
                   borderRadius: 12,
-                  backgroundColor: on ? '#FFFFFF' : '#232825',
+                  backgroundColor: on ? tc('#FFFFFF', 'bg') : tc('#232825', 'bg'),
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}
               >
-                <Ionicons name={o.icon} size={20} color={on ? '#111111' : '#FFFFFF'} />
+                <Ionicons
+                  name={o.icon}
+                  size={20}
+                  color={on ? tc('#111111', 'fg') : tc('#FFFFFF', 'fg')}
+                />
               </View>
               <View style={{ flex: 1, gap: 3 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                  <Txt size={15.5} weight={700} color="#FFFFFF">
+                  <Txt size={15.5} weight={700} color={tc('#FFFFFF', 'fg')}>
                     {o.title}
                   </Txt>
                   {n.recommended === o.mode ? (
@@ -105,16 +110,16 @@ export function NotifyModeCard({ groupId }: { groupId: string }) {
                         paddingHorizontal: 7,
                         paddingVertical: 2,
                         borderRadius: 7,
-                        backgroundColor: '#00FF00',
+                        backgroundColor: tc('#00FF00', 'bg'),
                       }}
                     >
-                      <Txt font="mono" size={9} weight={700} color="#0020A1">
+                      <Txt font="mono" size={9} weight={700} color={tc('#0020A1', 'fg')}>
                         RECOMMENDED
                       </Txt>
                     </View>
                   ) : null}
                 </View>
-                <Txt size={13} color="#A3AAA4" lh={1.35}>
+                <Txt size={13} color={tc('#A3AAA4', 'fg')} lh={1.35}>
                   {o.body}
                 </Txt>
               </View>
@@ -124,14 +129,19 @@ export function NotifyModeCard({ groupId }: { groupId: string }) {
                   height: 22,
                   borderRadius: 11,
                   borderWidth: 2,
-                  borderColor: on ? '#FFFFFF' : '#5E655F',
+                  borderColor: on ? tc('#FFFFFF', 'line') : tc('#5E655F', 'line'),
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}
               >
                 {on ? (
                   <View
-                    style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: '#FFFFFF' }}
+                    style={{
+                      width: 10,
+                      height: 10,
+                      borderRadius: 5,
+                      backgroundColor: tc('#FFFFFF', 'bg'),
+                    }}
                   />
                 ) : null}
               </View>

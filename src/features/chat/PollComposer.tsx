@@ -20,6 +20,7 @@ import { captureEvent } from '@/lib/analytics';
 import { htg } from '@/theme/tokens';
 
 import type { NewPoll } from './polls';
+import { tc } from '@/theme/color';
 
 export const MAX_POLL_OPTIONS = 12;
 
@@ -71,7 +72,8 @@ export function PollComposer({ visible, onClose, onSubmit }: Props) {
     setOptions((prev) => {
       const next = prev.map((o, j) => (j === i ? value : o));
       // Keep exactly one empty row at the end, like WhatsApp.
-      while (next.length > 2 && !next[next.length - 1].trim() && !next[next.length - 2].trim()) next.pop();
+      while (next.length > 2 && !next[next.length - 1].trim() && !next[next.length - 2].trim())
+        next.pop();
       if (next[next.length - 1].trim() && next.length < MAX_POLL_OPTIONS) next.push('');
       return next;
     });
@@ -122,26 +124,53 @@ export function PollComposer({ visible, onClose, onSubmit }: Props) {
   };
 
   return (
-    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet"
+    <Modal
+      visible={visible}
+      animationType="slide"
+      presentationStyle="pageSheet"
       onRequestClose={onClose}
       onShow={() => questionRef.current?.focus()}
     >
       <KeyboardAvoidingView
-        style={{ flex: 1, backgroundColor: '#0E100F' }}
+        style={{ flex: 1, backgroundColor: tc('#0E100F', 'bg') }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8 }}>
-          <Pressable onPress={onClose} hitSlop={10} accessibilityRole="button" accessibilityLabel="Close">
-            <Ionicons name="close" size={24} color="#FFFFFF" />
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            paddingHorizontal: 16,
+            paddingTop: 16,
+            paddingBottom: 8,
+          }}
+        >
+          <Pressable
+            onPress={onClose}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel="Close"
+          >
+            <Ionicons name="close" size={24} color={tc('#FFFFFF', 'fg')} />
           </Pressable>
-          <Txt size={17} weight={700} color="#FFFFFF" center style={{ flex: 1, marginRight: 24 }}>
+          <Txt
+            size={17}
+            weight={700}
+            color={tc('#FFFFFF', 'fg')}
+            center
+            style={{ flex: 1, marginRight: 24 }}
+          >
             Create poll
           </Txt>
         </View>
 
         <ScrollView
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 120, gap: 22 }}
+          contentContainerStyle={{
+            paddingHorizontal: 16,
+            paddingTop: 12,
+            paddingBottom: 120,
+            gap: 22,
+          }}
         >
           <View style={{ gap: 8 }}>
             <Label>QUESTION</Label>
@@ -153,10 +182,10 @@ export function PollComposer({ visible, onClose, onSubmit }: Props) {
                 setError(null);
               }}
               placeholder="Ask question"
-              placeholderTextColor="#5E655F"
+              placeholderTextColor={tc('#5E655F', 'fg')}
               maxLength={300}
               multiline
-              style={{ ...field, minHeight: 50 }}
+              style={{ ...field(), minHeight: 50 }}
             />
           </View>
 
@@ -173,12 +202,12 @@ export function PollComposer({ visible, onClose, onSubmit }: Props) {
                     value={o}
                     onChangeText={(v) => setOption(i, v)}
                     placeholder={i < 2 ? `Option ${i + 1}` : 'Add option'}
-                    placeholderTextColor="#5E655F"
+                    placeholderTextColor={tc('#5E655F', 'fg')}
                     maxLength={100}
                     returnKeyType="next"
                     blurOnSubmit={false}
                     onSubmitEditing={() => inputs.current[i + 1]?.focus()}
-                    style={{ ...field, flex: 1 }}
+                    style={{ ...field(), flex: 1 }}
                   />
                   {removable ? (
                     <Pressable
@@ -187,7 +216,11 @@ export function PollComposer({ visible, onClose, onSubmit }: Props) {
                       accessibilityRole="button"
                       accessibilityLabel={`Remove option ${i + 1}`}
                     >
-                      <Ionicons name="remove-circle-outline" size={22} color="#8E968F" />
+                      <Ionicons
+                        name="remove-circle-outline"
+                        size={22}
+                        color={tc('#8E968F', 'fg')}
+                      />
                     </Pressable>
                   ) : null}
                 </View>
@@ -200,9 +233,20 @@ export function PollComposer({ visible, onClose, onSubmit }: Props) {
             ) : null}
           </View>
 
-          <View style={{ borderRadius: 14, backgroundColor: '#171A18', overflow: 'hidden' }}>
-            <Toggle label="Allow multiple answers" value={allowMultiple} onChange={setAllowMultiple} />
-            <Toggle label="Allow others to add options" value={allowAddOptions} onChange={setAllowAddOptions} divider />
+          <View
+            style={{ borderRadius: 14, backgroundColor: tc('#171A18', 'bg'), overflow: 'hidden' }}
+          >
+            <Toggle
+              label="Allow multiple answers"
+              value={allowMultiple}
+              onChange={setAllowMultiple}
+            />
+            <Toggle
+              label="Allow others to add options"
+              value={allowAddOptions}
+              onChange={setAllowAddOptions}
+              divider
+            />
             <Toggle
               label="Hide voter names"
               hint="Everyone sees the counts, nobody sees who voted for what. Not even you."
@@ -217,7 +261,15 @@ export function PollComposer({ visible, onClose, onSubmit }: Props) {
               divider
             />
             {endHours !== null ? (
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 16, paddingBottom: 14 }}>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  flexWrap: 'wrap',
+                  gap: 8,
+                  paddingHorizontal: 16,
+                  paddingBottom: 14,
+                }}
+              >
                 {ENDS.map((e) => {
                   const on = e.hours === endHours;
                   return (
@@ -231,10 +283,14 @@ export function PollComposer({ visible, onClose, onSubmit }: Props) {
                         height: 32,
                         borderRadius: 16,
                         justifyContent: 'center',
-                        backgroundColor: on ? htg.yours : '#232825',
+                        backgroundColor: on ? tc(htg.yours, 'bg') : tc('#232825', 'bg'),
                       }}
                     >
-                      <Txt size={13.5} weight={600} color={on ? '#111111' : '#FFFFFF'}>
+                      <Txt
+                        size={13.5}
+                        weight={600}
+                        color={on ? tc('#111111', 'fg') : tc('#FFFFFF', 'fg')}
+                      >
                         {e.label}
                       </Txt>
                     </Pressable>
@@ -245,7 +301,7 @@ export function PollComposer({ visible, onClose, onSubmit }: Props) {
           </View>
 
           {error ? (
-            <Txt size={13} color="#FF6B61">
+            <Txt size={13} color={tc('#FF6B61', 'fg')}>
               {error}
             </Txt>
           ) : null}
@@ -263,15 +319,19 @@ export function PollComposer({ visible, onClose, onSubmit }: Props) {
             width: 58,
             height: 58,
             borderRadius: 29,
-            backgroundColor: ready ? htg.yours : '#232825',
+            backgroundColor: ready ? tc(htg.yours, 'bg') : tc('#232825', 'bg'),
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
           {sending ? (
-            <ActivityIndicator color="#111111" />
+            <ActivityIndicator color={tc('#111111', 'fg')} />
           ) : (
-            <Glyph source={glyphs.sendSolid} size={30} color={ready ? '#111111' : '#5E655F'} />
+            <Glyph
+              source={glyphs.sendSolid}
+              size={30}
+              color={ready ? tc('#111111', 'fg') : tc('#5E655F', 'fg')}
+            />
           )}
         </Pressable>
       </KeyboardAvoidingView>
@@ -279,20 +339,21 @@ export function PollComposer({ visible, onClose, onSubmit }: Props) {
   );
 }
 
-const field = {
-  color: '#FFFFFF',
-  fontSize: 16,
-  backgroundColor: '#171A18',
-  borderRadius: 12,
-  borderWidth: 1,
-  borderColor: 'rgba(232,236,231,0.11)',
-  paddingHorizontal: 14,
-  paddingVertical: 13,
-} as const;
+const field = () =>
+  ({
+    color: tc('#FFFFFF', 'fg'),
+    fontSize: 16,
+    backgroundColor: tc('#171A18', 'bg'),
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: tc('rgba(232,236,231,0.11)', 'line'),
+    paddingHorizontal: 14,
+    paddingVertical: 13,
+  }) as const;
 
 function Label({ children }: { children: string }) {
   return (
-    <Txt font="mono" size={11} weight={700} color="#8E968F" tracking={1}>
+    <Txt font="mono" size={11} weight={700} color={tc('#8E968F', 'fg')} tracking={1}>
       {children}
     </Txt>
   );
@@ -320,11 +381,11 @@ function Toggle({
         paddingHorizontal: 16,
         paddingVertical: 12,
         borderTopWidth: divider ? 1 : 0,
-        borderTopColor: 'rgba(232,236,231,0.08)',
+        borderTopColor: tc('rgba(232,236,231,0.08)', 'line'),
       }}
     >
       <View style={{ flex: 1, gap: 3 }}>
-        <Txt size={15.5} color="#FFFFFF">
+        <Txt size={15.5} color={tc('#FFFFFF', 'fg')}>
           {label}
         </Txt>
         {hint && value ? (
@@ -333,7 +394,12 @@ function Toggle({
           </Txt>
         ) : null}
       </View>
-      <Switch value={value} onValueChange={onChange} trackColor={{ true: htg.verified }} ios_backgroundColor="#232825" />
+      <Switch
+        value={value}
+        onValueChange={onChange}
+        trackColor={{ true: tc(htg.verified, 'bg') }}
+        ios_backgroundColor={tc('#232825', 'bg')}
+      />
     </View>
   );
 }

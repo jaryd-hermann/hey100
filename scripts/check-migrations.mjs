@@ -3088,3 +3088,28 @@ check(
   'Members reaching down get the Pro upsell, not a hard no',
   (await errorOf(as(dmHi, `select public.open_dm('${cara}')`))) === 'dm_needs_pro',
 );
+
+// Fixture scope (D56): seeded/review founders are only visible to admins and fixture accounts.
+const fx = (await one(`insert into auth.users (email) values ('fx@seed.htg.test') returning id`)).id;
+const fxGroup = (await one(`insert into groups (band_id, kind, cohort, timezone) values ('b25_50k', 'band_all', 99, 'UTC') returning id`)).id;
+await db.exec(`insert into memberships (user_id, group_id, is_primary) values ('${fx}', '${fxGroup}', true)`);
+check(
+  'a fixture group above is hidden from a real founder (D56)',
+  (await one(`select app.bands_above('${dmLo}', '${fxGroup}') as n`)).n === null,
+);
+await db.exec(`update profiles set is_admin = true where id = '${dmLo}'`);
+check(
+  'admins still see fixture groups above them (D56)',
+  (await one(`select app.bands_above('${dmLo}', '${fxGroup}') as n`)).n > 0,
+);
+await db.exec(`update profiles set is_admin = false where id = '${dmLo}'`);
+check(
+  'real founders are never placed with fixtures (D56)',
+  (await one(`select app.placement_ok('${dmLo}', '${fxGroup}') as ok`)).ok === false,
+);
+const benGroup = (await one(`select group_id from memberships where user_id = '${ben}' and left_at is null limit 1`)).group_id;
+check(
+  'fixtures are never placed with real founders (D56)',
+  (await one(`select app.placement_ok('${fx}', '${benGroup}') as ok`)).ok === false &&
+    (await one(`select app.placement_ok('${fx}', '${fxGroup}') as ok`)).ok === true,
+);

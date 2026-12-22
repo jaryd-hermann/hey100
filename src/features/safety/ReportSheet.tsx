@@ -8,6 +8,7 @@ import { useToast } from '@/components/ui/Toast';
 import { Txt } from '@/components/ui/Txt';
 import { report, type ReportReason, type ReportTarget } from '@/features/chat/api';
 import { useTheme } from '@/theme/ThemeProvider';
+import { tc } from '@/theme/color';
 
 const REASONS: { id: ReportReason; label: string }[] = [
   { id: 'spam', label: 'Spam or self-promotion' },
@@ -68,7 +69,8 @@ export function ReportSheet({
           Report this {target ? NOUN[target.type] : ''}
         </Txt>
         <Txt size={14} muted lh={1.4}>
-          Reports are private. We review every one within 24 hours and remove content or people that break the rules.
+          Reports are private. We review every one within 24 hours and remove content or people that
+          break the rules.
         </Txt>
         <View style={{ gap: 8 }}>
           {REASONS.map((r) => {
@@ -106,7 +108,14 @@ export function ReportSheet({
             placeholderTextColor={c.muted}
             multiline
             maxLength={1000}
-            style={{ color: c.ink, fontSize: 15, minHeight: 70, padding: 12, borderRadius: 14, backgroundColor: c.raised }}
+            style={{
+              color: c.ink,
+              fontSize: 15,
+              minHeight: 70,
+              padding: 12,
+              borderRadius: 14,
+              backgroundColor: c.raised,
+            }}
           />
         ) : null}
         <Pressable
@@ -122,9 +131,9 @@ export function ReportSheet({
           }}
         >
           {sending ? (
-            <ActivityIndicator color="#fff" />
+            <ActivityIndicator color={tc('#fff', 'fg')} />
           ) : (
-            <Txt size={16} weight={700} color={reason ? '#FFFFFF' : c.muted}>
+            <Txt size={16} weight={700} color={reason ? tc('#FFFFFF', 'fg') : c.muted}>
               Send report
             </Txt>
           )}

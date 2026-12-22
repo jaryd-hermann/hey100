@@ -19,6 +19,7 @@ import {
   type BountiesBoard,
   type BountyItem,
 } from './api';
+import { tc } from '@/theme/color';
 
 const INK = '#111111';
 const SUB = '#5B625C';
@@ -74,7 +75,7 @@ export function AcceptSheet({
           weight={500}
           tracking={-1}
           lh={1.1}
-          color={INK}
+          color={tc(INK, 'fg')}
           style={{ paddingRight: 44 }}
         >
           {title}
@@ -94,7 +95,7 @@ export function AcceptSheet({
           title="Track every step"
           body={'You\u2019ll see each founder\u2019s progress in My bounties.'}
         />
-        <Txt size={12.5} color={SUB} lh={1.4}>
+        <Txt size={12.5} color={tc(SUB, 'fg')} lh={1.4}>
           {multiplierLine(board.multipliers)}
         </Txt>
 
@@ -106,22 +107,22 @@ export function AcceptSheet({
             paddingVertical: 12,
             paddingHorizontal: 14,
             borderRadius: 14,
-            backgroundColor: '#F2F3EF',
+            backgroundColor: tc('#F2F3EF', 'bg'),
           }}
         >
           <View style={{ flex: 1, gap: 2 }}>
-            <Txt size={14} weight={600} color={INK}>
+            <Txt size={14} weight={600} color={tc(INK, 'fg')}>
               Show me on &ldquo;Who&rsquo;s on this&rdquo;
             </Txt>
-            <Txt size={12} color={SUB}>
+            <Txt size={12} color={tc(SUB, 'fg')}>
               Name, product and band only
             </Txt>
           </View>
           <Switch
             value={show}
             onValueChange={setShow}
-            trackColor={{ true: INK, false: '#D5D8D2' }}
-            ios_backgroundColor="#D5D8D2"
+            trackColor={{ true: tc(INK, 'bg'), false: tc('#D5D8D2', 'bg') }}
+            ios_backgroundColor={tc('#D5D8D2', 'bg')}
             accessibilityLabel="Show me on Who's on this"
           />
         </View>
@@ -138,19 +139,19 @@ export function AcceptSheet({
               height: 22,
               borderRadius: 6,
               borderWidth: 2,
-              borderColor: INK,
-              backgroundColor: agree ? INK : '#FFFFFF',
+              borderColor: tc(INK, 'line'),
+              backgroundColor: agree ? tc(INK, 'bg') : tc('#FFFFFF', 'bg'),
               alignItems: 'center',
               justifyContent: 'center',
             }}
           >
-            {agree ? <Ionicons name="checkmark" size={15} color="#FFFFFF" /> : null}
+            {agree ? <Ionicons name="checkmark" size={15} color={tc('#FFFFFF', 'fg')} /> : null}
           </View>
-          <Txt size={13} lh={1.4} color={INK} style={{ flex: 1 }}>
+          <Txt size={13} lh={1.4} color={tc(INK, 'fg')} style={{ flex: 1 }}>
             I agree to the{' '}
             <Txt
               size={13}
-              color={INK}
+              color={tc(INK, 'fg')}
               accessibilityRole="link"
               onPress={() => void openLink(BOUNTY_TERMS_URL)}
               style={{ textDecorationLine: 'underline' }}
@@ -168,7 +169,7 @@ export function AcceptSheet({
             seed={jaryd?.id ?? 'jaryd'}
             size={24}
           />
-          <Txt size={12.5} color={SUB}>
+          <Txt size={12.5} color={tc(SUB, 'fg')}>
             Jaryd will DM you a few pointers.
           </Txt>
         </View>
@@ -182,13 +183,13 @@ export function AcceptSheet({
             marginTop: 6,
             height: 54,
             borderRadius: 27,
-            backgroundColor: INK,
+            backgroundColor: tc(INK, 'bg'),
             alignItems: 'center',
             justifyContent: 'center',
             opacity: !agree || accept.isPending ? 0.4 : pressed ? 0.85 : 1,
           })}
         >
-          <Txt size={16} weight={700} color="#FFFFFF">
+          <Txt size={16} weight={700} color={tc('#FFFFFF', 'fg')}>
             {accept.isPending ? 'Accepting\u2026' : `Accept \u00B7 price locked at ${price}`}
           </Txt>
         </Pressable>
@@ -205,20 +206,20 @@ function Step({ n, title, body }: { n: number; title: string; body: string }) {
           width: 26,
           height: 26,
           borderRadius: 13,
-          backgroundColor: INK,
+          backgroundColor: tc(INK, 'bg'),
           alignItems: 'center',
           justifyContent: 'center',
         }}
       >
-        <Txt font="mono" size={12} weight={700} color="#FFFFFF">
+        <Txt font="mono" size={12} weight={700} color={tc('#FFFFFF', 'fg')}>
           {n}
         </Txt>
       </View>
       <View style={{ flex: 1, gap: 1 }}>
-        <Txt size={14.5} weight={700} color={INK}>
+        <Txt size={14.5} weight={700} color={tc(INK, 'fg')}>
           {title}
         </Txt>
-        <Txt size={13} lh={1.38} color={SUB}>
+        <Txt size={13} lh={1.38} color={tc(SUB, 'fg')}>
           {body}
         </Txt>
       </View>

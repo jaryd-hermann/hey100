@@ -26,6 +26,7 @@ import { useMessageActions } from '@/features/chat/useMessageActions';
 import { LADDER_KEY } from '@/features/peek/useLadder';
 import { formatXp } from '@/features/revenue/api';
 import { htg } from '@/theme/tokens';
+import { tc } from '@/theme/color';
 
 /** [Q1] One day's question with every answer. Tap an answer to open its thread. */
 export default function DayScreen() {
@@ -57,7 +58,8 @@ export default function DayScreen() {
   const toast = useToast();
   const [peeking, setPeeking] = useState(false);
   const peek = !s?.is_member ? s?.peek : null;
-  const canPeekDay = !!peek && !!day && !day.readable && peek.plan !== 'ultimate' && peek.state !== 'not_above';
+  const canPeekDay =
+    !!peek && !!day && !day.readable && peek.plan !== 'ultimate' && peek.state !== 'not_above';
 
   const onPeekDay = async () => {
     if (!day) return;
@@ -88,7 +90,7 @@ export default function DayScreen() {
     router.push({ pathname: '/group/[id]/thread/[messageId]', params: { id: groupId, messageId } });
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#0E100F' }}>
+    <View style={{ flex: 1, backgroundColor: tc('#0E100F', 'bg') }}>
       <View
         style={{
           paddingTop: insets.top + 4,
@@ -98,7 +100,7 @@ export default function DayScreen() {
           alignItems: 'center',
           gap: 6,
           borderBottomWidth: 1,
-          borderBottomColor: 'rgba(232,236,231,0.11)',
+          borderBottomColor: tc('rgba(232,236,231,0.11)', 'line'),
         }}
       >
         <Pressable
@@ -107,7 +109,7 @@ export default function DayScreen() {
           accessibilityLabel="Back"
           style={{ padding: 4 }}
         >
-          <Ionicons name="chevron-back" size={26} color="#FFFFFF" />
+          <Ionicons name="chevron-back" size={26} color={tc('#FFFFFF', 'fg')} />
         </Pressable>
         <Txt font="mono" size={16} weight={600} numberOfLines={1} style={{ flex: 1 }}>
           Question · {s?.label ?? ''}
@@ -115,7 +117,7 @@ export default function DayScreen() {
       </View>
 
       {dayQuery.isLoading ? (
-        <ActivityIndicator color="#8E968F" style={{ marginTop: 40 }} />
+        <ActivityIndicator color={tc('#8E968F', 'fg')} style={{ marginTop: 40 }} />
       ) : !day ? (
         <Txt muted center style={{ marginTop: 40 }}>
           This question isn&rsquo;t available.
@@ -129,22 +131,29 @@ export default function DayScreen() {
             <View style={{ padding: 14, gap: 12 }}>
               <View
                 style={{
-                  backgroundColor: htg.yours,
+                  backgroundColor: tc(htg.yours, 'bg'),
                   borderRadius: 18,
                   borderWidth: 2,
-                  borderColor: '#111111',
+                  borderColor: tc('#111111', 'line'),
                   padding: 14,
                   gap: 7,
                 }}
               >
-                <Txt font="mono" size={10.5} weight={700} color="#3A3A14" tracking={1}>
+                <Txt font="mono" size={10.5} weight={700} color={tc('#3A3A14', 'fg')} tracking={1}>
                   {dayLabel(day.date, s?.today?.date)}
                 </Txt>
-                <Txt font="mono" size={18} weight={500} color="#111111" lh={1.28} tracking={-0.4}>
+                <Txt
+                  font="mono"
+                  size={18}
+                  weight={500}
+                  color={tc('#111111', 'fg')}
+                  lh={1.28}
+                  tracking={-0.4}
+                >
                   {day.text}
                 </Txt>
                 {day.asked_by ? (
-                  <Txt size={12} color="#3A3A14">
+                  <Txt size={12} color={tc('#3A3A14', 'fg')}>
                     Asked by {day.asked_by}
                   </Txt>
                 ) : null}
@@ -159,10 +168,22 @@ export default function DayScreen() {
 
               {day.readable ? (
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 4 }}>
-                  <Txt font="mono" size={10.5} weight={700} color="#8E968F" tracking={1}>
+                  <Txt
+                    font="mono"
+                    size={10.5}
+                    weight={700}
+                    color={tc('#8E968F', 'fg')}
+                    tracking={1}
+                  >
                     {rows.length} {rows.length === 1 ? 'ANSWER' : 'ANSWERS'}
                   </Txt>
-                  <View style={{ flex: 1, height: 1, backgroundColor: 'rgba(232,236,231,0.11)' }} />
+                  <View
+                    style={{
+                      flex: 1,
+                      height: 1,
+                      backgroundColor: tc('rgba(232,236,231,0.11)', 'bg'),
+                    }}
+                  />
                 </View>
               ) : (
                 <View style={{ gap: 12, paddingTop: 8 }}>
@@ -174,8 +195,8 @@ export default function DayScreen() {
                       justifyContent: 'center',
                     }}
                   >
-                    <Glyph source={glyphs.lockSolid} size={13} color="#8E968F" />
-                    <Txt size={14} color="#8E968F">
+                    <Glyph source={glyphs.lockSolid} size={13} color={tc('#8E968F', 'fg')} />
+                    <Txt size={14} color={tc('#8E968F', 'fg')}>
                       {s?.is_member
                         ? 'Answer this question to read the answers.'
                         : 'Peek on this question to read its answers.'}
@@ -189,7 +210,7 @@ export default function DayScreen() {
                       style={({ pressed }) => ({
                         height: 50,
                         borderRadius: 25,
-                        backgroundColor: '#FFFFFF',
+                        backgroundColor: tc('#FFFFFF', 'bg'),
                         flexDirection: 'row',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -198,11 +219,11 @@ export default function DayScreen() {
                       })}
                     >
                       {peeking ? (
-                        <ActivityIndicator color="#111111" />
+                        <ActivityIndicator color={tc('#111111', 'fg')} />
                       ) : (
                         <>
-                          <Glyph source={glyphs.eye} size={16} color="#111111" />
-                          <Txt size={15} weight={700} color="#111111">
+                          <Glyph source={glyphs.eye} size={16} color={tc('#111111', 'fg')} />
+                          <Txt size={15} weight={700} color={tc('#111111', 'fg')}>
                             {peek.peeks_left > 0
                               ? `Peek this question \u00B7 1 of ${peek.peeks_left} left`
                               : 'No peeks left this week'}
@@ -217,7 +238,7 @@ export default function DayScreen() {
           }
           ListEmptyComponent={
             day.readable && answers.isLoading ? (
-              <ActivityIndicator color="#8E968F" style={{ marginTop: 20 }} />
+              <ActivityIndicator color={tc('#8E968F', 'fg')} style={{ marginTop: 20 }} />
             ) : null
           }
           renderItem={({ item }) => (
@@ -254,7 +275,7 @@ function Stat({
     <View
       style={{
         flex: 1,
-        backgroundColor: '#171A18',
+        backgroundColor: tc('#171A18', 'bg'),
         borderRadius: 14,
         paddingVertical: 10,
         paddingHorizontal: 10,
@@ -262,18 +283,18 @@ function Stat({
       }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-        {eye ? <Glyph source={glyphs.eye} size={12} color="#FFFFFF" /> : null}
+        {eye ? <Glyph source={glyphs.eye} size={12} color={tc('#FFFFFF', 'fg')} /> : null}
         <Txt
           font="mono"
           size={14}
           weight={700}
-          color={accent ? htg.yours : '#FFFFFF'}
+          color={accent ? tc(htg.yours, 'fg') : tc('#FFFFFF', 'fg')}
           numberOfLines={1}
         >
           {value}
         </Txt>
       </View>
-      <Txt size={11} color="#8E968F">
+      <Txt size={11} color={tc('#8E968F', 'fg')}>
         {label}
       </Txt>
     </View>

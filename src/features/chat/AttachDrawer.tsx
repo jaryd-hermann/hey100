@@ -27,6 +27,7 @@ import {
 } from './attachments';
 import { GifPicker } from './GifPicker';
 import { camera, documentPicker, mediaLibrary } from './nativeMedia';
+import { tc } from '@/theme/color';
 
 /** Resolves picked items once the drawer has closed (native pickers can't open over a modal). */
 export type PickLoader = () => Promise<Attachment[]>;
@@ -220,21 +221,21 @@ export function AttachDrawer({
     {
       key: 'camera',
       label: 'Camera',
-      icon: <Glyph source={glyphs.camera} size={26} color="#FFFFFF" />,
+      icon: <Glyph source={glyphs.camera} size={26} color={tc('#FFFFFF', 'fg')} />,
       onPress: () => pick(openCamera),
       disabled: full,
     },
     {
       key: 'photos',
       label: 'Photos',
-      icon: <Glyph source={glyphs.image} size={26} color="#FFFFFF" />,
+      icon: <Glyph source={glyphs.image} size={26} color={tc('#FFFFFF', 'fg')} />,
       onPress: () => pick(() => openGallery(room)),
       disabled: full,
     },
     {
       key: 'document',
       label: 'Document',
-      icon: <Glyph source={glyphs.fileImport} size={26} color="#FFFFFF" />,
+      icon: <Glyph source={glyphs.fileImport} size={26} color={tc('#FFFFFF', 'fg')} />,
       onPress: () => setView('document'),
       disabled: full,
     },
@@ -247,12 +248,12 @@ export function AttachDrawer({
               <View
                 style={{
                   borderWidth: 2,
-                  borderColor: '#FFFFFF',
+                  borderColor: tc('#FFFFFF', 'line'),
                   borderRadius: 5,
                   paddingHorizontal: 3,
                 }}
               >
-                <Txt font="mono" size={12} weight={700} color="#FFFFFF">
+                <Txt font="mono" size={12} weight={700} color={tc('#FFFFFF', 'fg')}>
                   GIF
                 </Txt>
               </View>
@@ -266,7 +267,7 @@ export function AttachDrawer({
           {
             key: 'poll',
             label: 'Poll',
-            icon: <Glyph source={glyphs.poll} size={26} color="#FFFFFF" />,
+            icon: <Glyph source={glyphs.poll} size={26} color={tc('#FFFFFF', 'fg')} />,
             onPress: () => afterClose(onPoll),
           },
         ]
@@ -276,7 +277,7 @@ export function AttachDrawer({
           {
             key: 'video-note',
             label: 'Video note',
-            icon: <Glyph source={glyphs.videoCamera} size={26} color="#FFFFFF" />,
+            icon: <Glyph source={glyphs.videoCamera} size={26} color={tc('#FFFFFF', 'fg')} />,
             onPress: () => afterClose(onVideoNote),
           },
         ]
@@ -308,7 +309,7 @@ export function AttachDrawer({
                   flex: 1,
                   height: 84,
                   borderRadius: 16,
-                  backgroundColor: pressed ? '#2C322E' : '#232825',
+                  backgroundColor: pressed ? tc('#2C322E', 'bg') : tc('#232825', 'bg'),
                   alignItems: 'center',
                   justifyContent: 'center',
                   gap: 8,
@@ -319,7 +320,7 @@ export function AttachDrawer({
                 <Txt
                   size={tiles.length > 4 ? 12 : 14}
                   weight={600}
-                  color="#FFFFFF"
+                  color={tc('#FFFFFF', 'fg')}
                   numberOfLines={1}
                 >
                   {t.label}
@@ -343,7 +344,7 @@ export function AttachDrawer({
                   font="mono"
                   size={11}
                   weight={700}
-                  color="#8E968F"
+                  color={tc('#8E968F', 'fg')}
                   tracking={1}
                   style={{ flex: 1 }}
                 >
@@ -355,7 +356,7 @@ export function AttachDrawer({
                     hitSlop={8}
                     style={{ marginRight: 16 }}
                   >
-                    <Txt size={13} weight={600} color="#8E968F">
+                    <Txt size={13} weight={600} color={tc('#8E968F', 'fg')}>
                       Manage
                     </Txt>
                   </Pressable>
@@ -365,7 +366,7 @@ export function AttachDrawer({
                   hitSlop={8}
                   accessibilityRole="button"
                 >
-                  <Txt size={13} weight={600} color={htg.yours}>
+                  <Txt size={13} weight={600} color={tc(htg.yours, 'fg')}>
                     All photos &rsaquo;
                   </Txt>
                 </Pressable>
@@ -378,24 +379,24 @@ export function AttachDrawer({
                   style={{
                     height: cell,
                     borderRadius: 14,
-                    backgroundColor: '#171A18',
+                    backgroundColor: tc('#171A18', 'bg'),
                     borderWidth: 1,
-                    borderColor: 'rgba(232,236,231,0.11)',
+                    borderColor: tc('rgba(232,236,231,0.11)', 'line'),
                     alignItems: 'center',
                     justifyContent: 'center',
                     gap: 6,
                     paddingHorizontal: 24,
                   }}
                 >
-                  <Txt size={14} weight={600} color="#FFFFFF" center>
+                  <Txt size={14} weight={600} color={tc('#FFFFFF', 'fg')} center>
                     {access === 'denied' ? 'Photo access is off' : 'See your recent photos here'}
                   </Txt>
-                  <Txt size={13} color={htg.yours} weight={600} center>
+                  <Txt size={13} color={tc(htg.yours, 'fg')} weight={600} center>
                     {access === 'denied' ? 'Open Settings' : 'Allow access'}
                   </Txt>
                 </Pressable>
               ) : access === 'unknown' ? (
-                <ActivityIndicator color="#8E968F" style={{ height: cell }} />
+                <ActivityIndicator color={tc('#8E968F', 'fg')} style={{ height: cell }} />
               ) : recent.length === 0 ? (
                 <Txt size={13} muted>
                   No photos yet.
@@ -432,7 +433,7 @@ export function AttachDrawer({
                             width: cell,
                             height: cell,
                             borderRadius: 8,
-                            backgroundColor: '#232825',
+                            backgroundColor: tc('#232825', 'bg'),
                           }}
                         />
                         {a.mediaType === 'video' ? (
@@ -446,8 +447,8 @@ export function AttachDrawer({
                               alignItems: 'center',
                             }}
                           >
-                            <Ionicons name="videocam" size={12} color="#FFFFFF" />
-                            <Txt font="mono" size={10.5} weight={700} color="#FFFFFF">
+                            <Ionicons name="videocam" size={12} color={tc('#FFFFFF', 'fg')} />
+                            <Txt font="mono" size={10.5} weight={700} color={tc('#FFFFFF', 'fg')}>
                               {formatDuration(a.duration * 1000)}
                             </Txt>
                           </View>
@@ -461,14 +462,16 @@ export function AttachDrawer({
                             height: 22,
                             borderRadius: 11,
                             borderWidth: 2,
-                            borderColor: '#FFFFFF',
-                            backgroundColor: on ? htg.yours : 'rgba(0,0,0,0.25)',
+                            borderColor: tc('#FFFFFF', 'line'),
+                            backgroundColor: on
+                              ? tc(htg.yours, 'bg')
+                              : tc('rgba(0,0,0,0.25)', 'bg'),
                             alignItems: 'center',
                             justifyContent: 'center',
                           }}
                         >
                           {on ? (
-                            <Txt size={11} weight={700} color="#111111">
+                            <Txt size={11} weight={700} color={tc('#111111', 'fg')}>
                               {index + 1}
                             </Txt>
                           ) : null}
@@ -486,12 +489,12 @@ export function AttachDrawer({
                   style={{
                     height: 50,
                     borderRadius: 25,
-                    backgroundColor: htg.yours,
+                    backgroundColor: tc(htg.yours, 'bg'),
                     alignItems: 'center',
                     justifyContent: 'center',
                   }}
                 >
-                  <Txt size={16} weight={700} color="#111111">
+                  <Txt size={16} weight={700} color={tc('#111111', 'fg')}>
                     {addLabel}
                   </Txt>
                 </Pressable>
@@ -508,24 +511,26 @@ export function AttachDrawer({
             accessibilityLabel="Back"
             style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start' }}
           >
-            <Ionicons name="chevron-back" size={18} color="#FFFFFF" />
-            <Txt size={16} weight={700} color="#FFFFFF">
+            <Ionicons name="chevron-back" size={18} color={tc('#FFFFFF', 'fg')} />
+            <Txt size={16} weight={700} color={tc('#FFFFFF', 'fg')}>
               {view === 'gif' ? 'GIF' : 'Document'}
             </Txt>
           </Pressable>
           {view === 'gif' ? (
             <GifPicker onPick={(gif) => afterClose(() => onGif(gif))} />
           ) : (
-            <View style={{ borderRadius: 14, backgroundColor: '#232825', overflow: 'hidden' }}>
+            <View
+              style={{ borderRadius: 14, backgroundColor: tc('#232825', 'bg'), overflow: 'hidden' }}
+            >
               {documentPicker() ? (
                 <MenuRow
-                  icon={<Glyph source={glyphs.file} size={22} color="#FFFFFF" />}
+                  icon={<Glyph source={glyphs.file} size={22} color={tc('#FFFFFF', 'fg')} />}
                   label="Choose from files"
                   onPress={() => pick(() => openFiles(room))}
                 />
               ) : null}
               <MenuRow
-                icon={<Glyph source={glyphs.image} size={22} color="#FFFFFF" />}
+                icon={<Glyph source={glyphs.image} size={22} color={tc('#FFFFFF', 'fg')} />}
                 label="Choose photo or video"
                 onPress={() => pick(() => openGallery(room, true))}
                 divider={!!documentPicker()}
@@ -560,15 +565,15 @@ function MenuRow({
         paddingHorizontal: 16,
         height: 54,
         borderTopWidth: divider ? 1 : 0,
-        borderTopColor: 'rgba(232,236,231,0.11)',
-        backgroundColor: pressed ? '#2C322E' : 'transparent',
+        borderTopColor: tc('rgba(232,236,231,0.11)', 'line'),
+        backgroundColor: pressed ? tc('#2C322E', 'bg') : 'transparent',
       })}
     >
       {icon}
-      <Txt size={16} color="#FFFFFF" style={{ flex: 1 }}>
+      <Txt size={16} color={tc('#FFFFFF', 'fg')} style={{ flex: 1 }}>
         {label}
       </Txt>
-      <Ionicons name="chevron-forward" size={16} color="#8E968F" />
+      <Ionicons name="chevron-forward" size={16} color={tc('#8E968F', 'fg')} />
     </Pressable>
   );
 }

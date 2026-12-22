@@ -1,6 +1,6 @@
 import { Platform } from 'react-native';
 
-export type ThemeName = 'dark';
+export type ThemeName = 'dark' | 'light';
 
 export type Palette = {
   bg: string;
@@ -41,6 +41,25 @@ export const palettes: Record<ThemeName, Palette> = {
     glassHighlight: 'rgba(255, 255, 255, 0.08)',
     glow: 'rgba(0, 255, 0, 0.22)',
     danger: '#FF6B61',
+  },
+  light: {
+    bg: '#FFFFFF',
+    surface: '#F3F5F2',
+    raised: '#E8EBE7',
+    ink: '#0E100F',
+    muted: '#6B726C',
+    line: 'rgba(14, 16, 15, 0.1)',
+    accent: '#00FF00',
+    accentText: '#009400',
+    accentInk: '#0020A1',
+    soft: 'rgba(0, 160, 0, 0.12)',
+    mid: '#00B800',
+    scrim: 'rgba(0, 0, 0, 0.45)',
+    glass: 'rgba(255, 255, 255, 0.72)',
+    glassBorder: 'rgba(14, 16, 15, 0.1)',
+    glassHighlight: 'rgba(14, 16, 15, 0.04)',
+    glow: 'rgba(0, 200, 0, 0.18)',
+    danger: '#E5372B',
   },
 };
 
@@ -141,5 +160,11 @@ export const shadow: Record<ThemeName, ShadowStyle> = {
     shadowOpacity: 0.5,
     shadowRadius: 24,
     shadowOffset: { width: 0, height: 8 },
+  },
+  light: {
+    shadowColor: '#000',
+    shadowOpacity: 0.12,
+    shadowRadius: 20,
+    shadowOffset: { width: 0, height: 6 },
   },
 };

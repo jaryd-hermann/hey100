@@ -19,6 +19,7 @@ import {
   withVotes,
   type Poll,
 } from './polls';
+import { tc } from '@/theme/color';
 
 type Props = {
   poll: Poll;
@@ -51,10 +52,10 @@ export function PollCard({ poll, question, mine, onLongPress }: Props) {
     return () => clearTimeout(t);
   });
 
-  const ink = mine ? '#111111' : '#FFFFFF';
-  const sub = mine ? '#555555' : '#8E968F';
-  const track = mine ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.08)';
-  const fill = mine ? '#111111' : htg.verified;
+  const ink = mine ? tc('#111111', 'fg') : tc('#FFFFFF', 'fg');
+  const sub = mine ? tc('#555555', 'bg') : tc('#8E968F', 'bg');
+  const track = mine ? tc('rgba(0,0,0,0.08)', 'bg') : tc('rgba(255,255,255,0.08)', 'bg');
+  const fill = mine ? tc('#111111', 'fg') : tc(htg.verified, 'fg');
   const ended = pollEndsText(local) === 'Final results';
   const canVote = local.can_vote && !ended;
   const leader = Math.max(0, ...local.options.map((o) => o.votes));
@@ -169,21 +170,44 @@ export function PollCard({ poll, question, mine, onLongPress }: Props) {
                           : 'ellipse-outline'
                     }
                     size={22}
-                    color={chosen ? (mine ? '#111111' : htg.verified) : sub}
+                    color={chosen ? (mine ? tc('#111111', 'fg') : tc(htg.verified, 'fg')) : sub}
                   />
                 ) : null}
-                <Txt size={15} weight={chosen || winning ? 700 : 400} color={ink} style={{ flex: 1 }}>
+                <Txt
+                  size={15}
+                  weight={chosen || winning ? 700 : 400}
+                  color={ink}
+                  style={{ flex: 1 }}
+                >
                   {o.body}
                   {winning ? '  \u{1F3C6}' : ''}
                 </Txt>
                 {o.voters?.length ? (
-                  <AvatarStack people={o.voters.slice(0, 3)} size={18} ring={mine ? '#FFFFFF' : '#232825'} ringWidth={1.5} />
+                  <AvatarStack
+                    people={o.voters.slice(0, 3)}
+                    size={18}
+                    ring={mine ? tc('#FFFFFF', 'bg') : tc('#232825', 'bg')}
+                    ringWidth={1.5}
+                  />
                 ) : null}
-                <Txt font="mono" size={13} weight={700} color={ink} style={{ minWidth: 18, textAlign: 'right' }}>
+                <Txt
+                  font="mono"
+                  size={13}
+                  weight={700}
+                  color={ink}
+                  style={{ minWidth: 18, textAlign: 'right' }}
+                >
                   {o.votes}
                 </Txt>
               </View>
-              <View style={{ height: 6, borderRadius: 3, backgroundColor: track, marginLeft: canVote ? 32 : 0 }}>
+              <View
+                style={{
+                  height: 6,
+                  borderRadius: 3,
+                  backgroundColor: track,
+                  marginLeft: canVote ? 32 : 0,
+                }}
+              >
                 <View
                   style={{
                     width: `${Math.round(share * 100)}%`,
@@ -223,17 +247,32 @@ export function PollCard({ poll, question, mine, onLongPress }: Props) {
             {busy ? (
               <ActivityIndicator color={ink} />
             ) : (
-              <Pressable onPress={() => void submitOption()} hitSlop={8} accessibilityRole="button" accessibilityLabel="Add option">
+              <Pressable
+                onPress={() => void submitOption()}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel="Add option"
+              >
                 <Ionicons name="checkmark" size={22} color={ink} />
               </Pressable>
             )}
-            <Pressable onPress={() => setAdding(false)} hitSlop={8} accessibilityRole="button" accessibilityLabel="Cancel">
+            <Pressable
+              onPress={() => setAdding(false)}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Cancel"
+            >
               <Ionicons name="close" size={20} color={sub} />
             </Pressable>
           </View>
         ) : (
-          <Pressable onPress={() => setAdding(true)} hitSlop={6} accessibilityRole="button" style={{ alignSelf: 'flex-start' }}>
-            <Txt size={14} weight={600} color={mine ? '#111111' : htg.yours}>
+          <Pressable
+            onPress={() => setAdding(true)}
+            hitSlop={6}
+            accessibilityRole="button"
+            style={{ alignSelf: 'flex-start' }}
+          >
+            <Txt size={14} weight={600} color={mine ? tc('#111111', 'fg') : tc(htg.yours, 'fg')}>
               + Add option
             </Txt>
           </Pressable>

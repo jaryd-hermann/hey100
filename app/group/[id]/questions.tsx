@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Txt } from '@/components/ui/Txt';
 import { useAllQuestions, useGroupState } from '@/features/chat/api';
 import { QuestionRow } from '@/features/chat/QuestionRow';
+import { tc } from '@/theme/color';
 
 /** Every question this group has had: a directory of the chat instead of scrolling back. */
 export default function QuestionsScreen() {
@@ -19,7 +20,7 @@ export default function QuestionsScreen() {
   const days = useMemo(() => (pages.data?.pages ?? []).flat(), [pages.data]);
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#0E100F' }}>
+    <View style={{ flex: 1, backgroundColor: tc('#0E100F', 'bg') }}>
       <View
         style={{
           paddingTop: insets.top + 4,
@@ -29,7 +30,7 @@ export default function QuestionsScreen() {
           alignItems: 'center',
           gap: 6,
           borderBottomWidth: 1,
-          borderBottomColor: 'rgba(232,236,231,0.11)',
+          borderBottomColor: tc('rgba(232,236,231,0.11)', 'line'),
         }}
       >
         <Pressable
@@ -38,13 +39,13 @@ export default function QuestionsScreen() {
           accessibilityLabel="Back"
           style={{ padding: 4 }}
         >
-          <Ionicons name="chevron-back" size={26} color="#FFFFFF" />
+          <Ionicons name="chevron-back" size={26} color={tc('#FFFFFF', 'fg')} />
         </Pressable>
         <View style={{ flex: 1 }}>
           <Txt font="mono" size={16} weight={600} numberOfLines={1}>
             All questions
           </Txt>
-          <Txt size={12} color="#8E968F" numberOfLines={1}>
+          <Txt size={12} color={tc('#8E968F', 'fg')} numberOfLines={1}>
             {state.data?.label ?? ''}
           </Txt>
         </View>
@@ -59,14 +60,22 @@ export default function QuestionsScreen() {
         }
         onEndReachedThreshold={0.5}
         ItemSeparatorComponent={() => (
-          <View style={{ height: 1, backgroundColor: 'rgba(232,236,231,0.12)', marginLeft: 16 }} />
+          <View
+            style={{
+              height: 1,
+              backgroundColor: tc('rgba(232,236,231,0.12)', 'bg'),
+              marginLeft: 16,
+            }}
+          />
         )}
         ListEmptyComponent={
-          pages.isLoading ? <ActivityIndicator color="#8E968F" style={{ marginTop: 40 }} /> : null
+          pages.isLoading ? (
+            <ActivityIndicator color={tc('#8E968F', 'fg')} style={{ marginTop: 40 }} />
+          ) : null
         }
         ListFooterComponent={
           pages.isFetchingNextPage ? (
-            <ActivityIndicator color="#8E968F" style={{ margin: 16 }} />
+            <ActivityIndicator color={tc('#8E968F', 'fg')} style={{ margin: 16 }} />
           ) : null
         }
         renderItem={({ item }) => (

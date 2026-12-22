@@ -6,6 +6,7 @@ import { appHueColor } from '@/theme/oklch';
 
 import { Identicon } from './Identicon';
 import { Txt } from './Txt';
+import { tc } from '@/theme/color';
 
 export type AppIconProps = {
   /** Generated colour source when the app has no fetched icon. */
@@ -24,10 +25,7 @@ export function AppIcon({ hue, name, size = 48, uri, style }: AppIconProps) {
   if (uri) {
     return (
       <View style={[{ borderRadius: radius, overflow: 'hidden' }, style]}>
-        <Image
-          source={{ uri }}
-          style={{ width: size, height: size, backgroundColor: c.raised }}
-        />
+        <Image source={{ uri }} style={{ width: size, height: size, backgroundColor: c.raised }} />
       </View>
     );
   }
@@ -46,7 +44,7 @@ export function AppIcon({ hue, name, size = 48, uri, style }: AppIconProps) {
         style,
       ]}
     >
-      <Txt font="mono" weight={700} size={Math.round(size * 0.44)} color="#0E100F">
+      <Txt font="mono" weight={700} size={Math.round(size * 0.44)} color={tc('#0E100F', 'fg')}>
         {name.trim().charAt(0).toUpperCase()}
       </Txt>
     </View>
@@ -67,7 +65,9 @@ export function Avatar({ name, seed, size = 40, uri, style }: AvatarProps) {
 
   if (uri) {
     return (
-      <View style={[{ width: size, height: size, borderRadius: size / 2, overflow: 'hidden' }, style]}>
+      <View
+        style={[{ width: size, height: size, borderRadius: size / 2, overflow: 'hidden' }, style]}
+      >
         <Image
           source={{ uri }}
           style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: c.raised }}

@@ -16,6 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Glyph, glyphs } from '@/components/brand/Glyph';
 import { AvatarStack } from '@/components/ui/AvatarStack';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { Txt } from '@/components/ui/Txt';
 import { dayLabel } from '@/features/chat/DayDivider';
 import {
@@ -26,6 +27,7 @@ import {
 } from '@/features/questions/past';
 import { formatXp } from '@/features/revenue/api';
 import { htg, layout } from '@/theme/tokens';
+import { tc } from '@/theme/color';
 
 const MUTED = '#8E968F';
 const SORTS: { id: PastSort; label: string }[] = [
@@ -61,7 +63,7 @@ export default function PastQuestionsScreen() {
       : router.push({ pathname: '/group/[id]', params: { id: q.group_id } });
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#0E100F', paddingTop: insets.top }}>
+    <View style={{ flex: 1, backgroundColor: tc('#0E100F', 'bg'), paddingTop: insets.top }}>
       <View style={{ paddingHorizontal: 16, paddingTop: 6, gap: 11 }}>
         <View
           style={{
@@ -85,11 +87,11 @@ export default function PastQuestionsScreen() {
               height: 36,
               paddingHorizontal: 12,
               borderRadius: 18,
-              backgroundColor: '#171A18',
+              backgroundColor: tc('#171A18', 'bg'),
             }}
           >
-            <Ionicons name="filter" size={15} color="#E8ECE7" />
-            <Txt size={12.5} weight={600} color="#E8ECE7">
+            <Ionicons name="filter" size={15} color={tc('#E8ECE7', 'fg')} />
+            <Txt size={12.5} weight={600} color={tc('#E8ECE7', 'fg')}>
               {SORTS.find((s) => s.id === sort)?.label}
             </Txt>
           </Pressable>
@@ -110,10 +112,14 @@ export default function PastQuestionsScreen() {
                 height: 32,
                 borderRadius: 16,
                 justifyContent: 'center',
-                backgroundColor: c.key === category ? '#E8ECE7' : '#171A18',
+                backgroundColor: c.key === category ? tc('#E8ECE7', 'bg') : tc('#171A18', 'bg'),
               }}
             >
-              <Txt size={13} weight={600} color={c.key === category ? '#111111' : '#C9CEC8'}>
+              <Txt
+                size={13}
+                weight={600}
+                color={c.key === category ? tc('#111111', 'fg') : tc('#C9CEC8', 'fg')}
+              >
                 {c.label} · {c.questions}
               </Txt>
             </Pressable>
@@ -138,24 +144,34 @@ export default function PastQuestionsScreen() {
               void categories.refetch();
               void pages.refetch();
             }}
-            tintColor={MUTED}
+            tintColor={tc(MUTED, 'fg')}
           />
         }
         ItemSeparatorComponent={() => (
-          <View style={{ height: 1, backgroundColor: 'rgba(232,236,231,0.12)', marginLeft: 16 }} />
+          <View
+            style={{
+              height: 1,
+              backgroundColor: tc('rgba(232,236,231,0.12)', 'bg'),
+              marginLeft: 16,
+            }}
+          />
         )}
         ListEmptyComponent={
           pages.isLoading || categories.isLoading ? (
-            <ActivityIndicator color={MUTED} style={{ marginTop: 40 }} />
+            <ActivityIndicator color={tc(MUTED, 'fg')} style={{ marginTop: 40 }} />
           ) : (
-            <Txt muted center style={{ marginTop: 40, paddingHorizontal: 32 }}>
-              No answered questions here yet.
-            </Txt>
+            <View style={{ paddingHorizontal: 16 }}>
+              <EmptyState
+                icon={glyphs.questionSolid}
+                title="Your question history"
+                body="Every day's question lands here once someone answers it, from your group and the groups above you. Open past threads you unlocked, or peek at the ones above."
+              />
+            </View>
           )
         }
         ListFooterComponent={
           pages.isFetchingNextPage ? (
-            <ActivityIndicator color={MUTED} style={{ margin: 16 }} />
+            <ActivityIndicator color={tc(MUTED, 'fg')} style={{ margin: 16 }} />
           ) : null
         }
         renderItem={({ item }) => <PastRow q={item} onPress={() => open(item)} />}
@@ -191,7 +207,7 @@ function PastRow({ q, onPress }: { q: PastQuestion; onPress: () => void }) {
       {q.readable ? (
         <LinearGradient
           pointerEvents="none"
-          colors={['rgba(42,47,44,0)', '#2A2F2C']}
+          colors={[tc('rgba(42,47,44,0)', 'bg'), tc('#2A2F2C', 'bg')]}
           start={{ x: 0.3, y: 0 }}
           end={{ x: 1, y: 0 }}
           style={StyleSheet.absoluteFill}
@@ -202,20 +218,22 @@ function PastRow({ q, onPress }: { q: PastQuestion; onPress: () => void }) {
           font="mono"
           size={10.5}
           weight={700}
-          color={q.date === q.today ? htg.yours : MUTED}
+          color={q.date === q.today ? tc(htg.yours, 'fg') : tc(MUTED, 'fg')}
           tracking={1}
         >
           {dayLabel(q.date, q.today)}
         </Txt>
-        <Txt font="mono" size={10.5} color={MUTED}>
+        <Txt font="mono" size={10.5} color={tc(MUTED, 'fg')}>
           ·
         </Txt>
-        {q.readable ? null : <Glyph source={glyphs.lockSolid} size={10} color="#C9CEC8" />}
+        {q.readable ? null : (
+          <Glyph source={glyphs.lockSolid} size={10} color={tc('#C9CEC8', 'fg')} />
+        )}
         <Txt
           font="mono"
           size={10.5}
           weight={700}
-          color={q.readable ? '#C9CEC8' : '#FFFFFF'}
+          color={q.readable ? tc('#C9CEC8', 'fg') : tc('#FFFFFF', 'fg')}
           numberOfLines={1}
           style={{ flexShrink: 1 }}
         >
@@ -226,7 +244,7 @@ function PastRow({ q, onPress }: { q: PastQuestion; onPress: () => void }) {
         font="mono"
         size={15}
         weight={500}
-        color="#FFFFFF"
+        color={tc('#FFFFFF', 'fg')}
         lh={1.3}
         tracking={-0.3}
         numberOfLines={3}
@@ -235,9 +253,9 @@ function PastRow({ q, onPress }: { q: PastQuestion; onPress: () => void }) {
       </Txt>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         {q.faces.length ? (
-          <AvatarStack people={q.faces} size={20} ring="#0E100F" ringWidth={1.5} />
+          <AvatarStack people={q.faces} size={20} ring={tc('#0E100F', 'bg')} ringWidth={1.5} />
         ) : null}
-        <Txt size={12.5} color="#C9CEC8" style={{ flex: 1 }} numberOfLines={1}>
+        <Txt size={12.5} color={tc('#C9CEC8', 'fg')} style={{ flex: 1 }} numberOfLines={1}>
           {q.answers} {q.answers === 1 ? 'answer' : 'answers'}
           {q.replies ? ` · ${q.replies} ${q.replies === 1 ? 'reply' : 'replies'}` : ''}
         </Txt>
@@ -245,18 +263,18 @@ function PastRow({ q, onPress }: { q: PastQuestion; onPress: () => void }) {
           style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}
           accessibilityLabel={`${q.peeks ?? 0} ${q.peeks === 1 ? 'peek' : 'peeks'}`}
         >
-          <Glyph source={glyphs.eye} size={12} color="#C9CEC8" />
-          <Txt font="mono" size={12} weight={700} color="#C9CEC8">
+          <Glyph source={glyphs.eye} size={12} color={tc('#C9CEC8', 'fg')} />
+          <Txt font="mono" size={12} weight={700} color={tc('#C9CEC8', 'fg')}>
             {String(q.peeks ?? 0)}
           </Txt>
         </View>
         {q.power_cents > 0 ? (
-          <Txt font="mono" size={12} weight={700} color={htg.verified}>
+          <Txt font="mono" size={12} weight={700} color={tc(htg.verified, 'fg')}>
             {formatXp(q.power_cents)} XP
           </Txt>
         ) : null}
         {q.readable ? (
-          <Ionicons name="chevron-forward" size={15} color="#5E655F" />
+          <Ionicons name="chevron-forward" size={15} color={tc('#5E655F', 'fg')} />
         ) : (
           <View
             style={{
@@ -266,11 +284,11 @@ function PastRow({ q, onPress }: { q: PastQuestion; onPress: () => void }) {
               height: 24,
               paddingHorizontal: 8,
               borderRadius: 12,
-              backgroundColor: '#FFFFFF',
+              backgroundColor: tc('#FFFFFF', 'bg'),
             }}
           >
-            <Glyph source={glyphs.eye} size={12} color="#111111" />
-            <Txt size={11} weight={700} color="#111111">
+            <Glyph source={glyphs.eye} size={12} color={tc('#111111', 'fg')} />
+            <Txt size={11} weight={700} color={tc('#111111', 'fg')}>
               Peek
             </Txt>
           </View>
@@ -295,7 +313,10 @@ function SortMenu({
 }) {
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' }} onPress={onClose}>
+      <Pressable
+        style={{ flex: 1, backgroundColor: tc('rgba(0,0,0,0.35)', 'bg') }}
+        onPress={onClose}
+      >
         <View
           style={{
             position: 'absolute',
@@ -303,7 +324,7 @@ function SortMenu({
             right: 16,
             width: 200,
             borderRadius: 16,
-            backgroundColor: '#232825',
+            backgroundColor: tc('#232825', 'bg'),
             overflow: 'hidden',
           }}
         >
@@ -320,14 +341,16 @@ function SortMenu({
                 paddingHorizontal: 16,
                 paddingVertical: 13,
                 borderTopWidth: i === 0 ? 0 : 1,
-                borderTopColor: 'rgba(232,236,231,0.08)',
-                backgroundColor: pressed ? '#2E332F' : 'transparent',
+                borderTopColor: tc('rgba(232,236,231,0.08)', 'line'),
+                backgroundColor: pressed ? tc('#2E332F', 'bg') : 'transparent',
               })}
             >
-              <Txt size={15} weight={500} color="#FFFFFF">
+              <Txt size={15} weight={500} color={tc('#FFFFFF', 'fg')}>
                 {s.label}
               </Txt>
-              {s.id === value ? <Ionicons name="checkmark" size={17} color={htg.yours} /> : null}
+              {s.id === value ? (
+                <Ionicons name="checkmark" size={17} color={tc(htg.yours, 'fg')} />
+              ) : null}
             </Pressable>
           ))}
         </View>

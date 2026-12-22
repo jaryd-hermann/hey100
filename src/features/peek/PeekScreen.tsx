@@ -33,6 +33,7 @@ import { htg } from '@/theme/tokens';
 import { EavesdropSheet } from './EavesdropSheet';
 import { EAVESDROPS_KEY, updateEavesdrop, useEavesdrops } from './useEavesdrops';
 import { LADDER_KEY } from './useLadder';
+import { tc } from '@/theme/color';
 
 type Item =
   | { kind: 'day'; key: string; day: GroupDay }
@@ -130,7 +131,7 @@ export function PeekScreen({ state: s }: { state: GroupState }) {
   const openInfo = () => router.push({ pathname: '/group/[id]/info', params: { id: s.group_id } });
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#000000' }}>
+    <View style={{ flex: 1, backgroundColor: tc('#000000', 'bg') }}>
       <StatusBar style="light" />
       <View style={{ paddingTop: insets.top + 4, paddingHorizontal: 12, gap: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -140,7 +141,7 @@ export function PeekScreen({ state: s }: { state: GroupState }) {
             accessibilityLabel="Back"
             style={{ padding: 4 }}
           >
-            <Ionicons name="chevron-back" size={26} color="#FFFFFF" />
+            <Ionicons name="chevron-back" size={26} color={tc('#FFFFFF', 'fg')} />
           </Pressable>
           <Pressable
             style={{ flex: 1, gap: 1 }}
@@ -149,19 +150,21 @@ export function PeekScreen({ state: s }: { state: GroupState }) {
             accessibilityLabel="Group info"
           >
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              {readable ? null : <Glyph source={glyphs.lockSolid} size={13} color="#FFFFFF" />}
+              {readable ? null : (
+                <Glyph source={glyphs.lockSolid} size={13} color={tc('#FFFFFF', 'fg')} />
+              )}
               <Txt
                 font="mono"
                 size={15}
                 weight={700}
-                color="#FFFFFF"
+                color={tc('#FFFFFF', 'fg')}
                 numberOfLines={1}
                 style={{ flexShrink: 1 }}
               >
                 {s.label}
               </Txt>
             </View>
-            <Txt size={12} color="rgba(255,255,255,0.85)" numberOfLines={1}>
+            <Txt size={12} color={tc('rgba(255,255,255,0.85)', 'fg')} numberOfLines={1}>
               {s.member_count} founders · {formatXp(s.combined_mrr_cents)} XP
             </Txt>
           </Pressable>
@@ -174,11 +177,20 @@ export function PeekScreen({ state: s }: { state: GroupState }) {
                 height: 30,
                 paddingHorizontal: 11,
                 borderRadius: 15,
-                backgroundColor: eavesdropping ? htg.eavesdrop : '#FFFFFF',
+                backgroundColor: eavesdropping ? tc(htg.eavesdrop, 'bg') : tc('#FFFFFF', 'bg'),
               }}
             >
-              <Glyph source={glyphs.eye} size={14} color={eavesdropping ? '#FFFFFF' : '#111111'} />
-              <Txt font="mono" size={11} weight={700} color={eavesdropping ? '#FFFFFF' : '#111111'}>
+              <Glyph
+                source={glyphs.eye}
+                size={14}
+                color={eavesdropping ? tc('#FFFFFF', 'fg') : tc('#111111', 'fg')}
+              />
+              <Txt
+                font="mono"
+                size={11}
+                weight={700}
+                color={eavesdropping ? tc('#FFFFFF', 'fg') : tc('#111111', 'fg')}
+              >
                 {eavesdropping ? 'EAVESDROPPING' : 'PEEKING'}
               </Txt>
             </View>
@@ -190,21 +202,30 @@ export function PeekScreen({ state: s }: { state: GroupState }) {
               width: 30,
               height: 30,
               borderRadius: 15,
-              backgroundColor: '#1F2321',
+              backgroundColor: tc('#1F2321', 'bg'),
               alignItems: 'center',
               justifyContent: 'center',
             }}
           >
-            <Ionicons name="ellipsis-horizontal" size={16} color="#FFFFFF" />
+            <Ionicons name="ellipsis-horizontal" size={16} color={tc('#FFFFFF', 'fg')} />
           </Pressable>
         </View>
 
         {s.today ? (
-          <View style={{ padding: 14, borderRadius: 18, backgroundColor: '#171A18', gap: 7 }}>
-            <Txt font="mono" size={10} weight={700} color="#8E968F" tracking={1.2}>
+          <View
+            style={{ padding: 14, borderRadius: 18, backgroundColor: tc('#171A18', 'bg'), gap: 7 }}
+          >
+            <Txt font="mono" size={10} weight={700} color={tc('#8E968F', 'fg')} tracking={1.2}>
               THEIR QUESTION TODAY
             </Txt>
-            <Txt font="mono" size={17} weight={500} color="#FFFFFF" lh={1.25} tracking={-0.5}>
+            <Txt
+              font="mono"
+              size={17}
+              weight={500}
+              color={tc('#FFFFFF', 'fg')}
+              lh={1.25}
+              tracking={-0.5}
+            >
               {s.today.text}
             </Txt>
           </View>
@@ -223,7 +244,7 @@ export function PeekScreen({ state: s }: { state: GroupState }) {
                 onPress={() => void toggle({ inTldr: !mine.in_tldr })}
               />
             </View>
-            <Txt font="mono" size={10.5} color="#8E968F" tracking={0.6}>
+            <Txt font="mono" size={10.5} color={tc('#8E968F', 'fg')} tracking={0.6}>
               FULL HISTORY · SINCE {sinceLabel(mine.since)}
             </Txt>
           </View>
@@ -234,7 +255,7 @@ export function PeekScreen({ state: s }: { state: GroupState }) {
         style={{
           flex: 1,
           marginTop: 12,
-          backgroundColor: '#0B0C0B',
+          backgroundColor: tc('#0B0C0B', 'bg'),
           borderTopLeftRadius: 28,
           borderTopRightRadius: 28,
           overflow: 'hidden',
@@ -253,7 +274,7 @@ export function PeekScreen({ state: s }: { state: GroupState }) {
             onEndReachedThreshold={0.6}
             ListEmptyComponent={
               messages.isLoading || days.isLoading ? (
-                <ActivityIndicator color="#8E968F" style={{ margin: 24 }} />
+                <ActivityIndicator color={tc('#8E968F', 'fg')} style={{ margin: 24 }} />
               ) : (
                 <Txt muted center style={{ margin: 24, transform: [{ scaleY: -1 }] }}>
                   No answers yet today.
@@ -309,13 +330,19 @@ export function PeekScreen({ state: s }: { state: GroupState }) {
             paddingHorizontal: 16,
             paddingTop: 12,
             paddingBottom: insets.bottom + 6,
-            backgroundColor: '#0B0C0B',
+            backgroundColor: tc('#0B0C0B', 'bg'),
             borderTopWidth: 1,
-            borderTopColor: 'rgba(232,236,231,0.1)',
+            borderTopColor: tc('rgba(232,236,231,0.1)', 'line'),
           }}
         >
-          <Glyph source={glyphs.eye} size={14} color="#A9B0A9" />
-          <Txt size={13} weight={500} color="#A9B0A9" style={{ flex: 1 }} numberOfLines={1}>
+          <Glyph source={glyphs.eye} size={14} color={tc('#A9B0A9', 'fg')} />
+          <Txt
+            size={13}
+            weight={500}
+            color={tc('#A9B0A9', 'fg')}
+            style={{ flex: 1 }}
+            numberOfLines={1}
+          >
             Read-only
             {eavesdropping
               ? ' · Ultimate'
@@ -332,13 +359,17 @@ export function PeekScreen({ state: s }: { state: GroupState }) {
               borderRadius: 23,
               alignItems: 'center',
               justifyContent: 'center',
-              backgroundColor: eavesdropping ? 'transparent' : htg.eavesdrop,
+              backgroundColor: eavesdropping ? 'transparent' : tc(htg.eavesdrop, 'bg'),
               borderWidth: eavesdropping ? 1.5 : 0,
-              borderColor: htg.eavesdrop,
+              borderColor: tc(htg.eavesdrop, 'line'),
               opacity: pressed ? 0.85 : 1,
             })}
           >
-            <Txt size={15} weight={700} color={eavesdropping ? htg.eavesdrop : '#FFFFFF'}>
+            <Txt
+              size={15}
+              weight={700}
+              color={eavesdropping ? tc(htg.eavesdrop, 'fg') : tc('#FFFFFF', 'fg')}
+            >
               {eavesdropping ? 'Eavesdropping \u2713' : 'Eavesdrop on them'}
             </Txt>
           </Pressable>
@@ -377,13 +408,23 @@ function PinkSwitch({ label, on, onPress }: { label: string; on: boolean; onPres
         paddingHorizontal: 11,
         borderRadius: 14,
         borderWidth: 1.5,
-        borderColor: htg.eavesdrop,
-        backgroundColor: on ? htg.eavesdrop : 'transparent',
+        borderColor: tc(htg.eavesdrop, 'line'),
+        backgroundColor: on ? tc(htg.eavesdrop, 'bg') : 'transparent',
         opacity: pressed ? 0.85 : 1,
       })}
     >
-      <Ionicons name={on ? 'checkmark-circle' : 'ellipse-outline'} size={16} color="#FFFFFF" />
-      <Txt size={12.5} weight={700} color="#FFFFFF" style={{ flex: 1 }} numberOfLines={2}>
+      <Ionicons
+        name={on ? 'checkmark-circle' : 'ellipse-outline'}
+        size={16}
+        color={tc('#FFFFFF', 'fg')}
+      />
+      <Txt
+        size={12.5}
+        weight={700}
+        color={tc('#FFFFFF', 'fg')}
+        style={{ flex: 1 }}
+        numberOfLines={2}
+      >
         {label}
       </Txt>
     </Pressable>
@@ -445,7 +486,7 @@ function PeekCta({ peek, busy, onPeek }: { peek: PeekInfo; busy: boolean; onPeek
         style={({ pressed }) => ({
           height: 56,
           borderRadius: 28,
-          backgroundColor: '#FFFFFF',
+          backgroundColor: tc('#FFFFFF', 'bg'),
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'center',
@@ -454,24 +495,26 @@ function PeekCta({ peek, busy, onPeek }: { peek: PeekInfo; busy: boolean; onPeek
         })}
       >
         {busy ? (
-          <ActivityIndicator color="#111111" />
+          <ActivityIndicator color={tc('#111111', 'fg')} />
         ) : (
           <>
-            {cta.lock ? <Glyph source={glyphs.lockSolid} size={14} color="#111111" /> : null}
-            <Txt size={16} weight={700} color="#111111">
+            {cta.lock ? (
+              <Glyph source={glyphs.lockSolid} size={14} color={tc('#111111', 'fg')} />
+            ) : null}
+            <Txt size={16} weight={700} color={tc('#111111', 'fg')}>
               {cta.label}
             </Txt>
           </>
         )}
       </Pressable>
-      <Txt size={12.5} color="#8E968F" center>
+      <Txt size={12.5} color={tc('#8E968F', 'fg')} center>
         {cta.sub}
       </Txt>
       {peek.plan !== 'ultimate' ? (
         <Txt
           size={13.5}
           weight={700}
-          color={htg.verified}
+          color={tc(htg.verified, 'fg')}
           center
           onPress={() => paywall('ultimate')}
           suppressHighlighting

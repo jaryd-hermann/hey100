@@ -26,6 +26,7 @@ import {
 } from '@/lib/purchases';
 import { getSupabase } from '@/lib/supabase';
 import { htg } from '@/theme/tokens';
+import { ForceDark } from '@/theme/ThemeProvider';
 
 const CHECK = require('../assets/images/octagon-check.png');
 
@@ -92,6 +93,14 @@ async function waitForPlan(target?: PaidPlan): Promise<boolean> {
 /** [PW] Hard paywall after placement.
  *  With `upgrade=1` (from Settings) it can be closed and returns where it came from. */
 export default function Paywall() {
+  return (
+    <ForceDark>
+      <PaywallScreen />
+    </ForceDark>
+  );
+}
+
+function PaywallScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const refresh = useRefreshMe();
@@ -152,7 +161,10 @@ export default function Paywall() {
     const result = await restorePurchases();
     if ('message' in result) Alert.alert('Restore failed', result.message);
     else if (!result.plan)
-      Alert.alert('Nothing to restore', `No active htg.chat subscription on this ${storeAccountLabel()}.`);
+      Alert.alert(
+        'Nothing to restore',
+        `No active htg.chat subscription on this ${storeAccountLabel()}.`,
+      );
     else await unlock();
     setPending(null);
   };

@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import { publicUrl } from '@/lib/supabase';
 
 import { Identicon } from './Identicon';
+import { tc } from '@/theme/color';
 
 /** Round photo, or a pixel identicon seeded by the user id (falls back to the name). */
 export function Avatar({
@@ -28,7 +29,7 @@ export function Avatar({
         width: size,
         height: size,
         borderRadius: size / 2,
-        backgroundColor: '#232624',
+        backgroundColor: tc('#232624', 'bg'),
         overflow: 'hidden',
         borderWidth: ring ? ringWidth : 0,
         borderColor: ring,

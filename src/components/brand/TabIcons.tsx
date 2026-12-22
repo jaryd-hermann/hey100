@@ -2,6 +2,7 @@ import { Image, type ImageSource } from 'expo-image';
 import React from 'react';
 
 import { htg } from '@/theme/tokens';
+import { tc } from '@/theme/color';
 
 export type TabIconProps = {
   size?: number;
@@ -15,7 +16,7 @@ function TabGlyph({ source, size = 20, active }: TabIconProps & { source: ImageS
       source={source}
       style={{ width: size, height: size, opacity: active ? 1 : 0.6 }}
       contentFit="contain"
-      tintColor={active ? htg.yoursInk : '#FFFFFF'}
+      tintColor={active ? tc(htg.yoursInk, 'fg') : tc('#FFFFFF', 'fg')}
     />
   );
 }

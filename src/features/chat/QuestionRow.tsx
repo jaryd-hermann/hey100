@@ -10,6 +10,7 @@ import { htg } from '@/theme/tokens';
 
 import type { GroupDay } from './api';
 import { dayLabel } from './DayDivider';
+import { tc } from '@/theme/color';
 
 /** A past question: date, text, who answered, answers and answer XP. */
 export function QuestionRow({
@@ -33,12 +34,14 @@ export function QuestionRow({
       })}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-        {day.readable ? null : <Glyph source={glyphs.lockSolid} size={11} color="#8E968F" />}
+        {day.readable ? null : (
+          <Glyph source={glyphs.lockSolid} size={11} color={tc('#8E968F', 'fg')} />
+        )}
         <Txt
           font="mono"
           size={10.5}
           weight={700}
-          color={day.date === today ? htg.yours : '#8E968F'}
+          color={day.date === today ? tc(htg.yours, 'fg') : tc('#8E968F', 'fg')}
           tracking={1}
         >
           {dayLabel(day.date, today)}
@@ -48,7 +51,7 @@ export function QuestionRow({
         font="mono"
         size={15}
         weight={500}
-        color="#FFFFFF"
+        color={tc('#FFFFFF', 'fg')}
         lh={1.3}
         tracking={-0.3}
         numberOfLines={3}
@@ -57,18 +60,18 @@ export function QuestionRow({
       </Txt>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         {day.faces.length ? (
-          <AvatarStack people={day.faces} size={20} ring="#0E100F" ringWidth={1.5} />
+          <AvatarStack people={day.faces} size={20} ring={tc('#0E100F', 'bg')} ringWidth={1.5} />
         ) : null}
-        <Txt size={12.5} color="#C9CEC8" style={{ flex: 1 }} numberOfLines={1}>
+        <Txt size={12.5} color={tc('#C9CEC8', 'fg')} style={{ flex: 1 }} numberOfLines={1}>
           {day.answers} {day.answers === 1 ? 'answer' : 'answers'}
           {day.replies ? ` · ${day.replies} ${day.replies === 1 ? 'reply' : 'replies'}` : ''}
         </Txt>
         {day.power_cents > 0 ? (
-          <Txt font="mono" size={12} weight={700} color={htg.yours}>
+          <Txt font="mono" size={12} weight={700} color={tc(htg.yours, 'fg')}>
             {formatXp(day.power_cents)} XP
           </Txt>
         ) : null}
-        <Ionicons name="chevron-forward" size={15} color="#5E655F" />
+        <Ionicons name="chevron-forward" size={15} color={tc('#5E655F', 'fg')} />
       </View>
     </Pressable>
   );

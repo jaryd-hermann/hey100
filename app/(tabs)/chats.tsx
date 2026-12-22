@@ -20,6 +20,7 @@ import { useLadder } from '@/features/peek/useLadder';
 import { useBandChange } from '@/features/revenue/bandChange';
 import { listStamp } from '@/lib/time';
 import { htg } from '@/theme/tokens';
+import { tc } from '@/theme/color';
 
 type Filter = 'all' | 'groups' | 'private' | 'requests';
 
@@ -60,7 +61,7 @@ export default function Chats() {
   if (groups.isLoading || threads.isLoading) {
     return (
       <Screen headerRight={<MeButton />} tabBar>
-        <ActivityIndicator color={htg.yours} style={{ marginTop: 40 }} />
+        <ActivityIndicator color={tc(htg.yours, 'fg')} style={{ marginTop: 40 }} />
       </Screen>
     );
   }
@@ -102,7 +103,7 @@ export default function Chats() {
               void ladder.refetch();
               void pending.refetch();
             }}
-            tintColor="#8E968F"
+            tintColor={tc('#8E968F', 'fg')}
           />
         ),
       }}
@@ -140,14 +141,14 @@ export default function Chats() {
             padding: 16,
             borderRadius: 20,
             borderWidth: 1,
-            borderColor: 'rgba(232,236,231,0.11)',
+            borderColor: tc('rgba(232,236,231,0.11)', 'line'),
             gap: 4,
           }}
         >
           <Txt size={15} weight={700}>
             You&rsquo;re not in a group right now
           </Txt>
-          <Txt size={13.5} color="#8E968F">
+          <Txt size={13.5} color={tc('#8E968F', 'fg')}>
             Rejoin from your profile ›
           </Txt>
         </Pressable>
@@ -234,10 +235,10 @@ function FilterChip({
         paddingHorizontal: 12,
         height: 32,
         borderRadius: 16,
-        backgroundColor: on ? '#E8ECE7' : '#171A18',
+        backgroundColor: on ? tc('#E8ECE7', 'bg') : tc('#171A18', 'bg'),
       }}
     >
-      <Txt size={13} weight={600} color={on ? '#111111' : '#C9CEC8'}>
+      <Txt size={13} weight={600} color={on ? tc('#111111', 'fg') : tc('#C9CEC8', 'fg')}>
         {count ? `${label} · ${count}` : label}
       </Txt>
     </Pressable>
@@ -278,9 +279,13 @@ function ChatRow({
         paddingLeft: card ? 12 : 4,
         paddingRight: card ? 12 : 4,
         borderRadius: card ? 20 : 0,
-        backgroundColor: card ? '#171A18' : pressed ? 'rgba(232,236,231,0.04)' : 'transparent',
+        backgroundColor: card
+          ? tc('#171A18', 'bg')
+          : pressed
+            ? tc('rgba(232,236,231,0.04)', 'bg')
+            : 'transparent',
         borderWidth: card ? 1.5 : 0,
-        borderColor: htg.yours,
+        borderColor: tc(htg.yours, 'line'),
         marginBottom: card ? 4 : 0,
       })}
     >
@@ -293,7 +298,7 @@ function ChatRow({
           gap: 10,
           paddingVertical: 12,
           borderBottomWidth: card ? 0 : 1,
-          borderBottomColor: DIVIDER,
+          borderBottomColor: tc(DIVIDER, 'line'),
         }}
       >
         <View style={{ flex: 1, gap: 3 }}>
@@ -308,7 +313,7 @@ function ChatRow({
             ) : null}
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Txt size={13.5} color={MUTED} numberOfLines={2} style={{ flex: 1 }}>
+            <Txt size={13.5} color={tc(MUTED, 'fg')} numberOfLines={2} style={{ flex: 1 }}>
               {preview}
             </Txt>
             {trailing}
@@ -360,11 +365,11 @@ function ThreadItem({ thread: t, onPress }: { thread: ThreadRow; onPress: () => 
                 position: 'absolute',
                 right: -2,
                 bottom: -2,
-                backgroundColor: '#0E100F',
+                backgroundColor: tc('#0E100F', 'bg'),
                 borderRadius: 10,
               }}
             >
-              <Ionicons name="checkmark-circle" size={18} color={htg.verified} />
+              <Ionicons name="checkmark-circle" size={18} color={tc(htg.verified, 'fg')} />
             </View>
           ) : null}
         </View>
@@ -373,11 +378,11 @@ function ThreadItem({ thread: t, onPress }: { thread: ThreadRow; onPress: () => 
         <Txt size={15.5} weight={700} numberOfLines={1} style={{ flexShrink: 1 }}>
           {t.other.name || 'Member'}
           {t.other.is_official ? (
-            <Txt size={13} color={MUTED}>
+            <Txt size={13} color={tc(MUTED, 'fg')}>
               {'  '}founder, htg.chat
             </Txt>
           ) : t.other.product_name ? (
-            <Txt size={13} color={MUTED}>
+            <Txt size={13} color={tc(MUTED, 'fg')}>
               {'  '}
               {t.other.product_name}
             </Txt>
@@ -385,13 +390,13 @@ function ThreadItem({ thread: t, onPress }: { thread: ThreadRow; onPress: () => 
         </Txt>
       }
       stamp={listStamp(t.last_message_at)}
-      stampColor={unread ? '#FFFFFF' : MUTED}
+      stampColor={unread ? tc('#FFFFFF', 'bg') : tc(MUTED, 'bg')}
       preview={preview}
       trailing={
         unread ? (
-          <Badge count={t.unread} color="#E8ECE7" ink="#111111" />
+          <Badge count={t.unread} color={tc('#E8ECE7', 'fg')} ink={tc('#111111', 'fg')} />
         ) : t.muted ? (
-          <Ionicons name="notifications-off" size={15} color={MUTED} />
+          <Ionicons name="notifications-off" size={15} color={tc(MUTED, 'fg')} />
         ) : null
       }
     />
@@ -419,14 +424,14 @@ function GroupItem({ group: g, onPress }: { group: GroupRow; onPress: () => void
           {!g.answered_today && g.can_post ? (
             <View
               style={{
-                backgroundColor: htg.yours,
+                backgroundColor: tc(htg.yours, 'bg'),
                 paddingHorizontal: 6,
                 height: 18,
                 borderRadius: 9,
                 justifyContent: 'center',
               }}
             >
-              <Txt font="mono" size={9.5} weight={700} color={htg.yoursInk}>
+              <Txt font="mono" size={9.5} weight={700} color={tc(htg.yoursInk, 'fg')}>
                 ANSWER
               </Txt>
             </View>
@@ -434,9 +439,13 @@ function GroupItem({ group: g, onPress }: { group: GroupRow; onPress: () => void
         </>
       }
       stamp={!g.answered_today && g.today ? 'Today' : listStamp(g.last?.created_at)}
-      stampColor={unread || (!g.answered_today && g.today) ? htg.yours : MUTED}
+      stampColor={unread || (!g.answered_today && g.today) ? tc(htg.yours, 'bg') : tc(MUTED, 'bg')}
       preview={preview}
-      trailing={unread ? <Badge count={g.unread} color={htg.yours} ink={htg.yoursInk} /> : null}
+      trailing={
+        unread ? (
+          <Badge count={g.unread} color={tc(htg.yours, 'fg')} ink={tc(htg.yoursInk, 'fg')} />
+        ) : null
+      }
     />
   );
 }
@@ -459,21 +468,21 @@ function EavesdropItem({ row: e, onPress }: { row: EavesdropRow; onPress: () => 
           </Txt>
           <View
             style={{
-              backgroundColor: htg.eavesdrop,
+              backgroundColor: tc(htg.eavesdrop, 'bg'),
               paddingHorizontal: 6,
               height: 18,
               borderRadius: 9,
               justifyContent: 'center',
             }}
           >
-            <Txt font="mono" size={9.5} weight={700} color="#FFFFFF">
+            <Txt font="mono" size={9.5} weight={700} color={tc('#FFFFFF', 'fg')}>
               EAVESDROPPING
             </Txt>
           </View>
         </>
       }
       stamp={listStamp(e.last_at ?? undefined)}
-      stampColor={htg.eavesdrop}
+      stampColor={tc(htg.eavesdrop, 'bg')}
       preview={
         !e.active
           ? 'Ultimate ended · tap to stop or renew'
@@ -497,24 +506,24 @@ function PendingGroupItem({ row: p, onPress }: { row: PendingGroup; onPress: () 
             height: CLUSTER,
             borderRadius: CLUSTER / 2,
             borderWidth: 2,
-            borderColor: htg.yours,
+            borderColor: tc(htg.yours, 'line'),
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
-          <Glyph source={glyphs.unlock} size={22} color={htg.yours} />
+          <Glyph source={glyphs.unlock} size={22} color={tc(htg.yours, 'fg')} />
         </View>
       }
       title={
         <Txt size={16} weight={700} numberOfLines={1} style={{ flexShrink: 1 }}>
           {p.label}
-          <Txt size={14} weight={600} color={MUTED}>
+          <Txt size={14} weight={600} color={tc(MUTED, 'fg')}>
             {'  '}(pending)
           </Txt>
         </Txt>
       }
       stamp=""
-      stampColor={MUTED}
+      stampColor={tc(MUTED, 'bg')}
       preview={`Unlocked · opens at ${p.min_members} founders`}
     />
   );
@@ -536,16 +545,16 @@ function RevenueBanner() {
         padding: 14,
         borderRadius: 18,
         marginBottom: 10,
-        backgroundColor: paused ? '#FF3B30' : '#FFD60A',
+        backgroundColor: paused ? tc('#FF3B30', 'bg') : tc('#FFD60A', 'bg'),
         gap: 3,
       }}
     >
-      <Txt size={15} weight={700} color="#111111">
+      <Txt size={15} weight={700} color={tc('#111111', 'fg')}>
         {paused
           ? 'Your groups are paused'
           : `Reconnect your revenue within ${days} ${days === 1 ? 'day' : 'days'}`}
       </Txt>
-      <Txt size={13.5} color="rgba(17,17,17,0.75)">
+      <Txt size={13.5} color={tc('rgba(17,17,17,0.75)', 'fg')}>
         {paused
           ? 'Reconnect to read and answer again. Reconnect ›'
           : "Your revenue isn't connected, so your groups pause after that. Reconnect ›"}
@@ -578,7 +587,7 @@ function MeButton() {
           opacity: pressed ? 0.7 : 1,
         })}
       >
-        <Glyph source={glyphs.userPlusSolid} size={26} color="#FFFFFF" />
+        <Glyph source={glyphs.userPlusSolid} size={26} color={tc('#FFFFFF', 'fg')} />
       </Pressable>
       <Pressable
         onPress={() => router.push('/me')}
@@ -591,7 +600,7 @@ function MeButton() {
           path={p?.avatar_path ?? null}
           seed={p?.id}
           size={36}
-          ring="rgba(255,255,255,0.85)"
+          ring={tc('rgba(255,255,255,0.85)', 'bg')}
           ringWidth={1.5}
         />
       </Pressable>
@@ -626,7 +635,7 @@ function GroupAvatar({ people, count }: { people: GroupRow['members']; count: nu
         width: CLUSTER,
         height: CLUSTER,
         borderRadius: CLUSTER / 2,
-        backgroundColor: '#2A2E2B',
+        backgroundColor: tc('#2A2E2B', 'bg'),
       }}
     >
       {shown.map((p, i) => {
@@ -655,14 +664,14 @@ function GroupAvatar({ people, count }: { people: GroupRow['members']; count: nu
             height: 18,
             borderRadius: 9,
             paddingHorizontal: 3,
-            backgroundColor: '#000000',
+            backgroundColor: tc('#000000', 'bg'),
             borderWidth: 1.5,
-            borderColor: '#2A2E2B',
+            borderColor: tc('#2A2E2B', 'line'),
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
-          <Txt font="mono" size={9.5} weight={700} color="#FFFFFF">
+          <Txt font="mono" size={9.5} weight={700} color={tc('#FFFFFF', 'fg')}>
             {count}
           </Txt>
         </View>

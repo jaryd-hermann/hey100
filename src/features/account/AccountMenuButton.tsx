@@ -3,9 +3,10 @@ import React from 'react';
 import { Pressable } from 'react-native';
 
 import { openAccountMenu } from './accountActions';
+import { tc } from '@/theme/color';
 
 /** `···` with Log out and Delete account, for screens before Settings exists. */
-export function AccountMenuButton({ color = '#FFFFFF' }: { color?: string }) {
+export function AccountMenuButton({ color = tc('#FFFFFF', 'bg') }: { color?: string }) {
   return (
     <Pressable
       accessibilityRole="button"

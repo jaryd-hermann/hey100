@@ -18,6 +18,7 @@ import { useAfterDismiss } from '@/lib/afterDismiss';
 import { useFlag } from '@/lib/flags';
 import { inviteLink } from '@/lib/links';
 import { htg } from '@/theme/tokens';
+import { tc } from '@/theme/color';
 
 const INK = '#111111';
 const MUTED = '#5B625C';
@@ -65,27 +66,27 @@ export function InviteSheet({ visible, onClose }: { visible: boolean; onClose: (
     <Sheet visible={visible} onClose={onClose} onClosed={afterSheet.flush} light>
       <View style={{ gap: 16, paddingBottom: 6 }}>
         <View style={{ gap: 8, paddingTop: 6, paddingRight: 36 }}>
-          <Txt font="mono" size={11} weight={700} tracking={1.2} color={MUTED}>
+          <Txt font="mono" size={11} weight={700} tracking={1.2} color={tc(MUTED, 'fg')}>
             FOUNDER-INVITE ONLY
           </Txt>
-          <Txt font="mono" size={22} weight={500} tracking={-0.9} color={INK}>
+          <Txt font="mono" size={22} weight={500} tracking={-0.9} color={tc(INK, 'fg')}>
             Bring a founder in.
           </Txt>
-          <Txt size={15} color={INK} lh={1.45}>
+          <Txt size={15} color={tc(INK, 'fg')} lh={1.45}>
             htg.chat has no open sign-up. New founders can only join with an invite from an existing
             member, then they&rsquo;re placed by their own verified revenue.
           </Txt>
         </View>
 
         {!d ? (
-          <ActivityIndicator color={INK} style={{ marginVertical: 40 }} />
+          <ActivityIndicator color={tc(INK, 'fg')} style={{ marginVertical: 40 }} />
         ) : d.blocker ? (
           <>
             <View
               style={{
                 borderRadius: 22,
                 borderWidth: 2,
-                borderColor: 'rgba(17,17,17,0.2)',
+                borderColor: tc('rgba(17,17,17,0.2)', 'line'),
                 borderStyle: 'dashed',
                 paddingVertical: 22,
                 paddingHorizontal: 18,
@@ -93,11 +94,11 @@ export function InviteSheet({ visible, onClose }: { visible: boolean; onClose: (
                 gap: 10,
               }}
             >
-              <Ionicons name="lock-closed" size={22} color={MUTED} />
-              <Txt font="mono" size={10.5} weight={700} tracking={1.2} color={MUTED}>
+              <Ionicons name="lock-closed" size={22} color={tc(MUTED, 'fg')} />
+              <Txt font="mono" size={10.5} weight={700} tracking={1.2} color={tc(MUTED, 'fg')}>
                 YOUR INVITE CODE IS LOCKED
               </Txt>
-              <Txt size={14.5} weight={600} lh={1.4} center color={INK}>
+              <Txt size={14.5} weight={600} lh={1.4} center color={tc(INK, 'fg')}>
                 {blockerText(d.blocker)}
               </Txt>
             </View>
@@ -122,8 +123,8 @@ export function InviteSheet({ visible, onClose }: { visible: boolean; onClose: (
               style={({ pressed }) => ({
                 borderRadius: 22,
                 borderWidth: 2,
-                borderColor: INK,
-                backgroundColor: htg.yours,
+                borderColor: tc(INK, 'line'),
+                backgroundColor: tc(htg.yours, 'bg'),
                 paddingVertical: 20,
                 paddingHorizontal: 18,
                 alignItems: 'center',
@@ -131,19 +132,19 @@ export function InviteSheet({ visible, onClose }: { visible: boolean; onClose: (
                 opacity: pressed ? 0.8 : 1,
               })}
             >
-              <Txt font="mono" size={10.5} weight={700} tracking={1.2} color={INK}>
+              <Txt font="mono" size={10.5} weight={700} tracking={1.2} color={tc(INK, 'fg')}>
                 YOUR INVITE CODE
               </Txt>
-              <Txt font="mono" size={34} weight={700} tracking={1.5} color={INK}>
+              <Txt font="mono" size={34} weight={700} tracking={1.5} color={tc(INK, 'fg')}>
                 {d.code ?? '—'}
               </Txt>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
                 <Ionicons
                   name={copied === 'code' ? 'checkmark' : 'copy-outline'}
                   size={13}
-                  color={INK}
+                  color={tc(INK, 'fg')}
                 />
-                <Txt font="mono" size={11} weight={600} tracking={0.6} color={INK}>
+                <Txt font="mono" size={11} weight={600} tracking={0.6} color={tc(INK, 'fg')}>
                   {copied === 'code' ? 'COPIED' : 'TAP TO COPY'}
                 </Txt>
               </View>
@@ -151,7 +152,7 @@ export function InviteSheet({ visible, onClose }: { visible: boolean; onClose: (
 
             {reward}
 
-            <Txt font="mono" size={11} weight={600} tracking={0.8} color={MUTED}>
+            <Txt font="mono" size={11} weight={600} tracking={0.8} color={tc(MUTED, 'fg')}>
               {bounties
                 ? `${joined} JOINED`
                 : `${joined} JOINED \u00B7 ${d.credits_left} ${d.credits_left === 1 ? 'PEEK' : 'PEEKS'} LEFT`}
@@ -162,7 +163,7 @@ export function InviteSheet({ visible, onClose }: { visible: boolean; onClose: (
                 dark
                 label="Share invite"
                 disabled={!d.code}
-                icon={<Ionicons name="share-outline" size={19} color="#FFFFFF" />}
+                icon={<Ionicons name="share-outline" size={19} color={tc('#FFFFFF', 'fg')} />}
                 onPress={() => void shareInvite(d.code)}
               />
               <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -174,7 +175,7 @@ export function InviteSheet({ visible, onClose }: { visible: boolean; onClose: (
                       <Ionicons
                         name={copied === 'link' ? 'checkmark' : 'link'}
                         size={17}
-                        color={INK}
+                        color={tc(INK, 'fg')}
                       />
                     }
                     onPress={() => copy('link')}
@@ -188,7 +189,7 @@ export function InviteSheet({ visible, onClose }: { visible: boolean; onClose: (
                       <Ionicons
                         name={copied === 'code' ? 'checkmark' : 'copy-outline'}
                         size={17}
-                        color={INK}
+                        color={tc(INK, 'fg')}
                       />
                     }
                     onPress={() => copy('code')}
@@ -196,7 +197,7 @@ export function InviteSheet({ visible, onClose }: { visible: boolean; onClose: (
                 </View>
               </View>
               {d.code ? (
-                <Txt size={12} color={MUTED} center numberOfLines={1}>
+                <Txt size={12} color={tc(MUTED, 'fg')} center numberOfLines={1}>
                   {inviteLink(d.code).replace(/^https?:\/\//, '')}
                 </Txt>
               ) : null}
@@ -218,10 +219,10 @@ export function InviteSheet({ visible, onClose }: { visible: boolean; onClose: (
                 opacity: pressed ? 0.6 : 1,
               })}
             >
-              <Txt size={14} weight={600} color={INK}>
+              <Txt size={14} weight={600} color={tc(INK, 'fg')}>
                 See who joined with your code
               </Txt>
-              <Ionicons name="chevron-forward" size={15} color={INK} />
+              <Ionicons name="chevron-forward" size={15} color={tc(INK, 'fg')} />
             </Pressable>
           </>
         )}
@@ -252,9 +253,9 @@ function BountyCard({
         alignItems: 'center',
         gap: 12,
         borderRadius: 18,
-        backgroundColor: htg.bounty,
+        backgroundColor: tc(htg.bounty, 'bg'),
         borderWidth: 2,
-        borderColor: INK,
+        borderColor: tc(INK, 'line'),
         padding: 14,
         shadowColor: '#000000',
         shadowOpacity: 1,
@@ -263,16 +264,16 @@ function BountyCard({
         transform: [{ translateY: pressed ? 2 : 0 }],
       })}
     >
-      <Glyph source={glyphs.coin} size={28} color={htg.bountyInk} />
+      <Glyph source={glyphs.coin} size={28} color={tc(htg.bountyInk, 'fg')} />
       <View style={{ flex: 1, gap: 3 }}>
-        <Txt size={14.5} weight={700} lh={1.35} color={htg.bountyInk}>
+        <Txt size={14.5} weight={700} lh={1.35} color={tc(htg.bountyInk, 'fg')}>
           Earn bounty by inviting founders
         </Txt>
-        <Txt size={12.5} lh={1.4} color={htg.bountyInk}>
+        <Txt size={12.5} lh={1.4} color={tc(htg.bountyInk, 'fg')}>
           {line}
         </Txt>
       </View>
-      <Ionicons name="chevron-forward" size={18} color={htg.bountyInk} />
+      <Ionicons name="chevron-forward" size={18} color={tc(htg.bountyInk, 'fg')} />
     </Pressable>
   );
 }
@@ -284,18 +285,18 @@ function Reward({ perJoin }: { perJoin: number }) {
         flexDirection: 'row',
         gap: 12,
         borderRadius: 18,
-        backgroundColor: '#F2F3EF',
+        backgroundColor: tc('#F2F3EF', 'bg'),
         padding: 14,
       }}
     >
-      <Txt font="mono" size={20} weight={700} color={INK}>
+      <Txt font="mono" size={20} weight={700} color={tc(INK, 'fg')}>
         +{perJoin}
       </Txt>
       <View style={{ flex: 1, gap: 4 }}>
-        <Txt size={14.5} weight={600} lh={1.35} color={INK}>
+        <Txt size={14.5} weight={600} lh={1.35} color={tc(INK, 'fg')}>
           You both get +{perJoin} peeks when a founder joins with your code
         </Txt>
-        <Txt size={12.5} color={MUTED} lh={1.4}>
+        <Txt size={12.5} color={tc(MUTED, 'fg')} lh={1.4}>
           Use them on groups above you. They land once that founder is placed and subscribed. No
           cap, and they never expire.
         </Txt>

@@ -37,6 +37,7 @@ import {
 } from '@/features/tldr/cards';
 import { getSupabase } from '@/lib/supabase';
 import { htg, layout } from '@/theme/tokens';
+import { tc } from '@/theme/color';
 
 type Tab = 'all' | 'week' | 'theme' | 'top_q' | 'top_a' | 'saved';
 const TABS: { id: Tab; label: string; icon?: (typeof glyphs)['save'] }[] = [
@@ -47,6 +48,29 @@ const TABS: { id: Tab; label: string; icon?: (typeof glyphs)['save'] }[] = [
   { id: 'top_a', label: 'Top A' },
   { id: 'saved', label: 'Saved', icon: glyphs.save },
 ];
+const EMPTY: Record<Tab, { title: string; body: string }> = {
+  all: {
+    title: 'Your TLDR',
+    body: "The best questions, answers and AI summaries from your group and the groups above you, ranked by the XP of who's talking. It fills up as founders answer each day's question.",
+  },
+  week: {
+    title: 'Quiet week so far',
+    body: "This week's top questions, answers and summaries from your group land here. Answer today's question to unlock your group's answers; groups above show as teasers you can peek.",
+  },
+  theme: {
+    title: 'Nothing on this theme yet',
+    body: 'Answers tagged with this theme show up here as founders talk about it.',
+  },
+  top_q: {
+    title: 'Top questions',
+    body: 'The questions that got the most answers and XP this week, across your group and the groups above you.',
+  },
+  top_a: {
+    title: 'Top answers',
+    body: 'The answers with the most replies, reactions and XP this week. Answer the daily question to unlock them.',
+  },
+  saved: { title: '', body: '' },
+};
 const MUTED = '#8E968F';
 const ASK_BOTTOM = layout.tabBarBottom + layout.tabBarHeight + 12;
 
@@ -98,7 +122,8 @@ export default function Tldr() {
     if (searching) {
       if (query.trim().length < 2)
         return <Note>Search answers, questions and your saved posts you can read.</Note>;
-      if (search.isLoading) return <ActivityIndicator color={MUTED} style={{ marginTop: 30 }} />;
+      if (search.isLoading)
+        return <ActivityIndicator color={tc(MUTED, 'fg')} style={{ marginTop: 30 }} />;
       const r = search.data;
       if (!r || (!r.answers.length && !r.questions.length && !r.saved.length))
         return <Note>Nothing you can read matches that.</Note>;
@@ -126,7 +151,8 @@ export default function Tldr() {
 
     if (tab === 'saved') {
       const list = saved.data ?? [];
-      if (saved.isLoading) return <ActivityIndicator color={MUTED} style={{ marginTop: 30 }} />;
+      if (saved.isLoading)
+        return <ActivityIndicator color={tc(MUTED, 'fg')} style={{ marginTop: 30 }} />;
       if (!list.length)
         return (
           <EmptyState
@@ -147,8 +173,16 @@ export default function Tldr() {
 
     if (tab === 'theme' && !theme) {
       const list = themes.data ?? [];
-      if (themes.isLoading) return <ActivityIndicator color={MUTED} style={{ marginTop: 30 }} />;
-      if (!list.length) return <Note>Themes appear once answers are tagged.</Note>;
+      if (themes.isLoading)
+        return <ActivityIndicator color={tc(MUTED, 'fg')} style={{ marginTop: 30 }} />;
+      if (!list.length)
+        return (
+          <EmptyState
+            icon={glyphs.flame}
+            title="Themes"
+            body="As founders answer, answers get grouped into themes like pricing, hiring and channels. Hot themes this week show up here with a summary."
+          />
+        );
       const hot = list.filter((t) => t.hot || t.insight).slice(0, 6);
       return (
         <>
@@ -178,7 +212,8 @@ export default function Tldr() {
       );
     }
 
-    if (feed.isLoading) return <ActivityIndicator color={MUTED} style={{ marginTop: 30 }} />;
+    if (feed.isLoading)
+      return <ActivityIndicator color={tc(MUTED, 'fg')} style={{ marginTop: 30 }} />;
     const d = feed.data;
     const cards =
       tab === 'top_q'
@@ -199,31 +234,29 @@ export default function Tldr() {
               height: 30,
               paddingHorizontal: 12,
               borderRadius: 15,
-              backgroundColor: htg.yours,
+              backgroundColor: tc(htg.yours, 'bg'),
             }}
           >
-            <Txt size={12} weight={700} color="#111">
+            <Txt size={12} weight={700} color={tc('#111', 'fg')}>
               {theme.label}
             </Txt>
-            <Ionicons name="close" size={14} color="#111" />
+            <Ionicons name="close" size={14} color={tc('#111', 'fg')} />
           </Pressable>
         ) : null}
-        <Note>Ranked by the combined XP of everyone who answered or replied.</Note>
         {cards.length ? (
-          cards
+          <>
+            <Note>Ranked by the combined XP of everyone who answered or replied.</Note>
+            {cards}
+          </>
         ) : (
-          <EmptyState
-            icon={glyphs.sparkles}
-            title={tab === 'all' ? 'Nothing to summarise yet' : 'Quiet week so far'}
-            body="Answer today's question to unlock your group's answers here. Groups above you show up as teasers you can peek."
-          />
+          <EmptyState icon={glyphs.sparkles} title={EMPTY[tab].title} body={EMPTY[tab].body} />
         )}
       </>
     );
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#0E100F', paddingTop: insets.top }}>
+    <View style={{ flex: 1, backgroundColor: tc('#0E100F', 'bg'), paddingTop: insets.top }}>
       <View style={{ paddingHorizontal: 16, paddingTop: 6, gap: 11 }}>
         <View
           style={{
@@ -243,19 +276,19 @@ export default function Tldr() {
                 height: 40,
                 paddingHorizontal: 14,
                 borderRadius: 20,
-                backgroundColor: '#171A18',
+                backgroundColor: tc('#171A18', 'bg'),
                 marginRight: 10,
               }}
             >
-              <Glyph source={glyphs.search} size={16} color={MUTED} />
+              <Glyph source={glyphs.search} size={16} color={tc(MUTED, 'fg')} />
               <TextInput
                 autoFocus
                 value={query}
                 onChangeText={setQuery}
                 placeholder="Search TLDR"
-                placeholderTextColor={MUTED}
+                placeholderTextColor={tc(MUTED, 'fg')}
                 returnKeyType="search"
-                style={{ flex: 1, color: '#E8ECE7', fontSize: 15 }}
+                style={{ flex: 1, color: tc('#E8ECE7', 'fg'), fontSize: 15 }}
               />
             </View>
           ) : (
@@ -273,15 +306,15 @@ export default function Tldr() {
               width: 36,
               height: 36,
               borderRadius: 18,
-              backgroundColor: '#171A18',
+              backgroundColor: tc('#171A18', 'bg'),
               alignItems: 'center',
               justifyContent: 'center',
             }}
           >
             {searching ? (
-              <Ionicons name="close" size={17} color="#E8ECE7" />
+              <Ionicons name="close" size={17} color={tc('#E8ECE7', 'fg')} />
             ) : (
-              <Glyph source={glyphs.search} size={17} color="#E8ECE7" />
+              <Glyph source={glyphs.search} size={17} color={tc('#E8ECE7', 'fg')} />
             )}
           </Pressable>
         </View>
@@ -308,13 +341,17 @@ export default function Tldr() {
                     flexDirection: 'row',
                     alignItems: 'center',
                     gap: 5,
-                    backgroundColor: on ? '#E8ECE7' : '#171A18',
+                    backgroundColor: on ? tc('#E8ECE7', 'bg') : tc('#171A18', 'bg'),
                   }}
                 >
                   {t.icon ? (
-                    <Glyph source={t.icon} size={13} color={on ? '#111' : '#C9CEC8'} />
+                    <Glyph
+                      source={t.icon}
+                      size={13}
+                      color={on ? tc('#111', 'fg') : tc('#C9CEC8', 'fg')}
+                    />
                   ) : null}
-                  <Txt size={12} weight={600} color={on ? '#111' : '#C9CEC8'}>
+                  <Txt size={12} weight={600} color={on ? tc('#111', 'fg') : tc('#C9CEC8', 'fg')}>
                     {t.label}
                   </Txt>
                 </Pressable>
@@ -332,7 +369,7 @@ export default function Tldr() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={() => void refresh()}
-            tintColor={MUTED}
+            tintColor={tc(MUTED, 'fg')}
           />
         }
         contentContainerStyle={{
@@ -354,7 +391,7 @@ export default function Tldr() {
 
 function Note({ children }: { children: string }) {
   return (
-    <Txt size={12} color={MUTED}>
+    <Txt size={12} color={tc(MUTED, 'fg')}>
       {children}
     </Txt>
   );
@@ -398,7 +435,7 @@ function AskBar({ onSend }: { onSend: (question: string) => void }) {
           right: 0,
           bottom: 0,
           height: bottom + 84,
-          backgroundColor: 'rgba(14,16,15,0.97)',
+          backgroundColor: tc('rgba(14,16,15,0.97)', 'bg'),
         }}
       />
       <View
@@ -409,13 +446,13 @@ function AskBar({ onSend }: { onSend: (question: string) => void }) {
           <View
             style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 6 }}
           >
-            <Txt size={11.5} weight={600} color="#A9B0A9">
+            <Txt size={11.5} weight={600} color={tc('#A9B0A9', 'fg')}>
               {`Member · ${left} of ${limit} asks left`}
             </Txt>
             <Txt
               size={11.5}
               weight={600}
-              color={htg.verified}
+              color={tc(htg.verified, 'fg')}
               onPress={() =>
                 router.push({ pathname: '/paywall', params: { upgrade: '1', plan: 'pro' } })
               }
@@ -425,7 +462,12 @@ function AskBar({ onSend }: { onSend: (question: string) => void }) {
             </Txt>
           </View>
         ) : plan ? (
-          <Txt size={11.5} weight={600} color="#A9B0A9" style={{ paddingHorizontal: 6 }}>
+          <Txt
+            size={11.5}
+            weight={600}
+            color={tc('#A9B0A9', 'fg')}
+            style={{ paddingHorizontal: 6 }}
+          >
             {`${plan[0].toUpperCase()}${plan.slice(1)} · unlimited asks`}
           </Txt>
         ) : null}
@@ -438,17 +480,17 @@ function AskBar({ onSend }: { onSend: (question: string) => void }) {
             paddingLeft: 16,
             paddingRight: 6,
             borderRadius: 26,
-            backgroundColor: '#171A18',
+            backgroundColor: tc('#171A18', 'bg'),
             borderWidth: 1.5,
-            borderColor: ready ? '#FFFFFF' : 'rgba(232,236,231,0.22)',
+            borderColor: ready ? tc('#FFFFFF', 'line') : tc('rgba(232,236,231,0.22)', 'line'),
           }}
         >
-          <Glyph source={glyphs.sparkles} size={18} color="#FFFFFF" />
+          <Glyph source={glyphs.sparkles} size={18} color={tc('#FFFFFF', 'fg')} />
           <TextInput
             value={text}
             onChangeText={setText}
             placeholder="Ask anything…"
-            placeholderTextColor={MUTED}
+            placeholderTextColor={tc(MUTED, 'fg')}
             returnKeyType="send"
             onSubmitEditing={send}
             maxLength={1000}
@@ -456,7 +498,7 @@ function AskBar({ onSend }: { onSend: (question: string) => void }) {
             submitBehavior="blurAndSubmit"
             style={{
               flex: 1,
-              color: '#E8ECE7',
+              color: tc('#E8ECE7', 'fg'),
               fontSize: 15,
               lineHeight: 20,
               paddingTop: 14,
@@ -474,7 +516,7 @@ function AskBar({ onSend }: { onSend: (question: string) => void }) {
             <Glyph
               source={ready ? glyphs.sendSolid : glyphs.send}
               size={38}
-              color={ready ? '#FFFFFF' : '#5E655F'}
+              color={ready ? tc('#FFFFFF', 'fg') : tc('#5E655F', 'fg')}
             />
           </Pressable>
         </View>

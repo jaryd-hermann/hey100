@@ -3,14 +3,51 @@ import React from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
 import { Txt } from '@/components/ui/Txt';
+import { tc } from '@/theme/color';
 
-export const REACTIONS = ['❤️', '🤑', '📈', '💯', '🙌', '🔥', '👀', '🙏', '😂', '👍', '🚀', '🎉', '🤯', '💡', '🫡', '😬'] as const;
+export const REACTIONS = [
+  '❤️',
+  '🤑',
+  '📈',
+  '💯',
+  '🙌',
+  '🔥',
+  '👀',
+  '🙏',
+  '😂',
+  '👍',
+  '🚀',
+  '🎉',
+  '🤯',
+  '💡',
+  '🫡',
+  '😬',
+] as const;
 
 /** Scrollable reaction strip at the top of the long-press menu (groups + DMs). */
-export function ReactionBar({ active, onPick }: { active?: (emoji: string) => boolean; onPick: (emoji: string) => void }) {
+export function ReactionBar({
+  active,
+  onPick,
+}: {
+  active?: (emoji: string) => boolean;
+  onPick: (emoji: string) => void;
+}) {
   return (
-    <View style={{ backgroundColor: '#232825', borderRadius: 30, borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', overflow: 'hidden' }}>
-      <ScrollView horizontal style={{ flexGrow: 0 }} showsHorizontalScrollIndicator={false} contentContainerStyle={{ padding: 6, gap: 4 }}>
+    <View
+      style={{
+        backgroundColor: tc('#232825', 'bg'),
+        borderRadius: 30,
+        borderWidth: 1,
+        borderColor: tc('rgba(255,255,255,0.14)', 'line'),
+        overflow: 'hidden',
+      }}
+    >
+      <ScrollView
+        horizontal
+        style={{ flexGrow: 0 }}
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={{ padding: 6, gap: 4 }}
+      >
         {REACTIONS.map((emoji) => (
           <Pressable
             key={emoji}
@@ -25,7 +62,7 @@ export function ReactionBar({ active, onPick }: { active?: (emoji: string) => bo
               borderRadius: 21,
               alignItems: 'center',
               justifyContent: 'center',
-              backgroundColor: active?.(emoji) ? 'rgba(255,255,0,0.18)' : 'transparent',
+              backgroundColor: active?.(emoji) ? tc('rgba(255,255,0,0.18)', 'bg') : 'transparent',
               transform: [{ scale: pressed ? 1.25 : 1 }],
             })}
           >

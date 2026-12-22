@@ -8,6 +8,7 @@ import { Txt } from '@/components/ui/Txt';
 import { blockerText, copyInvite, shareInvite, useMyInvites } from '@/features/invites/api';
 import { BackHeader } from '@/features/profile/Rows';
 import { htg } from '@/theme/tokens';
+import { tc } from '@/theme/color';
 
 const MUTED = '#8E968F';
 
@@ -20,7 +21,7 @@ export default function Invite() {
   const joined = d?.people.filter((p) => p.joined_at) ?? [];
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#0E100F' }}>
+    <View style={{ flex: 1, backgroundColor: tc('#0E100F', 'bg') }}>
       <BackHeader title="Invite" />
       <ScrollView
         contentContainerStyle={{ padding: 18, gap: 18, paddingBottom: insets.bottom + 30 }}
@@ -29,7 +30,7 @@ export default function Invite() {
           <Txt font="mono" size={26} weight={500} tracking={-1}>
             Bring a founder in.
           </Txt>
-          <Txt size={14.5} color={MUTED} lh={1.45}>
+          <Txt size={14.5} color={tc(MUTED, 'fg')} lh={1.45}>
             htg.chat is founder-invite only. They&rsquo;re placed by their own revenue, and you both
             get {d?.credits_per_join ?? 3} free peeks into groups above you once they join. No cap,
             and they never expire.
@@ -37,7 +38,7 @@ export default function Invite() {
         </View>
 
         {!d ? (
-          <ActivityIndicator color={MUTED} style={{ marginVertical: 30 }} />
+          <ActivityIndicator color={tc(MUTED, 'fg')} style={{ marginVertical: 30 }} />
         ) : (
           <>
             {d.blocker ? (
@@ -46,12 +47,12 @@ export default function Invite() {
                   borderRadius: 22,
                   borderWidth: 1.5,
                   borderStyle: 'dashed',
-                  borderColor: 'rgba(232,236,231,0.11)',
+                  borderColor: tc('rgba(232,236,231,0.11)', 'line'),
                   padding: 18,
                   gap: 10,
                 }}
               >
-                <Txt font="mono" size={11} weight={700} tracking={1.2} color={MUTED}>
+                <Txt font="mono" size={11} weight={700} tracking={1.2} color={tc(MUTED, 'fg')}>
                   YOUR INVITE CODE IS LOCKED
                 </Txt>
                 <Txt size={15} weight={600} lh={1.4}>
@@ -59,11 +60,25 @@ export default function Invite() {
                 </Txt>
               </View>
             ) : (
-              <View style={{ backgroundColor: htg.yours, borderRadius: 22, padding: 18, gap: 14 }}>
-                <Txt font="mono" size={11} weight={700} tracking={1.2} color="#111">
+              <View
+                style={{
+                  backgroundColor: tc(htg.yours, 'bg'),
+                  borderRadius: 22,
+                  padding: 18,
+                  gap: 14,
+                }}
+              >
+                <Txt font="mono" size={11} weight={700} tracking={1.2} color={tc('#111', 'fg')}>
                   YOUR INVITE CODE
                 </Txt>
-                <Txt font="mono" size={30} weight={700} tracking={1} color="#111" selectable>
+                <Txt
+                  font="mono"
+                  size={30}
+                  weight={700}
+                  tracking={1}
+                  color={tc('#111', 'fg')}
+                  selectable
+                >
                   {d.code ?? '—'}
                 </Txt>
                 <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -73,13 +88,13 @@ export default function Invite() {
                       flex: 1,
                       height: 46,
                       borderRadius: 23,
-                      backgroundColor: '#111',
+                      backgroundColor: tc('#111', 'bg'),
                       alignItems: 'center',
                       justifyContent: 'center',
                       opacity: pressed ? 0.8 : 1,
                     })}
                   >
-                    <Txt size={15} weight={700} color="#FFFFFF">
+                    <Txt size={15} weight={700} color={tc('#FFFFFF', 'fg')}>
                       Share link
                     </Txt>
                   </Pressable>
@@ -94,13 +109,13 @@ export default function Invite() {
                       height: 46,
                       borderRadius: 23,
                       borderWidth: 1.5,
-                      borderColor: '#111',
+                      borderColor: tc('#111', 'line'),
                       alignItems: 'center',
                       justifyContent: 'center',
                       opacity: pressed ? 0.7 : 1,
                     })}
                   >
-                    <Txt size={15} weight={700} color="#111">
+                    <Txt size={15} weight={700} color={tc('#111', 'fg')}>
                       Copy
                     </Txt>
                   </Pressable>
@@ -115,16 +130,22 @@ export default function Invite() {
             </View>
 
             <View style={{ gap: 8 }}>
-              <Txt font="mono" size={11} weight={600} tracking={1} color={MUTED}>
+              <Txt font="mono" size={11} weight={600} tracking={1} color={tc(MUTED, 'fg')}>
                 {d.people.length ? `${joined.length} JOINED` : 'NOBODY YET'}
               </Txt>
               {!d.people.length ? (
-                <Txt size={14} color={MUTED} lh={1.45}>
+                <Txt size={14} color={tc(MUTED, 'fg')} lh={1.45}>
                   Founders who sign up with your code show up here, with a Joined tag once
                   they&rsquo;re placed.
                 </Txt>
               ) : (
-                <View style={{ borderRadius: 18, backgroundColor: '#171A18', overflow: 'hidden' }}>
+                <View
+                  style={{
+                    borderRadius: 18,
+                    backgroundColor: tc('#171A18', 'bg'),
+                    overflow: 'hidden',
+                  }}
+                >
                   {d.people.map((p, i) => (
                     <View
                       key={p.id}
@@ -135,7 +156,7 @@ export default function Invite() {
                         paddingHorizontal: 14,
                         paddingVertical: 12,
                         borderTopWidth: i ? 1 : 0,
-                        borderTopColor: 'rgba(232,236,231,0.08)',
+                        borderTopColor: tc('rgba(232,236,231,0.08)', 'line'),
                       }}
                     >
                       <Avatar name={p.name} path={p.avatar_path} seed={p.id} size={36} />
@@ -143,7 +164,7 @@ export default function Invite() {
                         <Txt size={15} weight={600} numberOfLines={1}>
                           {p.name?.split(' ')[0] || 'Founder'}
                         </Txt>
-                        <Txt size={12.5} color={MUTED} numberOfLines={1}>
+                        <Txt size={12.5} color={tc(MUTED, 'fg')} numberOfLines={1}>
                           {[
                             p.product_name,
                             p.joined_at ? p.band_label : 'Signed up, not placed yet',
@@ -158,10 +179,16 @@ export default function Invite() {
                           paddingHorizontal: 10,
                           borderRadius: 13,
                           justifyContent: 'center',
-                          backgroundColor: p.joined_at ? htg.verified : '#232825',
+                          backgroundColor: p.joined_at
+                            ? tc(htg.verified, 'bg')
+                            : tc('#232825', 'bg'),
                         }}
                       >
-                        <Txt size={12} weight={700} color={p.joined_at ? '#111' : '#C9CEC8'}>
+                        <Txt
+                          size={12}
+                          weight={700}
+                          color={p.joined_at ? tc('#111', 'fg') : tc('#C9CEC8', 'fg')}
+                        >
                           {p.joined_at ? 'Joined' : 'Invited'}
                         </Txt>
                       </View>
@@ -179,11 +206,19 @@ export default function Invite() {
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <View style={{ flex: 1, borderRadius: 16, backgroundColor: '#171A18', padding: 12, gap: 4 }}>
+    <View
+      style={{
+        flex: 1,
+        borderRadius: 16,
+        backgroundColor: tc('#171A18', 'bg'),
+        padding: 12,
+        gap: 4,
+      }}
+    >
       <Txt font="mono" size={20} weight={700}>
         {value}
       </Txt>
-      <Txt font="mono" size={9.5} weight={600} tracking={0.8} color={MUTED}>
+      <Txt font="mono" size={9.5} weight={600} tracking={0.8} color={tc(MUTED, 'fg')}>
         {label}
       </Txt>
     </View>

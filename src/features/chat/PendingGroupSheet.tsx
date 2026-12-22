@@ -12,6 +12,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { htg } from '@/theme/tokens';
 
 import type { PendingGroup } from './usePendingGroup';
+import { tc } from '@/theme/color';
 
 const AVATAR = 44;
 
@@ -41,19 +42,19 @@ export function PendingGroupSheet({
             height: 64,
             borderRadius: 32,
             borderWidth: 2,
-            borderColor: htg.yours,
+            borderColor: tc(htg.yours, 'line'),
             alignItems: 'center',
             justifyContent: 'center',
             marginTop: 6,
           }}
         >
-          <Glyph source={glyphs.unlock} size={30} color={htg.yours} />
+          <Glyph source={glyphs.unlock} size={30} color={tc(htg.yours, 'fg')} />
         </View>
         <View style={{ gap: 6, alignItems: 'center' }}>
           <Txt size={22} weight={700} center>
             {p.label}
           </Txt>
-          <Txt size={15} weight={700} color={htg.yours} center>
+          <Txt size={15} weight={700} color={tc(htg.yours, 'fg')} center>
             {n} more needed until unlocked
           </Txt>
         </View>
@@ -70,7 +71,7 @@ export function PendingGroupSheet({
                 marginLeft: p.waiting.length || i ? -AVATAR * 0.32 : 0,
                 borderWidth: 2,
                 borderStyle: 'dashed',
-                borderColor: 'rgba(255,255,0,0.55)',
+                borderColor: tc('rgba(255,255,0,0.55)', 'line'),
                 backgroundColor: c.surface,
               }}
             />

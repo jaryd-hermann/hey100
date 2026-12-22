@@ -8,6 +8,7 @@ import { appHueColor } from '@/theme/oklch';
 import { useTheme } from '@/theme/ThemeProvider';
 
 import { Txt } from './Txt';
+import { tc } from '@/theme/color';
 
 export type MediaPlaceholderProps = {
   label: string;
@@ -64,7 +65,7 @@ export function MediaPlaceholder({
       >
         {video ? <PlayBadge /> : null}
 
-        <Txt font="mono" size={10.5} weight={500} color="#0E100F" numberOfLines={2}>
+        <Txt font="mono" size={10.5} weight={500} color={tc('#0E100F', 'fg')} numberOfLines={2}>
           {label}
         </Txt>
       </LinearGradient>
@@ -92,12 +93,12 @@ function PlayBadge() {
           width: 42,
           height: 42,
           borderRadius: 21,
-          backgroundColor: 'rgba(0,0,0,0.45)',
+          backgroundColor: tc('rgba(0,0,0,0.45)', 'bg'),
           alignItems: 'center',
           justifyContent: 'center',
         }}
       >
-        <Ionicons name="play" size={19} color="#FFFFFF" />
+        <Ionicons name="play" size={19} color={tc('#FFFFFF', 'fg')} />
       </View>
     </View>
   );

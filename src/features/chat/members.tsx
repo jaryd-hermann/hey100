@@ -13,6 +13,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { htg } from '@/theme/tokens';
 
 import { groupKey, type Author } from './api';
+import { tc } from '@/theme/color';
 
 /** Current members of a group, highest real MRR first, as profile cards (exact MRR only when they opted in). */
 export function useMembers(groupId: string) {
@@ -61,7 +62,7 @@ export function MemberRow({ member, onPress }: { member: Author; onPress: () => 
           </Txt>
         ) : null}
       </View>
-      <Txt font="mono" size={12} weight={600} color={htg.verified}>
+      <Txt font="mono" size={12} weight={600} color={tc(htg.verified, 'fg')}>
         {member.exact_mrr_cents != null ? formatMrr(member.exact_mrr_cents) : (band ?? '')}
       </Txt>
       <Ionicons name="chevron-forward" size={16} color={c.muted} />

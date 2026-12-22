@@ -11,6 +11,7 @@ import { ago, usePoolHistory, type PoolHistoryItem } from '@/features/peekPool/a
 import { BandTiles, Pill, PoolCard, PoolChart } from '@/features/peekPool/parts';
 import { useFlag } from '@/lib/flags';
 import { htg } from '@/theme/tokens';
+import { tc } from '@/theme/color';
 
 type Range = '14' | '30' | 'mine';
 
@@ -21,11 +22,15 @@ export default function PeekHistoryScreen() {
   const insets = useSafeAreaInsets();
   const on = useFlag('peek_pool');
   const [range, setRange] = useState<Range>('14');
-  const history = usePoolHistory(on ? (group ?? null) : null, range === '30' ? 30 : 14, range === 'mine');
+  const history = usePoolHistory(
+    on ? (group ?? null) : null,
+    range === '30' ? 30 : 14,
+    range === 'mine',
+  );
   const h = history.data;
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#0E100F' }}>
+    <View style={{ flex: 1, backgroundColor: tc('#0E100F', 'bg') }}>
       <ScrollView
         contentContainerStyle={{
           paddingTop: insets.top + 4,
@@ -34,11 +39,20 @@ export default function PeekHistoryScreen() {
           gap: 12,
         }}
         refreshControl={
-          <RefreshControl refreshing={history.isRefetching} onRefresh={() => void history.refetch()} tintColor={MUTED} />
+          <RefreshControl
+            refreshing={history.isRefetching}
+            onRefresh={() => void history.refetch()}
+            tintColor={tc(MUTED, 'fg')}
+          />
         }
       >
-        <Pressable onPress={() => router.back()} hitSlop={10} accessibilityLabel="Back" style={{ alignSelf: 'flex-start', paddingVertical: 4 }}>
-          <Ionicons name="chevron-back" size={26} color="#FFFFFF" />
+        <Pressable
+          onPress={() => router.back()}
+          hitSlop={10}
+          accessibilityLabel="Back"
+          style={{ alignSelf: 'flex-start', paddingVertical: 4 }}
+        >
+          <Ionicons name="chevron-back" size={26} color={tc('#FFFFFF', 'fg')} />
         </Pressable>
         <Txt font="mono" size={28} weight={500} tracking={-1.4}>
           Peek history
@@ -51,11 +65,17 @@ export default function PeekHistoryScreen() {
               ['mine', 'My answers'],
             ] as const
           ).map(([key, label]) => (
-            <Pill key={key} label={label} active={range === key} height={30} onPress={() => setRange(key)} />
+            <Pill
+              key={key}
+              label={label}
+              active={range === key}
+              height={30}
+              onPress={() => setRange(key)}
+            />
           ))}
         </View>
         {!h ? (
-          <ActivityIndicator color={MUTED} style={{ marginTop: 30 }} />
+          <ActivityIndicator color={tc(MUTED, 'fg')} style={{ marginTop: 30 }} />
         ) : (
           <>
             <PoolCard>
@@ -66,12 +86,14 @@ export default function PeekHistoryScreen() {
               {h.items.length ? (
                 h.items.map((item, i) => <HistoryRow key={`${item.at}:${i}`} item={item} />)
               ) : (
-                <Txt size={13.5} color={MUTED} lh={1.4} style={{ paddingTop: 8 }}>
-                  {range === 'mine' ? 'No peeks on your answers in this window yet.' : 'No peeks in this window yet.'}
+                <Txt size={13.5} color={tc(MUTED, 'fg')} lh={1.4} style={{ paddingTop: 8 }}>
+                  {range === 'mine'
+                    ? 'No peeks on your answers in this window yet.'
+                    : 'No peeks in this window yet.'}
                 </Txt>
               )}
             </View>
-            <Txt size={11.5} color={MUTED} lh={1.45}>
+            <Txt size={11.5} color={tc(MUTED, 'fg')} lh={1.45}>
               Peekers stay anonymous. You see their band, never who.
             </Txt>
           </>
@@ -100,7 +122,7 @@ function HistoryRow({ item }: { item: PoolHistoryItem }) {
         gap: 11,
         paddingVertical: 10,
         borderTopWidth: 1,
-        borderTopColor: 'rgba(232,236,231,0.07)',
+        borderTopColor: tc('rgba(232,236,231,0.07)', 'line'),
       }}
     >
       <View
@@ -108,22 +130,23 @@ function HistoryRow({ item }: { item: PoolHistoryItem }) {
           width: 34,
           height: 34,
           borderRadius: 17,
-          backgroundColor: newEavesdropper || item.eavesdrop ? htg.eavesdrop : '#232825',
+          backgroundColor:
+            newEavesdropper || item.eavesdrop ? tc(htg.eavesdrop, 'bg') : tc('#232825', 'bg'),
           alignItems: 'center',
           justifyContent: 'center',
         }}
       >
-        <Glyph source={glyphs.eye} size={16} color="#FFFFFF" />
+        <Glyph source={glyphs.eye} size={16} color={tc('#FFFFFF', 'fg')} />
       </View>
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         <Txt size={13.5} weight={600}>
           {title}
         </Txt>
-        <Txt size={12} color={MUTED} numberOfLines={1}>
+        <Txt size={12} color={tc(MUTED, 'fg')} numberOfLines={1}>
           {sub}
         </Txt>
       </View>
-      <Txt size={11.5} color={MUTED}>
+      <Txt size={11.5} color={tc(MUTED, 'fg')}>
         {ago(item.at)}
       </Txt>
     </View>

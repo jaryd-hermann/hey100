@@ -35,6 +35,7 @@ import { useBandLabel } from '@/features/onboarding/useReference';
 import { inviteLink } from '@/lib/links';
 import { openLink } from '@/lib/openLink';
 import { htg } from '@/theme/tokens';
+import { tc } from '@/theme/color';
 
 /** More slots than this draw as a proportional bar instead of one segment each. */
 const MAX_SEGMENTS = 20;
@@ -59,16 +60,16 @@ function BountyDetail() {
   const item = b?.items.find((i) => i.id === id);
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#0E100F' }}>
+    <View style={{ flex: 1, backgroundColor: tc('#0E100F', 'bg') }}>
       {board.isLoading ? (
         <>
           <DarkBack />
-          <ActivityIndicator color={MUTED} style={{ marginTop: 40 }} />
+          <ActivityIndicator color={tc(MUTED, 'fg')} style={{ marginTop: 40 }} />
         </>
       ) : !b || !item || !b.enabled ? (
         <>
           <DarkBack />
-          <Txt size={15} color={MUTED} center lh={1.45} style={{ padding: 30 }}>
+          <Txt size={15} color={tc(MUTED, 'fg')} center lh={1.45} style={{ padding: 30 }}>
             {!b?.enabled ? 'Bounties are paused right now.' : 'This bounty has closed.'}
           </Txt>
         </>
@@ -95,7 +96,7 @@ function DarkBack() {
         accessibilityLabel="Back"
         style={{ paddingVertical: 4, width: 44 }}
       >
-        <Ionicons name="chevron-back" size={26} color="#FFFFFF" />
+        <Ionicons name="chevron-back" size={26} color={tc('#FFFFFF', 'fg')} />
       </Pressable>
     </View>
   );
@@ -139,13 +140,13 @@ function Detail({
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 140 }}>
         <View
           style={{
-            backgroundColor: '#000000',
+            backgroundColor: tc('#000000', 'bg'),
             paddingTop: insets.top + 4,
             paddingHorizontal: 18,
             paddingBottom: 18,
             gap: 10,
             borderBottomWidth: 1.5,
-            borderBottomColor: 'rgba(255,255,255,0.12)',
+            borderBottomColor: tc('rgba(255,255,255,0.12)', 'line'),
           }}
         >
           <Pressable
@@ -154,26 +155,26 @@ function Detail({
             accessibilityLabel="Back"
             style={{ paddingVertical: 4, width: 44 }}
           >
-            <Ionicons name="chevron-back" size={26} color="#FFFFFF" />
+            <Ionicons name="chevron-back" size={26} color={tc('#FFFFFF', 'fg')} />
           </Pressable>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <BandChip label={item.band_label} mine={item.band_id === meBand} />
-            <Txt size={14} weight={600} color="#FFFFFF">
+            <Txt size={14} weight={600} color={tc('#FFFFFF', 'fg')}>
               {what}
             </Txt>
           </View>
-          <Txt size={15} weight={600} color="#FFFFFF">
+          <Txt size={15} weight={600} color={tc('#FFFFFF', 'fg')}>
             Refer a {item.band_label} founder, in {item.category_label ?? 'any category'}
           </Txt>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10 }}>
-            <Txt font="mono" size={46} weight={600} tracking={-2.3} color={htg.verified}>
+            <Txt font="mono" size={46} weight={600} tracking={-2.3} color={tc(htg.verified, 'fg')}>
               {formatMoney(item.reward_cents)}
             </Txt>
-            <Txt size={15} weight={600} color={htg.verified}>
+            <Txt size={15} weight={600} color={tc(htg.verified, 'fg')}>
               cash paid to you
             </Txt>
           </View>
-          <Txt size={14} weight={500} color="#C9CEC8">
+          <Txt size={14} weight={500} color={tc('#C9CEC8', 'fg')}>
             per verified founder on Pro · {item.slots_left} of {item.slots} left · ends{' '}
             {shortDate(item.ends_at)}
           </Txt>
@@ -219,14 +220,14 @@ function Detail({
             }}
           >
             <SectionLabel>WHO&rsquo;S ON THIS · {item.hunters.length}</SectionLabel>
-            <Txt size={12} color={MUTED}>
+            <Txt size={12} color={tc(MUTED, 'fg')}>
               Not exclusive
             </Txt>
           </View>
           {item.hunters.length ? (
             item.hunters.map((h) => <PersonRow key={h.id} person={h} myBand={myBand} />)
           ) : (
-            <Txt size={13.5} color={MUTED}>
+            <Txt size={13.5} color={tc(MUTED, 'fg')}>
               Nobody yet. Founders who accept can choose to show here.
             </Txt>
           )}
@@ -240,7 +241,7 @@ function Detail({
           right: 16,
           bottom: insets.bottom + 14,
           gap: 8,
-          backgroundColor: '#0E100F',
+          backgroundColor: tc('#0E100F', 'bg'),
           paddingTop: 8,
         }}
       >
@@ -259,7 +260,7 @@ function Detail({
         <Txt
           size={13.5}
           weight={600}
-          color="#C9CEC8"
+          color={tc('#C9CEC8', 'fg')}
           center
           accessibilityRole="link"
           onPress={() => void openLink(BOUNTY_TERMS_URL)}
@@ -293,7 +294,7 @@ function Step({ n, title, body }: { n: number; title: string; body: string }) {
           width: 24,
           height: 24,
           borderRadius: 12,
-          backgroundColor: '#232825',
+          backgroundColor: tc('#232825', 'bg'),
           alignItems: 'center',
           justifyContent: 'center',
         }}
@@ -306,7 +307,7 @@ function Step({ n, title, body }: { n: number; title: string; body: string }) {
         <Txt size={14} weight={600}>
           {title}
         </Txt>
-        <Txt size={12.5} color={MUTED} lh={1.35}>
+        <Txt size={12.5} color={tc(MUTED, 'fg')} lh={1.35}>
           {body}
         </Txt>
       </View>
@@ -322,16 +323,16 @@ function LinkCard({ code }: { code: string }) {
       style={{
         padding: 12,
         borderRadius: 16,
-        backgroundColor: htg.bounty,
+        backgroundColor: tc(htg.bounty, 'bg'),
         borderWidth: 2,
-        borderColor: '#111111',
+        borderColor: tc('#111111', 'line'),
         gap: 8,
       }}
     >
-      <Txt font="mono" size={10.5} weight={600} tracking={1} color="#0E3A3A">
+      <Txt font="mono" size={10.5} weight={600} tracking={1} color={tc('#0E3A3A', 'fg')}>
         YOUR LINK
       </Txt>
-      <Txt font="mono" size={16} weight={600} color={htg.bountyInk} selectable>
+      <Txt font="mono" size={16} weight={600} color={tc(htg.bountyInk, 'fg')} selectable>
         {inviteLink(code).replace(/^https?:\/\//, '')}
       </Txt>
       <View style={{ flexDirection: 'row', gap: 6 }}>
@@ -342,13 +343,13 @@ function LinkCard({ code }: { code: string }) {
             flex: 1,
             height: 36,
             borderRadius: 18,
-            backgroundColor: '#111111',
+            backgroundColor: tc('#111111', 'bg'),
             alignItems: 'center',
             justifyContent: 'center',
             opacity: pressed ? 0.8 : 1,
           })}
         >
-          <Txt size={13} weight={700} color="#FFFFFF">
+          <Txt size={13} weight={700} color={tc('#FFFFFF', 'fg')}>
             Share link
           </Txt>
         </Pressable>
@@ -362,15 +363,15 @@ function LinkCard({ code }: { code: string }) {
             height: 36,
             paddingHorizontal: 14,
             borderRadius: 18,
-            backgroundColor: '#FFFFFF',
+            backgroundColor: tc('#FFFFFF', 'bg'),
             borderWidth: 2,
-            borderColor: '#111111',
+            borderColor: tc('#111111', 'line'),
             alignItems: 'center',
             justifyContent: 'center',
             opacity: pressed ? 0.8 : 1,
           })}
         >
-          <Txt size={13} weight={700} color={htg.bountyInk}>
+          <Txt size={13} weight={700} color={tc(htg.bountyInk, 'fg')}>
             Copy
           </Txt>
         </Pressable>
@@ -387,8 +388,8 @@ function Blocked({ text }: { text: string }) {
         borderRadius: 18,
         borderWidth: 1.5,
         borderStyle: 'dashed',
-        borderColor: CARD_LINE,
-        backgroundColor: '#121412',
+        borderColor: tc(CARD_LINE, 'line'),
+        backgroundColor: tc('#121412', 'bg'),
       }}
     >
       <Txt size={14} weight={600} lh={1.4} center>

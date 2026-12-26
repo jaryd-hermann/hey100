@@ -11,9 +11,11 @@ import { exactMoney, monthName, useGroupRecap, weekRange } from '@/features/peek
 import { useFlag } from '@/lib/flags';
 import { htg } from '@/theme/tokens';
 import { tc } from '@/theme/color';
+import { useTheme } from '@/theme/ThemeProvider';
 
 /** [WR2] Your week in the group, with "You could have earnt" for members not on Pro or Ultimate. */
 export default function RecapScreen() {
+  useTheme();
   const { recapId } = useLocalSearchParams<{ id: string; recapId: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -191,6 +193,7 @@ function Stat({
   sub: string;
   eye?: boolean;
 }) {
+  useTheme();
   return (
     <View
       style={{
@@ -238,6 +241,7 @@ function WhiteCard({
   color: string;
   body: string;
 }) {
+  useTheme();
   return (
     <View
       style={{

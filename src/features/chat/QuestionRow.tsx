@@ -11,6 +11,7 @@ import { htg } from '@/theme/tokens';
 import type { GroupDay } from './api';
 import { dayLabel } from './DayDivider';
 import { tc } from '@/theme/color';
+import { useTheme } from '@/theme/ThemeProvider';
 
 /** A past question: date, text, who answered, answers and answer XP. */
 export function QuestionRow({
@@ -22,6 +23,7 @@ export function QuestionRow({
   today?: string;
   onPress: () => void;
 }) {
+  useTheme();
   return (
     <Pressable
       onPress={onPress}

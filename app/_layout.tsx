@@ -1,10 +1,10 @@
 import '@/lib/secureStoreGuard';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { router, Stack, usePathname, type Href } from 'expo-router';
+import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect } from 'react';
 import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { PostHogProvider } from 'posthog-react-native';
@@ -93,30 +93,10 @@ function Shell() {
 
   usePush();
 
-  // Hard-coded colours resolve through tc() at render, so a theme change remounts the
-  // navigator; reopen the screen the switch was made on (Settings) once it lands.
-  const pathname = usePathname();
-  const lastPath = useRef(pathname);
-  const restore = useRef<string | null>(null);
-  const shown = useRef(name);
-  if (shown.current !== name) {
-    shown.current = name;
-    restore.current = lastPath.current;
-  } else {
-    lastPath.current = pathname;
-  }
-  useEffect(() => {
-    const target = restore.current;
-    if (!target) return;
-    restore.current = null;
-    const t = setTimeout(() => {
-      if (lastPath.current !== target) router.push(target as Href);
-    }, 250);
-    return () => clearTimeout(t);
-  }, [name]);
-
+  // Keep the root <Stack> mounted across theme switches: remounting RNSScreenStack
+  // under Expo Router's NavigationContainer can freeze native screens on iOS.
   return (
-    <View key={name} style={{ flex: 1, backgroundColor: c.bg }}>
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
       <StatusBar style={statusBarFor(name)} />
       <Stack
         screenOptions={{

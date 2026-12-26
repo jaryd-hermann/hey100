@@ -37,7 +37,8 @@ import {
 } from '@/features/tldr/cards';
 import { getSupabase } from '@/lib/supabase';
 import { htg, layout } from '@/theme/tokens';
-import { tc } from '@/theme/color';
+import { onYours, tc } from '@/theme/color';
+import { useTheme } from '@/theme/ThemeProvider';
 
 type Tab = 'all' | 'week' | 'theme' | 'top_q' | 'top_a' | 'saved';
 const TABS: { id: Tab; label: string; icon?: (typeof glyphs)['save'] }[] = [
@@ -76,6 +77,7 @@ const ASK_BOTTOM = layout.tabBarBottom + layout.tabBarHeight + 12;
 
 /** [R9] TLDR · [R9c] themes · [R9b] saved. Everything is scoped in SQL to what you could read in the chat. */
 export default function Tldr() {
+  useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -237,10 +239,10 @@ export default function Tldr() {
               backgroundColor: tc(htg.yours, 'bg'),
             }}
           >
-            <Txt size={12} weight={700} color={tc('#111', 'fg')}>
+            <Txt size={12} weight={700} color={onYours()}>
               {theme.label}
             </Txt>
-            <Ionicons name="close" size={14} color={tc('#111', 'fg')} />
+            <Ionicons name="close" size={14} color={onYours()} />
           </Pressable>
         ) : null}
         {cards.length ? (
@@ -390,6 +392,7 @@ export default function Tldr() {
 }
 
 function Note({ children }: { children: string }) {
+  useTheme();
   return (
     <Txt size={12} color={tc(MUTED, 'fg')}>
       {children}
@@ -399,6 +402,7 @@ function Note({ children }: { children: string }) {
 
 /** Type here; sending opens the full Ask chat [R10] with the question already asked. */
 function AskBar({ onSend }: { onSend: (question: string) => void }) {
+  useTheme();
   const router = useRouter();
   const me = useMe();
   const usage = useTldrUsage();

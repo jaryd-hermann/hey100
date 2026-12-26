@@ -11,9 +11,11 @@ import { useGroupSearch, useGroupState, type SearchHit } from '@/features/chat/a
 import { dayLabel } from '@/features/chat/DayDivider';
 import { htg } from '@/theme/tokens';
 import { tc } from '@/theme/color';
+import { useTheme } from '@/theme/ThemeProvider';
 
 /** Search one group: its questions, and messages on days you can read. */
 export default function GroupSearchScreen() {
+  useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const groupId = String(id);
   const router = useRouter();
@@ -192,6 +194,7 @@ export default function GroupSearchScreen() {
 }
 
 function Section({ title }: { title: string }) {
+  useTheme();
   return (
     <View
       style={{

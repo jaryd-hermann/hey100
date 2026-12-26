@@ -16,7 +16,8 @@ import {
   type BountyFounder,
   type BountyPerson,
 } from './api';
-import { tc } from '@/theme/color';
+import { onYours, tc } from '@/theme/color';
+import { useTheme } from '@/theme/ThemeProvider';
 
 export const MUTED = '#8E968F';
 export const CARD = '#171A18';
@@ -27,6 +28,7 @@ const VOID = '#FF6B61';
 
 /** Every bounty route renders nothing but a way back while the `bounties` flag is off. */
 export function BountyGate({ children }: { children: React.ReactNode }) {
+  useTheme();
   const on = useFlag('bounties');
   if (on) return children;
   return (
@@ -38,6 +40,7 @@ export function BountyGate({ children }: { children: React.ReactNode }) {
 
 /** Band pill: yellow when it's your band, black with a white stroke otherwise. */
 export function BandChip({ label, mine }: { label: string | null; mine?: boolean }) {
+  useTheme();
   if (!label) return null;
   return (
     <View
@@ -55,7 +58,7 @@ export function BandChip({ label, mine }: { label: string | null; mine?: boolean
         font="mono"
         size={12}
         weight={700}
-        color={mine ? tc(htg.yoursInk, 'fg') : tc('#FFFFFF', 'fg')}
+        color={mine ? onYours(htg.yoursInk) : tc('#FFFFFF', 'fg')}
       >
         {label}
       </Txt>
@@ -95,7 +98,7 @@ export function SegmentBar({
   );
 }
 
-/** Cyan pill with the ink outline and drop shadow from the bounty designs. */
+/** Cyan pill CTA. */
 export function BountyButton({
   label,
   hint,
@@ -109,6 +112,7 @@ export function BountyButton({
   disabled?: boolean;
   dark?: boolean;
 }) {
+  useTheme();
   return (
     <Pressable
       onPress={onPress}
@@ -120,18 +124,11 @@ export function BountyButton({
         height: 56,
         borderRadius: 28,
         backgroundColor: dark ? tc('#111111', 'bg') : tc(htg.bounty, 'bg'),
-        borderWidth: dark ? 0 : 2,
-        borderColor: tc('#111111', 'line'),
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
         gap: 10,
-        opacity: disabled ? 0.45 : 1,
-        shadowColor: '#000000',
-        shadowOpacity: dark ? 0 : 1,
-        shadowRadius: 0,
-        shadowOffset: { width: 0, height: pressed ? 1 : 4 },
-        transform: [{ translateY: pressed && !dark ? 3 : 0 }],
+        opacity: disabled ? 0.45 : pressed ? 0.85 : 1,
       })}
     >
       <Txt size={16} weight={700} color={dark ? tc('#FFFFFF', 'fg') : tc(htg.bountyInk, 'fg')}>
@@ -153,6 +150,7 @@ export function BountyButton({
 }
 
 export function SectionLabel({ children }: { children: React.ReactNode }) {
+  useTheme();
   return (
     <Txt font="mono" size={10.5} weight={600} tracking={1} color={tc(MUTED, 'fg')}>
       {children}
@@ -170,6 +168,7 @@ export function PersonRow({
   myBand?: string | null;
   size?: number;
 }) {
+  useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
       <Avatar name={person.name} path={person.avatar_path} seed={person.id} size={size} />
@@ -264,6 +263,7 @@ export function FounderCard({
   founder: BountyFounder;
   myBand?: string | null;
 }) {
+  useTheme();
   const t = trackerState(founder);
   return (
     <View

@@ -8,12 +8,14 @@ import { Txt } from '@/components/ui/Txt';
 import { blockerText, copyInvite, shareInvite, useMyInvites } from '@/features/invites/api';
 import { BackHeader } from '@/features/profile/Rows';
 import { htg } from '@/theme/tokens';
-import { tc } from '@/theme/color';
+import { onYours, tc } from '@/theme/color';
+import { useTheme } from '@/theme/ThemeProvider';
 
 const MUTED = '#8E968F';
 
 /** [C5] Your code, credits earned (D6: +3 peeks per founder who joins) and who came in. */
 export default function Invite() {
+  useTheme();
   const insets = useSafeAreaInsets();
   const toast = useToast();
   const invites = useMyInvites();
@@ -68,7 +70,7 @@ export default function Invite() {
                   gap: 14,
                 }}
               >
-                <Txt font="mono" size={11} weight={700} tracking={1.2} color={tc('#111', 'fg')}>
+                <Txt font="mono" size={11} weight={700} tracking={1.2} color={onYours()}>
                   YOUR INVITE CODE
                 </Txt>
                 <Txt
@@ -76,7 +78,7 @@ export default function Invite() {
                   size={30}
                   weight={700}
                   tracking={1}
-                  color={tc('#111', 'fg')}
+                  color={onYours()}
                   selectable
                 >
                   {d.code ?? '—'}
@@ -205,6 +207,7 @@ export default function Invite() {
 }
 
 function Stat({ label, value }: { label: string; value: string }) {
+  useTheme();
   return (
     <View
       style={{

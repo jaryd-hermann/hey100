@@ -10,10 +10,12 @@ import { useFlag } from '@/lib/flags';
 import { htg } from '@/theme/tokens';
 
 import { usePeekPool } from './api';
-import { tc } from '@/theme/color';
+import { onYours, tc } from '@/theme/color';
+import { useTheme } from '@/theme/ThemeProvider';
 
 /** [E6] Jaryd's Peek Pool card: live pool for the group, opens Earn → Peek Pool. */
 export function PoolDmCard({ url }: { url: string }) {
+  useTheme();
   const router = useRouter();
   const on = useFlag('peek_pool');
   const group = url.match(/[?&]group=([0-9a-f-]{36})/i)?.[1] ?? null;
@@ -58,10 +60,10 @@ export function PoolDmCard({ url }: { url: string }) {
             justifyContent: 'center',
           }}
         >
-          <Glyph source={glyphs.coin} size={20} color={tc('#111111', 'fg')} />
+          <Glyph source={glyphs.coin} size={20} color={onYours()} />
         </View>
         <View>
-          <Txt size={15} weight={700} color={tc('#FFFFFF', 'fg')}>
+          <Txt size={15} weight={700} color="#FFFFFF">
             Peek Pool
           </Txt>
           {p?.group ? (

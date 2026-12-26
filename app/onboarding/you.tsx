@@ -56,13 +56,14 @@ export default function You() {
     }
   };
 
-  const ready = Boolean(photo) && name.trim().length > 0;
+  const ready = name.trim().length > 0;
 
   return (
     <StepScreen
       step="you"
       title="Who are you?"
       subtitle="This is what founders in your group see."
+      avoidKeyboardFooter={false}
       footer={
         <>
           {error ? (

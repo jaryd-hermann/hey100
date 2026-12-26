@@ -20,6 +20,7 @@ import {
   type BountyItem,
 } from './api';
 import { tc } from '@/theme/color';
+import { useTheme } from '@/theme/ThemeProvider';
 
 const INK = '#111111';
 const SUB = '#5B625C';
@@ -40,6 +41,7 @@ export function AcceptSheet({
   onClosed?: () => void;
   onAccepted: (result: AcceptResult) => void;
 }) {
+  useTheme();
   const toast = useToast();
   const accept = useAcceptBounty();
   const [show, setShow] = useState(true);
@@ -199,6 +201,7 @@ export function AcceptSheet({
 }
 
 function Step({ n, title, body }: { n: number; title: string; body: string }) {
+  useTheme();
   return (
     <View style={{ flexDirection: 'row', gap: 11 }}>
       <View

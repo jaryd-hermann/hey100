@@ -81,6 +81,7 @@ export default function Product() {
     <StepScreen
       step="product"
       title="What are you building?"
+      avoidKeyboardFooter={false}
       footer={
         <>
           {error ? (

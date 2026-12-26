@@ -54,8 +54,8 @@ import { useQueue } from '@/features/questions/api';
 import { formatXp } from '@/features/revenue/api';
 import { useFlag } from '@/lib/flags';
 import { htg } from '@/theme/tokens';
-import { colorTheme, tc } from '@/theme/color';
-import { statusBarFor } from '@/theme/ThemeProvider';
+import { colorTheme, onYours, tc } from '@/theme/color';
+import { statusBarFor, useTheme } from '@/theme/ThemeProvider';
 
 type AnswerTarget = { id: string; date: string; text: string; asked_by?: string | null };
 
@@ -72,6 +72,7 @@ type Item =
 
 /** [G1][G2][R5][R6] Your group, member mode. */
 export default function GroupScreen() {
+  const { isDark } = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const groupId = String(id);
   const router = useRouter();
@@ -216,9 +217,9 @@ export default function GroupScreen() {
   // Focus-scoped on purpose: a mounted <StatusBar> keeps winning while screens are pushed above it.
   useFocusEffect(
     useCallback(() => {
-      setStatusBarStyle('dark');
+      setStatusBarStyle(isDark ? 'dark' : 'light');
       return () => setStatusBarStyle(statusBarFor(colorTheme()));
-    }, []),
+    }, [isDark]),
   );
   const openThread = (messageId: string) =>
     router.push({ pathname: '/group/[id]/thread/[messageId]', params: { id: groupId, messageId } });
@@ -345,7 +346,7 @@ export default function GroupScreen() {
             accessibilityLabel="Back"
             style={{ padding: 4 }}
           >
-            <Ionicons name="chevron-back" size={26} color={tc(htg.yoursInk, 'fg')} />
+            <Ionicons name="chevron-back" size={26} color={onYours(htg.yoursInk)} />
           </Pressable>
           <Pressable
             style={{ flex: 1 }}
@@ -357,13 +358,13 @@ export default function GroupScreen() {
               font="mono"
               size={18}
               weight={700}
-              color={tc(htg.yoursInk, 'fg')}
+              color={onYours(htg.yoursInk)}
               numberOfLines={1}
               tracking={-0.4}
             >
               {s.label}
             </Txt>
-            <Txt size={12.5} weight={500} color={tc('rgba(17,17,17,0.7)', 'fg')}>
+            <Txt size={12.5} weight={500} color={onYours('rgba(17,17,17,0.7)', 'rgba(255,255,255,0.78)')}>
               {s.member_count} founders · {formatXp(s.combined_mrr_cents)} XP
             </Txt>
           </Pressable>
@@ -469,7 +470,7 @@ export default function GroupScreen() {
               <ActivityIndicator color={tc('#8E968F', 'fg')} style={{ margin: 16 }} />
             ) : null
           }
-          contentContainerStyle={{ paddingVertical: 8 }}
+          contentContainerStyle={{ paddingVertical: locked ? 0 : 8 }}
           renderItem={({ item }) => {
             switch (item.kind) {
               case 'day':
@@ -618,7 +619,7 @@ export default function GroupScreen() {
           onSend={send}
           onCreatePoll={answering ? undefined : () => setPolling(true)}
           footer={
-            late
+            answering
               ? null
               : {
                   label: queued
@@ -676,6 +677,7 @@ function PoolBanner({
   cents: string;
   onPress: () => void;
 }) {
+  useTheme();
   return (
     <Pressable
       onPress={onPress}
@@ -713,6 +715,7 @@ function PoolBanner({
 
 /** [R5] Dashed card under today's question: the queue for tomorrow. */
 function AskCard({ queued, onPress }: { queued: number; onPress: () => void }) {
+  useTheme();
   return (
     <Pressable
       onPress={onPress}

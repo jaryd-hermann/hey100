@@ -51,8 +51,8 @@ export function useMyInvites() {
 
 export function inviteMessage(code: string | null): string {
   return code
-    ? `Join me on htg.chat, where verified founders answer one question a day. It's invite-only, so here's mine: ${code} ${inviteLink(code)}`
-    : 'Join me on htg.chat, where verified founders answer one question a day.';
+    ? `Join me and other founders on htg.chat. It's invite-only, so here's mine for you: ${code} ${inviteLink(code)}`
+    : 'Join me and other founders on htg.chat.';
 }
 
 export const shareInvite = async (code: string | null) => {

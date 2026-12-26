@@ -18,6 +18,7 @@ import { BackHeader } from '@/features/profile/Rows';
 import { openLink } from '@/lib/openLink';
 import { htg } from '@/theme/tokens';
 import { tc } from '@/theme/color';
+import { useTheme } from '@/theme/ThemeProvider';
 
 export default function EarningsRoute() {
   return (
@@ -32,6 +33,7 @@ export default function EarningsRoute() {
  * spent in the app, so it's never called a balance.
  */
 function Earnings() {
+  useTheme();
   const insets = useSafeAreaInsets();
   const earnings = useMyEarnings();
   const e = earnings.data;
@@ -66,12 +68,6 @@ function Earnings() {
                 padding: 18,
                 borderRadius: 20,
                 backgroundColor: tc(htg.bounty, 'bg'),
-                borderWidth: 2,
-                borderColor: tc('#111111', 'line'),
-                shadowColor: '#000000',
-                shadowOpacity: 1,
-                shadowRadius: 0,
-                shadowOffset: { width: 0, height: 4 },
                 gap: 12,
               }}
             >
@@ -136,6 +132,7 @@ function Earnings() {
 }
 
 function Stat({ value, label }: { value: string; label: string }) {
+  useTheme();
   return (
     <View
       style={{
@@ -165,6 +162,7 @@ const STATUS: Record<EarningsEntry['status'], (e: EarningsEntry) => string> = {
 };
 
 function HistoryRow({ entry: h }: { entry: EarningsEntry }) {
+  useTheme();
   const color =
     h.status === 'paid'
       ? tc(htg.verified, 'fg')

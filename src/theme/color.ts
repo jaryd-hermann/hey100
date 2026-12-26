@@ -67,8 +67,12 @@ function toLight(color: string, role: ColorRole): string {
   const neutral = Math.max(c.r, c.g, c.b) - Math.min(c.r, c.g, c.b) <= 28;
 
   if (!neutral) {
+    // In light mode, yellow (#FFFF00 / htg.yours) becomes cobalt blue (#0000EB).
+    if (c.r >= 245 && c.g >= 245 && c.b <= 15) {
+      return format({ r: 0, g: 0, b: 235, a: c.a });
+    }
     if (role !== 'fg') return color;
-    // Neon text on dark (#00FF00, #FFFF00, #00FFFF) would vanish on white.
+    // Neon text on dark (#00FF00, #00FFFF) would vanish on white.
     const y = luminance(c);
     if (y <= 0.4) return color;
     const k = Math.pow(0.18 / y, 1 / 2.2);
@@ -107,4 +111,9 @@ export function tc(color: string, role: ColorRole = 'bg'): string {
     cache.set(key, out);
   }
   return out;
+}
+
+/** Contrasting ink on `htg.yours` fills: dark on yellow (dark mode), white on #0000EB (light mode). */
+export function onYours(darkInk = '#111111', lightInk = '#FFFFFF'): string {
+  return current === 'dark' ? darkInk : lightInk;
 }

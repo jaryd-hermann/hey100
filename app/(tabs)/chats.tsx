@@ -9,10 +9,11 @@ import { Avatar } from '@/components/ui/Avatar';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Txt } from '@/components/ui/Txt';
 import { useMe } from '@/features/account/useMe';
+import { useAuth } from '@/features/auth/AuthProvider';
 import { useMyGroups, type GroupRow } from '@/features/chat/useMyGroups';
 import { PendingGroupSheet } from '@/features/chat/PendingGroupSheet';
 import { usePendingGroup, type PendingGroup } from '@/features/chat/usePendingGroup';
-import { useThreads, type ThreadRow } from '@/features/dms/api';
+import { useBroadcastPreview, useThreads, type ThreadRow } from '@/features/dms/api';
 import { InviteSheet } from '@/features/invites/InviteSheet';
 import { LadderSection } from '@/features/peek/LadderSection';
 import { useEavesdrops, type EavesdropRow } from '@/features/peek/useEavesdrops';
@@ -20,12 +21,17 @@ import { useLadder } from '@/features/peek/useLadder';
 import { useBandChange } from '@/features/revenue/bandChange';
 import { listStamp } from '@/lib/time';
 import { htg } from '@/theme/tokens';
-import { tc } from '@/theme/color';
+import { onYours, tc } from '@/theme/color';
+import { useTheme } from '@/theme/ThemeProvider';
 
 type Filter = 'all' | 'groups' | 'private' | 'requests';
 
 /** [R3] Chats: Jaryd pinned, your groups, private DMs, requests and the HTG Ladder of groups above you. */
 export default function Chats() {
+  useTheme();
+  const { isAdmin } = useAuth();
+  const me = useMe();
+  const canBroadcast = isAdmin && !!me.data?.profile.is_admin;
   const groups = useMyGroups();
   const threads = useThreads();
   const ladder = useLadder();
@@ -35,6 +41,7 @@ export default function Chats() {
   const [filter, setFilter] = useState<Filter>('all');
   const [pendingOpen, setPendingOpen] = useState(false);
   const bandChange = useBandChange();
+  const broadcast = useBroadcastPreview(canBroadcast && filter === 'private');
 
   useFocusEffect(
     useCallback(() => {
@@ -72,7 +79,7 @@ export default function Chats() {
   const privates = all.filter((t) => !t.other.is_official && !t.is_request);
   const unreadPrivate = privates.reduce((n, t) => n + (t.unread > 0 ? 1 : 0), 0);
 
-  if (!groups.data?.length && !all.length) {
+  if (!groups.data?.length && !all.length && !canBroadcast) {
     return (
       <Screen headerRight={<MeButton />} tabBar>
         <EmptyState
@@ -174,12 +181,18 @@ export default function Chats() {
             />
           ))
         : null}
+      {filter === 'private' && canBroadcast ? (
+        <BroadcastDmCard
+          recipientCount={broadcast.data?.recipient_count}
+          onPress={() => router.push('/dm/broadcast')}
+        />
+      ) : null}
       {showPrivate
         ? (filter === 'private' ? [...official, ...privates] : privates).map((t) => (
             <ThreadItem key={t.id} thread={t} onPress={() => openThread(t)} />
           ))
         : null}
-      {filter === 'private' && !privates.length ? (
+      {filter === 'private' && !privates.length && !canBroadcast ? (
         <EmptyState
           icon={glyphs.messageSolid}
           title="Private chats"
@@ -224,6 +237,7 @@ function FilterChip({
   on: boolean;
   onPress: () => void;
 }) {
+  useTheme();
   return (
     <Pressable
       onPress={onPress}
@@ -268,6 +282,7 @@ function ChatRow({
   card?: boolean;
   onPress: () => void;
 }) {
+  useTheme();
   return (
     <Pressable
       onPress={onPress}
@@ -345,6 +360,7 @@ function Badge({ count, color, ink }: { count: number; color: string; ink: strin
 }
 
 function ThreadItem({ thread: t, onPress }: { thread: ThreadRow; onPress: () => void }) {
+  useTheme();
   const preview = t.last
     ? t.last.deleted
       ? 'Message removed'
@@ -404,6 +420,7 @@ function ThreadItem({ thread: t, onPress }: { thread: ThreadRow; onPress: () => 
 }
 
 function GroupItem({ group: g, onPress }: { group: GroupRow; onPress: () => void }) {
+  useTheme();
   const preview = !g.answered_today
     ? (g.today?.text ?? 'Today\u2019s question is on its way.')
     : g.last
@@ -431,7 +448,7 @@ function GroupItem({ group: g, onPress }: { group: GroupRow; onPress: () => void
                 justifyContent: 'center',
               }}
             >
-              <Txt font="mono" size={9.5} weight={700} color={tc(htg.yoursInk, 'fg')}>
+              <Txt font="mono" size={9.5} weight={700} color={onYours(htg.yoursInk)}>
                 ANSWER
               </Txt>
             </View>
@@ -443,7 +460,7 @@ function GroupItem({ group: g, onPress }: { group: GroupRow; onPress: () => void
       preview={preview}
       trailing={
         unread ? (
-          <Badge count={g.unread} color={tc(htg.yours, 'fg')} ink={tc(htg.yoursInk, 'fg')} />
+          <Badge count={g.unread} color={tc(htg.yours, 'fg')} ink={onYours(htg.yoursInk)} />
         ) : null
       }
     />
@@ -452,6 +469,7 @@ function GroupItem({ group: g, onPress }: { group: GroupRow; onPress: () => void
 
 /** [R3] An eavesdropped group above you: pink tag, today's question or the latest activity. */
 function EavesdropItem({ row: e, onPress }: { row: EavesdropRow; onPress: () => void }) {
+  useTheme();
   return (
     <ChatRow
       onPress={onPress}
@@ -475,7 +493,7 @@ function EavesdropItem({ row: e, onPress }: { row: EavesdropRow; onPress: () => 
               justifyContent: 'center',
             }}
           >
-            <Txt font="mono" size={9.5} weight={700} color={tc('#FFFFFF', 'fg')}>
+            <Txt font="mono" size={9.5} weight={700} color="#FFFFFF">
               EAVESDROPPING
             </Txt>
           </View>
@@ -496,6 +514,7 @@ function EavesdropItem({ row: e, onPress }: { row: EavesdropRow; onPress: () => 
 
 /** A group you unlocked that opens at `min_members` founders: locked row, tapping only explains the wait. */
 function PendingGroupItem({ row: p, onPress }: { row: PendingGroup; onPress: () => void }) {
+  useTheme();
   return (
     <ChatRow
       onPress={onPress}
@@ -531,6 +550,7 @@ function PendingGroupItem({ row: p, onPress }: { row: PendingGroup; onPress: () 
 
 /** Disconnected revenue: a countdown through the grace window, then groups are paused (plan §6.5). */
 function RevenueBanner() {
+  useTheme();
   const router = useRouter();
   const revenue = useMe().data?.revenue;
   if (revenue?.status !== 'disconnected') return null;
@@ -568,6 +588,7 @@ function RevenueBanner() {
  * (Settings, Log out and Delete account live behind it).
  */
 function MeButton() {
+  useTheme();
   const router = useRouter();
   const me = useMe();
   const p = me.data?.profile;
@@ -627,6 +648,7 @@ const LAYOUTS: [number, number, number][][] = [
 
 /** [R3] Group photo: other members (you only when alone) packed into a grey circle, with the member count. */
 function GroupAvatar({ people, count }: { people: GroupRow['members']; count: number }) {
+  useTheme();
   const shown = people.slice(0, 3);
   const layout = LAYOUTS[Math.max(0, shown.length - 1)];
   return (
@@ -677,5 +699,75 @@ function GroupAvatar({ people, count }: { people: GroupRow['members']; count: nu
         </View>
       ) : null}
     </View>
+  );
+}
+
+function BroadcastDmCard({
+  recipientCount,
+  onPress,
+}: {
+  recipientCount?: number;
+  onPress: () => void;
+}) {
+  const { c } = useTheme();
+  const subtitle =
+    typeof recipientCount === 'number'
+      ? `Send a regular DM to ${recipientCount === 1 ? '1 founder' : `all ${recipientCount} founders`}`
+      : 'Send a regular DM to all founders';
+
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel="Broadcast DM"
+      style={({ pressed }) => ({
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        padding: 14,
+        marginBottom: 10,
+        borderRadius: 18,
+        backgroundColor: c.raised,
+        borderWidth: 1,
+        borderColor: tc(htg.yours, 'line'),
+        opacity: pressed ? 0.85 : 1,
+      })}
+    >
+      <View
+        style={{
+          width: 44,
+          height: 44,
+          borderRadius: 22,
+          backgroundColor: tc(htg.yours, 'bg'),
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <Ionicons name="megaphone" size={20} color={onYours()} />
+      </View>
+      <View style={{ flex: 1, gap: 2 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <Txt size={15.5} weight={700} numberOfLines={1}>
+            Broadcast DM
+          </Txt>
+          <View
+            style={{
+              paddingHorizontal: 6,
+              paddingVertical: 1.5,
+              borderRadius: 6,
+              backgroundColor: tc(htg.yours, 'bg'),
+            }}
+          >
+            <Txt font="mono" size={9.5} weight={700} color={onYours()}>
+              ADMIN
+            </Txt>
+          </View>
+        </View>
+        <Txt size={13} muted numberOfLines={1}>
+          {subtitle}
+        </Txt>
+      </View>
+      <Ionicons name="chevron-forward" size={18} color={c.muted} />
+    </Pressable>
   );
 }

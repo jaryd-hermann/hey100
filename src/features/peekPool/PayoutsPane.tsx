@@ -18,6 +18,7 @@ import { htg } from '@/theme/tokens';
 
 import { exactMoney } from './api';
 import { tc } from '@/theme/color';
+import { useTheme } from '@/theme/ThemeProvider';
 
 type Filter = 'all' | 'bounty' | 'peek_pool';
 
@@ -26,6 +27,7 @@ type Filter = 'all' | 'bounty' | 'peek_pool';
  * and sent on htg.chat, and nothing here can be spent in the app.
  */
 export function PayoutsPane({ showPool }: { showPool: boolean }) {
+  useTheme();
   const earnings = useMyEarnings();
   const e = earnings.data;
   const [filter, setFilter] = useState<Filter>('all');
@@ -89,12 +91,6 @@ export function PayoutsPane({ showPool }: { showPool: boolean }) {
           padding: 16,
           borderRadius: 20,
           backgroundColor: tc(htg.verified, 'bg'),
-          borderWidth: 2,
-          borderColor: tc('#111111', 'line'),
-          shadowColor: '#000000',
-          shadowOpacity: 1,
-          shadowRadius: 0,
-          shadowOffset: { width: 0, height: 4 },
           gap: 10,
         }}
       >
@@ -204,6 +200,7 @@ export function PayoutsPane({ showPool }: { showPool: boolean }) {
 }
 
 function Stat({ value, label }: { value: string; label: string }) {
+  useTheme();
   return (
     <View
       style={{
@@ -233,6 +230,7 @@ const STATUS: Record<EarningsEntry['status'], (e: EarningsEntry) => string> = {
 };
 
 function EarningRow({ entry: h, showSource }: { entry: EarningsEntry; showSource: boolean }) {
+  useTheme();
   const pool = h.source === 'peek_pool';
   const color =
     h.status === 'paid' || h.status === 'payable'
@@ -270,7 +268,7 @@ function EarningRow({ entry: h, showSource }: { entry: EarningsEntry; showSource
                 size={9.5}
                 weight={700}
                 tracking={0.6}
-                color={pool ? tc('#FFFFFF', 'fg') : tc('#111111', 'fg')}
+                color={pool ? '#FFFFFF' : tc('#111111', 'fg')}
               >
                 {pool ? 'PEEK POOL' : 'BOUNTY'}
               </Txt>

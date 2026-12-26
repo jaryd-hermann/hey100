@@ -19,6 +19,31 @@ export type JoinableGroup = { group_id: string; label: string; category: string 
 
 export type Activity = { answers: number; questions_asked: number; questions_picked: number };
 
+export type ProfileInviter = {
+  id: string;
+  name: string | null;
+  avatar_path: string | null;
+  is_official: boolean;
+};
+
+export type InvitedBuilder = {
+  id: string;
+  name: string | null;
+  avatar_path: string | null;
+  is_official: boolean;
+  product_name: string | null;
+  product_one_liner: string | null;
+  band_label: string | null;
+  redeemed_at: string;
+  joined_at: string | null;
+};
+
+export type ProfileInvites = {
+  invited_by: ProfileInviter | null;
+  invited_count: number;
+  invited: InvitedBuilder[];
+};
+
 export const MY_GROUPS_KEY = ['group', 'memberships'] as const;
 
 async function call<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
@@ -52,6 +77,14 @@ export function useActivity(userId: string | null | undefined) {
     queryKey: ['profile', userId, 'activity'],
     enabled: !!userId,
     queryFn: () => call<Activity | null>('profile_activity', { p_user: userId }),
+  });
+}
+
+export function useProfileInvites(userId: string | null | undefined) {
+  return useQuery({
+    queryKey: ['profile', userId, 'invites'],
+    enabled: !!userId,
+    queryFn: () => call<ProfileInvites | null>('profile_invites', { p_user: userId }),
   });
 }
 

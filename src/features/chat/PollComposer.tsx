@@ -20,7 +20,8 @@ import { captureEvent } from '@/lib/analytics';
 import { htg } from '@/theme/tokens';
 
 import type { NewPoll } from './polls';
-import { tc } from '@/theme/color';
+import { onYours, tc } from '@/theme/color';
+import { useTheme } from '@/theme/ThemeProvider';
 
 export const MAX_POLL_OPTIONS = 12;
 
@@ -40,6 +41,7 @@ type Props = {
 
 /** Create poll (D45): question, up to 12 options, and the four settings. Group chats only. */
 export function PollComposer({ visible, onClose, onSubmit }: Props) {
+  useTheme();
   const insets = useSafeAreaInsets();
   const [question, setQuestion] = useState('');
   const [options, setOptions] = useState<string[]>(['', '']);
@@ -289,7 +291,7 @@ export function PollComposer({ visible, onClose, onSubmit }: Props) {
                       <Txt
                         size={13.5}
                         weight={600}
-                        color={on ? tc('#111111', 'fg') : tc('#FFFFFF', 'fg')}
+                        color={on ? onYours() : tc('#FFFFFF', 'fg')}
                       >
                         {e.label}
                       </Txt>
@@ -325,12 +327,12 @@ export function PollComposer({ visible, onClose, onSubmit }: Props) {
           }}
         >
           {sending ? (
-            <ActivityIndicator color={tc('#111111', 'fg')} />
+            <ActivityIndicator color={onYours()} />
           ) : (
             <Glyph
               source={glyphs.sendSolid}
               size={30}
-              color={ready ? tc('#111111', 'fg') : tc('#5E655F', 'fg')}
+              color={ready ? onYours() : tc('#5E655F', 'fg')}
             />
           )}
         </Pressable>
@@ -352,6 +354,7 @@ const field = () =>
   }) as const;
 
 function Label({ children }: { children: string }) {
+  useTheme();
   return (
     <Txt font="mono" size={11} weight={700} color={tc('#8E968F', 'fg')} tracking={1}>
       {children}
@@ -372,6 +375,7 @@ function Toggle({
   onChange: (v: boolean) => void;
   divider?: boolean;
 }) {
+  useTheme();
   return (
     <View
       style={{

@@ -32,10 +32,13 @@ export function Field({
   style,
   value,
   secureTextEntry,
+  onFocus,
+  onBlur,
   ...rest
 }: FieldProps) {
   const { c } = useTheme();
   const [revealed, setRevealed] = useState(false);
+  const [focused, setFocused] = useState(false);
   const length = typeof value === 'string' ? value.length : 0;
   const hidden = !!secureTextEntry && !revealed;
 
@@ -43,18 +46,31 @@ export function Field({
     <View style={style}>
       {label ? <Label style={{ marginBottom: 8 }}>{label}</Label> : null}
 
-      <View>
+      <View
+        style={{
+          minHeight,
+          backgroundColor: c.surface,
+          borderRadius: radii.input,
+          borderWidth: focused || accent ? 2 : 1.5,
+          borderColor: focused ? '#00FF00' : accent ? c.accentText : c.line,
+          justifyContent: rest.multiline ? 'flex-start' : 'center',
+        }}
+      >
         <TextInput
           value={value}
           placeholderTextColor={c.muted}
           maxLength={max}
           secureTextEntry={hidden}
+          onFocus={(e) => {
+            setFocused(true);
+            onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            setFocused(false);
+            onBlur?.(e);
+          }}
           style={{
-            minHeight,
-            backgroundColor: c.surface,
-            borderRadius: radii.input,
-            borderWidth: accent ? 2 : 1.5,
-            borderColor: accent ? c.accentText : c.line,
+            minHeight: minHeight - 4,
             paddingHorizontal: 15,
             paddingRight: revealable ? 46 : 15,
             paddingTop: rest.multiline ? 14 : 0,

@@ -7,6 +7,7 @@ export type InviteStatus = {
   credits?: number;
   inviter: {
     name: string | null;
+    avatar_path: string | null;
     product_name: string | null;
     band_label: string | null;
     group_label: string | null;

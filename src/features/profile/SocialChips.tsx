@@ -86,9 +86,9 @@ export function SocialChips({
                   flexBasis: '100%',
                   height: 44,
                   borderRadius: radii.pill,
-                  backgroundColor: tc('#FFFFFF', 'bg'),
+                  backgroundColor: '#FFFFFF',
                   borderWidth: 2,
-                  borderColor: tc('#00FF00', 'line'),
+                  borderColor: '#00FF00',
                   flexDirection: 'row',
                   alignItems: 'center',
                   paddingLeft: 14,
@@ -96,10 +96,10 @@ export function SocialChips({
                 }}
               >
                 <View style={{ marginRight: 8 }}>
-                  <SocialIcon id={s.id} size={18} />
+                  <SocialIcon id={s.id} size={18} color={INK} />
                 </View>
                 {s.prefix ? (
-                  <Txt size={15} color={tc('rgba(17,17,17,0.45)', 'fg')}>
+                  <Txt size={15} color="rgba(17,17,17,0.45)">
                     {s.prefix}
                   </Txt>
                 ) : null}
@@ -110,7 +110,7 @@ export function SocialChips({
                   onSubmitEditing={commit}
                   onBlur={commit}
                   placeholder={s.id === 'substack' ? 'yourname' : 'handle'}
-                  placeholderTextColor={tc('rgba(17,17,17,0.3)', 'fg')}
+                  placeholderTextColor="rgba(17,17,17,0.3)"
                   autoCapitalize="none"
                   autoCorrect={false}
                   autoComplete="off"
@@ -123,14 +123,14 @@ export function SocialChips({
                     minWidth: 60,
                     fontFamily: fonts.bodySemi,
                     fontSize: 15,
-                    color: tc(INK, 'fg'),
+                    color: INK,
                     paddingVertical: 0,
                   }}
                 />
                 {s.suffix ? (
                   <Txt
                     size={15}
-                    color={tc('rgba(17,17,17,0.45)', 'fg')}
+                    color="rgba(17,17,17,0.45)"
                     style={{ flex: 1 }}
                     numberOfLines={1}
                   >
@@ -148,13 +148,13 @@ export function SocialChips({
                     width: 34,
                     height: 34,
                     borderRadius: 17,
-                    backgroundColor: tc('#00FF00', 'bg'),
+                    backgroundColor: '#00FF00',
                     alignItems: 'center',
                     justifyContent: 'center',
                     opacity: pressed ? 0.7 : 1,
                   })}
                 >
-                  <Ionicons name="checkmark" size={20} color={tc('#0020A1', 'fg')} />
+                  <Ionicons name="checkmark" size={20} color="#0020A1" />
                 </Pressable>
               </View>
             );

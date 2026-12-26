@@ -28,6 +28,7 @@ import {
 import { formatXp } from '@/features/revenue/api';
 import { htg, layout } from '@/theme/tokens';
 import { tc } from '@/theme/color';
+import { useTheme } from '@/theme/ThemeProvider';
 
 const MUTED = '#8E968F';
 const SORTS: { id: PastSort; label: string }[] = [
@@ -39,6 +40,7 @@ const SORTS: { id: PastSort; label: string }[] = [
 
 /** [PQ] History (past questions): a feed of question threads across every group you can see, by category. */
 export default function PastQuestionsScreen() {
+  useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const categories = usePastCategories();
@@ -192,6 +194,7 @@ export default function PastQuestionsScreen() {
 }
 
 function PastRow({ q, onPress }: { q: PastQuestion; onPress: () => void }) {
+  useTheme();
   return (
     <Pressable
       onPress={onPress}
@@ -311,6 +314,7 @@ function SortMenu({
   onPick: (sort: PastSort) => void;
   onClose: () => void;
 }) {
+  useTheme();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable

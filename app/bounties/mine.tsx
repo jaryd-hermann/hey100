@@ -34,6 +34,7 @@ import {
 import { useBandLabel } from '@/features/onboarding/useReference';
 import { htg } from '@/theme/tokens';
 import { tc } from '@/theme/color';
+import { useTheme } from '@/theme/ThemeProvider';
 
 export default function MyBountiesRoute() {
   return (
@@ -45,6 +46,7 @@ export default function MyBountiesRoute() {
 
 /** [B3] Bounties you've accepted, each with the founders it's tracking. Push target `/bounties/mine`. */
 function MyBounties() {
+  useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const mine = useMyBounties();
@@ -128,6 +130,7 @@ function MyBounties() {
 }
 
 function AcceptBlock({ row, myBand }: { row: MyBounty; myBand: string | null }) {
+  useTheme();
   const router = useRouter();
   const toast = useToast();
   const visibility = useSetBountyVisibility();

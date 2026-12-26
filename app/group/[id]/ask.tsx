@@ -21,7 +21,7 @@ import { ReportSheet } from '@/features/safety/ReportSheet';
 import { blockedPhrase } from '@/lib/contentFilter';
 import { useTheme } from '@/theme/ThemeProvider';
 import { htg } from '@/theme/tokens';
-import { tc } from '@/theme/color';
+import { onYours, tc } from '@/theme/color';
 
 function closesIn(closesAt: string, now: number): string {
   const ms = Math.max(new Date(closesAt).getTime() - now, 0);
@@ -228,12 +228,12 @@ export default function AskScreen() {
                       }}
                     >
                       {sending ? (
-                        <ActivityIndicator color={tc(htg.yoursInk, 'fg')} />
+                        <ActivityIndicator color={onYours(htg.yoursInk)} />
                       ) : (
                         <Txt
                           size={14}
                           weight={700}
-                          color={canSend ? tc(htg.yoursInk, 'fg') : tc('#8E968F', 'fg')}
+                          color={canSend ? onYours(htg.yoursInk) : tc('#8E968F', 'fg')}
                         >
                           Submit
                         </Txt>
@@ -333,13 +333,13 @@ function QueueRow({
         <Ionicons
           name="caret-up"
           size={14}
-          color={item.voted ? tc(htg.yoursInk, 'fg') : tc('#FFFFFF', 'fg')}
+          color={item.voted ? onYours(htg.yoursInk) : tc('#FFFFFF', 'fg')}
         />
         <Txt
           font="mono"
           size={14}
           weight={700}
-          color={item.voted ? tc(htg.yoursInk, 'fg') : tc('#FFFFFF', 'fg')}
+          color={item.voted ? onYours(htg.yoursInk) : tc('#FFFFFF', 'fg')}
         >
           {item.votes}
         </Txt>

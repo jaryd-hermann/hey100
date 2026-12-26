@@ -18,13 +18,15 @@ import { useAfterDismiss } from '@/lib/afterDismiss';
 import { useFlag } from '@/lib/flags';
 import { inviteLink } from '@/lib/links';
 import { htg } from '@/theme/tokens';
-import { tc } from '@/theme/color';
+import { onYours, tc } from '@/theme/color';
+import { useTheme } from '@/theme/ThemeProvider';
 
 const INK = '#111111';
 const MUTED = '#5B625C';
 
 /** [C5] quick share from the Chats header: your code, the reward (D6) and Share / Copy. */
 export function InviteSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  useTheme();
   const router = useRouter();
   const invites = useMyInvites();
   const d = invites.data;
@@ -132,19 +134,19 @@ export function InviteSheet({ visible, onClose }: { visible: boolean; onClose: (
                 opacity: pressed ? 0.8 : 1,
               })}
             >
-              <Txt font="mono" size={10.5} weight={700} tracking={1.2} color={tc(INK, 'fg')}>
+              <Txt font="mono" size={10.5} weight={700} tracking={1.2} color={onYours(INK)}>
                 YOUR INVITE CODE
               </Txt>
-              <Txt font="mono" size={34} weight={700} tracking={1.5} color={tc(INK, 'fg')}>
+              <Txt font="mono" size={34} weight={700} tracking={1.5} color={onYours(INK)}>
                 {d.code ?? '—'}
               </Txt>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
                 <Ionicons
                   name={copied === 'code' ? 'checkmark' : 'copy-outline'}
                   size={13}
-                  color={tc(INK, 'fg')}
+                  color={onYours(INK)}
                 />
-                <Txt font="mono" size={11} weight={600} tracking={0.6} color={tc(INK, 'fg')}>
+                <Txt font="mono" size={11} weight={600} tracking={0.6} color={onYours(INK)}>
                   {copied === 'code' ? 'COPIED' : 'TAP TO COPY'}
                 </Txt>
               </View>
@@ -239,6 +241,7 @@ function BountyCard({
   board: BountiesBoard | null | undefined;
   onPress: () => void;
 }) {
+  useTheme();
   const top = board?.enabled ? maxPayout(board) : 0;
   const line = top
     ? `Get up to ${formatMoney(top)} cash for each verified founder you bring in`
@@ -254,14 +257,8 @@ function BountyCard({
         gap: 12,
         borderRadius: 18,
         backgroundColor: tc(htg.bounty, 'bg'),
-        borderWidth: 2,
-        borderColor: tc(INK, 'line'),
         padding: 14,
-        shadowColor: '#000000',
-        shadowOpacity: 1,
-        shadowRadius: 0,
-        shadowOffset: { width: 0, height: pressed ? 1 : 3 },
-        transform: [{ translateY: pressed ? 2 : 0 }],
+        opacity: pressed ? 0.85 : 1,
       })}
     >
       <Glyph source={glyphs.coin} size={28} color={tc(htg.bountyInk, 'fg')} />
@@ -279,6 +276,7 @@ function BountyCard({
 }
 
 function Reward({ perJoin }: { perJoin: number }) {
+  useTheme();
   return (
     <View
       style={{

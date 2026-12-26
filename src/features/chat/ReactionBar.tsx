@@ -4,6 +4,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 
 import { Txt } from '@/components/ui/Txt';
 import { tc } from '@/theme/color';
+import { useTheme } from '@/theme/ThemeProvider';
 
 export const REACTIONS = [
   '❤️',
@@ -32,6 +33,7 @@ export function ReactionBar({
   active?: (emoji: string) => boolean;
   onPick: (emoji: string) => void;
 }) {
+  useTheme();
   return (
     <View
       style={{

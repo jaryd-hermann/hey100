@@ -43,7 +43,7 @@ export const SAVED_STEP = {
 export function stepFor(me: Me): StepId {
   const p = me.profile;
   if (!p.terms_accepted_at || !p.ai_consent_at) return 'how';
-  if (!p.name.trim() || !p.avatar_path) return 'you';
+  if (!p.name.trim()) return 'you';
   if (!me.product) return 'product';
   if (me.revenue?.status !== 'verified') return 'revenue';
   if (p.onboarding_step === SAVED_STEP.sawNotifications || p.onboarding_step === 'placed') return 'placed';

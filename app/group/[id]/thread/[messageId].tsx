@@ -21,9 +21,11 @@ import { Composer } from '@/features/chat/Composer';
 import { MessageRow } from '@/features/chat/MessageRow';
 import { useMessageActions } from '@/features/chat/useMessageActions';
 import { tc } from '@/theme/color';
+import { useTheme } from '@/theme/ThemeProvider';
 
 /** [G6] Thread: parent, "N REPLIES", replies, and "Also send to group". */
 export default function ThreadScreen() {
+  useTheme();
   const { id, messageId } = useLocalSearchParams<{ id: string; messageId: string }>();
   const groupId = String(id);
   const parentId = String(messageId);

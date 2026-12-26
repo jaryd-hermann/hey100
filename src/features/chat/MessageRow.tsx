@@ -8,6 +8,7 @@ import { Avatar } from '@/components/ui/Avatar';
 import { Txt } from '@/components/ui/Txt';
 import { useBandLabel } from '@/features/onboarding/useReference';
 import { formatMrr } from '@/features/revenue/api';
+import { useTheme } from '@/theme/ThemeProvider';
 import { htg } from '@/theme/tokens';
 
 import { useMyBookmarks, type ChatMessage } from './api';
@@ -53,6 +54,7 @@ export const MessageRow = memo(function MessageRow({
   onReact,
   pool,
 }: MessageRowProps) {
+  const { isDark } = useTheme();
   const band = useBandLabel(m.author?.band_id);
   const bookmarked = !!useMyBookmarks().data?.has(m.id);
   const removed = !!m.deleted_at;
@@ -142,7 +144,9 @@ export const MessageRow = memo(function MessageRow({
               backgroundColor: removed
                 ? 'transparent'
                 : mine
-                  ? tc(htg.mineBubble, 'bg')
+                  ? isDark
+                    ? htg.mineBubble
+                    : '#2E5CFF'
                   : highlighted
                     ? tc('#2E332F', 'bg')
                     : tc(htg.otherBubble, 'bg'),
@@ -178,13 +182,25 @@ export const MessageRow = memo(function MessageRow({
                     <Txt
                       size={12}
                       weight={700}
-                      color={mine ? tc('#555', 'fg') : tc('#C9CEC8', 'fg')}
+                      color={
+                        mine
+                          ? isDark
+                            ? '#555'
+                            : '#FFFFFF'
+                          : tc('#C9CEC8', 'fg')
+                      }
                     >
                       {m.quoted.author_name ?? 'Member'}
                     </Txt>
                     <Txt
                       size={13}
-                      color={mine ? tc('#555', 'fg') : tc('#C9CEC8', 'fg')}
+                      color={
+                        mine
+                          ? isDark
+                            ? '#555'
+                            : 'rgba(255,255,255,0.85)'
+                          : tc('#C9CEC8', 'fg')
+                      }
                       numberOfLines={2}
                     >
                       {m.quoted.deleted_at ? 'Message removed' : m.quoted.body}
@@ -211,7 +227,7 @@ export const MessageRow = memo(function MessageRow({
                   <Txt
                     size={15.5}
                     lh={1.4}
-                    color={mine ? tc(htg.mineInk, 'fg') : tc('#FFFFFF', 'fg')}
+                    color={mine ? (isDark ? htg.mineInk : '#FFFFFF') : tc('#FFFFFF', 'fg')}
                     selectable
                   >
                     {m.body}
@@ -276,7 +292,7 @@ export const MessageRow = memo(function MessageRow({
                   backgroundColor: tc(htg.pool, 'bg'),
                 }}
               >
-                <Txt size={12} weight={600} color={tc('#FFFFFF', 'fg')}>
+                <Txt size={12} weight={600} color="#FFFFFF">
                   +${(pool.amount_cents / 100).toFixed(2)}
                 </Txt>
               </View>

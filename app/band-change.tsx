@@ -11,11 +11,13 @@ import { StepButton, StickerCard } from '@/features/onboarding/StepScreen';
 import { useAckBandChange, useBandChange } from '@/features/revenue/bandChange';
 import { shift } from '@/theme/tokens';
 import { tc } from '@/theme/color';
+import { useTheme } from '@/theme/ThemeProvider';
 
 const INK = '#111111';
 
 /** Band move from the monthly re-check: a celebration on the way up, a plain note on the way down. */
 export default function BandChange() {
+  useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const change = useBandChange();

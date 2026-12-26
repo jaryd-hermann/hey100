@@ -8,14 +8,23 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Crown } from '@/components/brand/Crown';
 import { Avatar } from '@/components/ui/Avatar';
+import { Sheet } from '@/components/ui/Sheet';
 import { useToast } from '@/components/ui/Toast';
 import { Txt } from '@/components/ui/Txt';
 import { showActionSheet } from '@/lib/actionSheet';
+import { useAfterDismiss } from '@/lib/afterDismiss';
+import { listStamp } from '@/lib/time';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { BLOCKS_KEY, blockUser, unblockUser, useBlockedIds } from '@/features/chat/api';
 import { dmErrorToast, openDm } from '@/features/dms/api';
 import { useBandLabel } from '@/features/onboarding/useReference';
-import { useActivity, useProfileAnswers, useProfileQuestions } from '@/features/profile/api';
+import {
+  useActivity,
+  useProfileAnswers,
+  useProfileInvites,
+  useProfileQuestions,
+  type InvitedBuilder,
+} from '@/features/profile/api';
 import { socialLabel, socialUrl } from '@/features/profile/socials';
 import { formatMrr } from '@/features/revenue/api';
 import { ReportSheet } from '@/features/safety/ReportSheet';
@@ -23,7 +32,7 @@ import { openLink } from '@/lib/openLink';
 import { getSupabase, publicUrl } from '@/lib/supabase';
 import { useTheme } from '@/theme/ThemeProvider';
 import { htg } from '@/theme/tokens';
-import { tc } from '@/theme/color';
+import { onYours, tc } from '@/theme/color';
 
 /** [R8] Member profile (also your own Preview). Report and block are always reachable here (Guideline 1.2). */
 export default function MemberProfile() {
@@ -37,6 +46,8 @@ export default function MemberProfile() {
   const { userId } = useAuth();
   const blocked = useBlockedIds();
   const [reporting, setReporting] = useState(false);
+  const [buildersOpen, setBuildersOpen] = useState(false);
+  const afterSheet = useAfterDismiss();
   const isBlocked = blocked.has(userIdParam);
   const mine = userIdParam === userId;
 
@@ -63,6 +74,7 @@ export default function MemberProfile() {
   });
   const band = useBandLabel(p?.band_id);
   const activity = useActivity(userIdParam);
+  const invites = useProfileInvites(isBlocked ? null : userIdParam);
   const answers = useProfileAnswers(isBlocked ? null : userIdParam);
   const questions = useProfileQuestions(isBlocked ? null : userIdParam);
   const [tab, setTab] = useState<'answers' | 'questions'>('answers');
@@ -196,14 +208,7 @@ export default function MemberProfile() {
           }}
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-            <Avatar
-              name={p.name}
-              path={p.avatar_path}
-              seed={p.id}
-              size={76}
-              ring={tc(htg.yours, 'bg')}
-              ringWidth={3}
-            />
+            <Avatar name={p.name} path={p.avatar_path} seed={p.id} size={76} />
             <View style={{ flex: 1, gap: 6, alignItems: 'flex-start' }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                 <Txt size={22} weight={700} numberOfLines={1} style={{ flexShrink: 1 }}>
@@ -223,7 +228,7 @@ export default function MemberProfile() {
                     backgroundColor: tc(htg.yours, 'bg'),
                   }}
                 >
-                  <Txt font="mono" size={11} weight={700} color={tc(htg.yoursInk, 'fg')}>
+                  <Txt font="mono" size={11} weight={700} color={onYours(htg.yoursInk)}>
                     {verifiedLine}
                   </Txt>
                 </View>
@@ -281,6 +286,89 @@ export default function MemberProfile() {
             <Txt size={15} lh={1.45}>
               {p.bio}
             </Txt>
+          ) : null}
+
+          {invites.data && (invites.data.invited_by || invites.data.invited_count > 0) ? (
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 10,
+                paddingVertical: 11,
+                paddingHorizontal: 12,
+                borderRadius: 16,
+                backgroundColor: tc('#171A18', 'bg'),
+                borderWidth: 1,
+                borderColor: tc('rgba(232,236,231,0.1)', 'line'),
+              }}
+            >
+              {invites.data.invited_by ? (
+                <Pressable
+                  onPress={() => {
+                    const inviterId = invites.data?.invited_by?.id;
+                    if (inviterId && inviterId !== userIdParam) {
+                      router.push({ pathname: '/u/[id]', params: { id: inviterId } });
+                    }
+                  }}
+                  accessibilityRole="link"
+                  accessibilityLabel={`Invited to the chat by ${invites.data.invited_by.name || 'Member'}`}
+                  style={({ pressed }) => ({
+                    flex: 1,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 8,
+                    opacity: pressed ? 0.72 : 1,
+                  })}
+                >
+                  <Avatar
+                    name={invites.data.invited_by.name}
+                    path={invites.data.invited_by.avatar_path}
+                    seed={invites.data.invited_by.id}
+                    size={24}
+                  />
+                  <Txt size={13} lh={1.35} color={tc(MUTED, 'fg')} style={{ flex: 1 }}>
+                    Invited to the chat by{' '}
+                    <Txt size={13} weight={700} color="#FF00FF">
+                      {invites.data.invited_by.name || 'Member'}
+                    </Txt>
+                  </Txt>
+                </Pressable>
+              ) : null}
+
+              {invites.data.invited_by ? (
+                <View
+                  style={{
+                    width: 1,
+                    alignSelf: 'stretch',
+                    marginVertical: 2,
+                    backgroundColor: tc('rgba(232,236,231,0.1)', 'line'),
+                  }}
+                />
+              ) : null}
+
+              <Pressable
+                onPress={() => setBuildersOpen(true)}
+                accessibilityRole="link"
+                accessibilityLabel={`Added ${invites.data.invited_count} ${invites.data.invited_count === 1 ? 'builder' : 'builders'}`}
+                style={({ pressed }) => ({
+                  flex: invites.data?.invited_by ? undefined : 1,
+                  flexShrink: 0,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: invites.data?.invited_by ? 'flex-end' : 'space-between',
+                  gap: 4,
+                  opacity: pressed ? 0.7 : 1,
+                })}
+              >
+                <Txt size={13} weight={700} style={{ textDecorationLine: 'underline' }}>
+                  Added {invites.data.invited_count}{' '}
+                  {invites.data.invited_count === 1 ? 'builder' : 'builders'}
+                </Txt>
+                {!invites.data.invited_by ? (
+                  <Ionicons name="chevron-forward" size={16} color={tc(MUTED, 'fg')} />
+                ) : null}
+              </Pressable>
+            </View>
           ) : null}
 
           {socials.length ? (
@@ -434,6 +522,47 @@ export default function MemberProfile() {
           )}
         </ScrollView>
       )}
+      <Sheet
+        visible={buildersOpen}
+        onClose={() => setBuildersOpen(false)}
+        onClosed={afterSheet.flush}
+      >
+        <View style={{ gap: 14 }}>
+          <View style={{ gap: 3 }}>
+            <Txt size={18} weight={700}>
+              Added {invites.data?.invited_count ?? 0}{' '}
+              {(invites.data?.invited_count ?? 0) === 1 ? 'builder' : 'builders'}
+            </Txt>
+            <Txt size={13.5} color={tc(MUTED, 'fg')}>
+              Founders invited to htg.chat by {p?.name || 'this founder'}
+            </Txt>
+          </View>
+
+          {invites.data?.invited.length ? (
+            <View style={{ gap: 8 }}>
+              {invites.data.invited.map((founder) => (
+                <InvitedBuilderRow
+                  key={founder.id}
+                  founder={founder}
+                  onPress={() => {
+                    setBuildersOpen(false);
+                    if (founder.id !== userIdParam) {
+                      afterSheet.later(() =>
+                        router.push({ pathname: '/u/[id]', params: { id: founder.id } }),
+                      );
+                    }
+                  }}
+                />
+              ))}
+            </View>
+          ) : (
+            <Placeholder
+              title="No builders added yet"
+              body="Founders who join htg.chat using this invite code will show up here."
+            />
+          )}
+        </View>
+      </Sheet>
       <ReportSheet
         target={reporting ? { type: 'user', id: userIdParam } : null}
         onClose={() => setReporting(false)}
@@ -454,6 +583,7 @@ const SOCIAL_ICON: Record<string, keyof typeof Ionicons.glyphMap> = {
 };
 
 function SocialTile({ id, onPress }: { id: string; onPress: () => void }) {
+  useTheme();
   const icon = SOCIAL_ICON[id];
   return (
     <Pressable
@@ -483,6 +613,7 @@ function SocialTile({ id, onPress }: { id: string; onPress: () => void }) {
 }
 
 function TabLabel({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
+  useTheme();
   return (
     <Pressable
       onPress={onPress}
@@ -503,6 +634,7 @@ function TabLabel({ label, on, onPress }: { label: string; on: boolean; onPress:
 }
 
 function Placeholder({ title, body }: { title: string; body: string }) {
+  useTheme();
   return (
     <View
       style={{
@@ -521,5 +653,69 @@ function Placeholder({ title, body }: { title: string; body: string }) {
         {body}
       </Txt>
     </View>
+  );
+}
+
+function InvitedBuilderRow({
+  founder,
+  onPress,
+}: {
+  founder: InvitedBuilder;
+  onPress: () => void;
+}) {
+  useTheme();
+  const detail = [
+    founder.band_label
+      ? founder.band_label.startsWith('$')
+        ? `${founder.band_label} MRR`
+        : founder.band_label
+      : null,
+    founder.product_name ? `building ${founder.product_name}` : null,
+  ]
+    .filter(Boolean)
+    .join(' \u00B7 ');
+  const stamp = listStamp(founder.joined_at ?? founder.redeemed_at);
+
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      style={({ pressed }) => ({
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 11,
+        padding: 11,
+        borderRadius: 14,
+        backgroundColor: tc('#171A18', 'bg'),
+        borderWidth: 1,
+        borderColor: tc('rgba(232,236,231,0.08)', 'line'),
+        opacity: pressed ? 0.78 : 1,
+      })}
+    >
+      <Avatar name={founder.name} path={founder.avatar_path} seed={founder.id} size={40} />
+      <View style={{ flex: 1, gap: 2 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+          <Txt size={15} weight={700} numberOfLines={1} style={{ flexShrink: 1 }}>
+            {founder.name || 'Founder'}
+          </Txt>
+          {founder.is_official ? (
+            <Ionicons name="checkmark-circle" size={14} color={tc(htg.verified, 'fg')} />
+          ) : null}
+        </View>
+        {detail ? (
+          <Txt size={12.5} color={tc(MUTED, 'fg')} numberOfLines={1}>
+            {detail}
+          </Txt>
+        ) : null}
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+        {stamp ? (
+          <Txt font="mono" size={11} color={tc(MUTED, 'fg')}>
+            {stamp}
+          </Txt>
+        ) : null}
+        <Ionicons name="chevron-forward" size={16} color={tc(MUTED, 'fg')} />
+      </View>
+    </Pressable>
   );
 }

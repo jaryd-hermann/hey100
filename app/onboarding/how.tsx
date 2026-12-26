@@ -1,16 +1,17 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import React, { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Animated, Easing, Pressable, View } from 'react-native';
 
 import { Txt } from '@/components/ui/Txt';
 import { logOut } from '@/features/account/accountActions';
-import { useMe, useRefreshMe } from '@/features/account/useMe';
+import { useRefreshMe } from '@/features/account/useMe';
 import { StepButton, StepScreen, StickerCard } from '@/features/onboarding/StepScreen';
 import { openLegal } from '@/lib/legal';
 import { getSupabase } from '@/lib/supabase';
 
 const INK = '#111111';
+const TILTS = ['-1deg', '1deg', '-0.5deg'] as const;
 
 const RULES = [
   { title: 'Verify revenue.', body: 'You only talk to founders at your level, in your category.' },
@@ -18,15 +19,33 @@ const RULES = [
   { title: 'Peek up.', body: 'Read what groups earning more than you are saying.' },
 ];
 
-/** [O2] How it works, with the Terms (Apple 1.2) and AI consent (Apple 5.1.2) asks. */
+/** [O2] How htg.chat works, with the Terms (Apple 1.2) and AI consent (Apple 5.1.2) asks. */
 export default function How() {
   const router = useRouter();
-  const me = useMe();
   const refresh = useRefreshMe();
-  const [terms, setTerms] = useState(Boolean(me.data?.profile.terms_accepted_at));
-  const [consent, setConsent] = useState(Boolean(me.data?.profile.ai_consent_at));
+  const [terms, setTerms] = useState(true);
+  const [consent, setConsent] = useState(true);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const cards = useRef(RULES.map(() => new Animated.Value(0))).current;
+  useEffect(() => {
+    cards.forEach((v) => v.setValue(0));
+    const run = Animated.stagger(
+      120,
+      cards.map((v, i) =>
+        Animated.timing(v, {
+          toValue: 1,
+          duration: 380,
+          delay: i === 0 ? 180 : 0,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }),
+      ),
+    );
+    run.start();
+    return () => run.stop();
+  }, [cards]);
 
   const next = async () => {
     const db = getSupabase();
@@ -44,7 +63,7 @@ export default function How() {
     <StepScreen
       step="how"
       onBack={() => void logOut()}
-      title="How it works"
+      title="How htg.chat works"
       footer={
         <>
           {error ? (
@@ -57,21 +76,34 @@ export default function How() {
       }
     >
       <View style={{ gap: 14 }}>
-        {RULES.map((rule, i) => (
-          <StickerCard key={rule.title} style={{ flexDirection: 'row', gap: 14, transform: [{ rotate: `${[-1, 1, -0.5][i]}deg` }] }}>
-            <Txt font="mono" size={26} weight={700} color={INK}>
-              {i + 1}
-            </Txt>
-            <View style={{ flex: 1, gap: 4 }}>
-              <Txt size={17} weight={700} color={INK}>
-                {rule.title}
-              </Txt>
-              <Txt size={15} lh={1.4} color={INK}>
-                {rule.body}
-              </Txt>
-            </View>
-          </StickerCard>
-        ))}
+        {RULES.map((rule, i) => {
+          const v = cards[i];
+          const translateY = v.interpolate({ inputRange: [0, 1], outputRange: [22, 0] });
+          const scale = v.interpolate({ inputRange: [0, 1], outputRange: [0.95, 1] });
+          return (
+            <Animated.View
+              key={rule.title}
+              style={{
+                opacity: v,
+                transform: [{ translateY }, { scale }, { rotate: TILTS[i] }],
+              }}
+            >
+              <StickerCard style={{ flexDirection: 'row', gap: 14 }}>
+                <Txt font="mono" size={26} weight={700} color={INK}>
+                  {i + 1}
+                </Txt>
+                <View style={{ flex: 1, gap: 4 }}>
+                  <Txt size={17} weight={700} color={INK}>
+                    {rule.title}
+                  </Txt>
+                  <Txt size={15} lh={1.4} color={INK}>
+                    {rule.body}
+                  </Txt>
+                </View>
+              </StickerCard>
+            </Animated.View>
+          );
+        })}
       </View>
 
       <View style={{ gap: 10, paddingTop: 4 }}>

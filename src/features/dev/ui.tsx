@@ -9,6 +9,7 @@ import { DEV_ORANGE } from './api';
 import { tc } from '@/theme/color';
 
 export function DevPill() {
+  useTheme();
   return (
     <View
       style={{
@@ -26,6 +27,7 @@ export function DevPill() {
 }
 
 export function DevWarning({ children }: { children: string }) {
+  useTheme();
   return (
     <View
       style={{

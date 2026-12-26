@@ -15,11 +15,13 @@ import { PoolPane } from '@/features/peekPool/PoolPane';
 import { useFlag } from '@/lib/flags';
 import { htg, layout } from '@/theme/tokens';
 import { tc } from '@/theme/color';
+import { useTheme } from '@/theme/ThemeProvider';
 
 type Tab = 'bounties' | 'pool' | 'payouts';
 
 /** [E1] Earn: Bounties (default) / Peek Pool / Payouts. Each part sits behind its own flag. */
 export default function EarnTab() {
+  const { isDark } = useTheme();
   const bounties = useFlag('bounties');
   const pool = useFlag('peek_pool');
   const params = useLocalSearchParams<{ tab?: string; group?: string }>();
@@ -49,7 +51,7 @@ export default function EarnTab() {
             key: 'bounties' as const,
             label: 'Bounties',
             color: tc(htg.bounty, 'fg'),
-            ink: tc('#111111', 'fg'),
+            ink: isDark ? '#111111' : '#FFFFFF',
           },
         ]
       : []),
@@ -59,11 +61,16 @@ export default function EarnTab() {
             key: 'pool' as const,
             label: 'Peek Pool',
             color: tc(htg.pool, 'fg'),
-            ink: tc('#FFFFFF', 'fg'),
+            ink: '#FFFFFF',
           },
         ]
       : []),
-    { key: 'payouts', label: 'Payouts', color: tc(htg.verified, 'fg'), ink: tc('#111111', 'fg') },
+    {
+      key: 'payouts',
+      label: 'Payouts',
+      color: tc(htg.verified, 'fg'),
+      ink: isDark ? '#111111' : '#FFFFFF',
+    },
   ];
 
   const refresh = async () => {

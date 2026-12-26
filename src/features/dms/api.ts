@@ -12,6 +12,7 @@ import {
   type UploadControl,
 } from '@/features/chat/attachments';
 import type { ToastInput } from '@/components/ui/Toast';
+import { useAuth } from '@/features/auth/AuthProvider';
 import { getSupabase, type Db } from '@/lib/supabase';
 
 export type ThreadRow = {
@@ -63,7 +64,23 @@ export type DmMessage = {
 };
 
 export const THREADS_KEY = ['dm', 'threads'] as const;
+export const BROADCAST_KEY = ['dm', 'broadcast'] as const;
+export const BROADCAST_MEDIA_FOLDER = '00000000-0000-0000-0000-000000000001';
 export const dmKey = (threadId: string) => ['dm', threadId] as const;
+
+export type BroadcastDmRow = {
+  id: string;
+  sender_id: string;
+  body: string;
+  media: Media[];
+  recipient_count: number;
+  created_at: string;
+};
+
+export type BroadcastPreview = {
+  recipient_count: number;
+  broadcasts: BroadcastDmRow[];
+};
 
 function need(): Db {
   const db = getSupabase();
@@ -83,8 +100,10 @@ async function call<T>(fn: string, args: Record<string, unknown>): Promise<T> {
 }
 
 export function useThreads() {
+  const { userId } = useAuth();
   return useQuery({
-    queryKey: THREADS_KEY,
+    queryKey: [...THREADS_KEY, userId],
+    enabled: !!userId,
     queryFn: () => call<ThreadRow[]>('my_threads', {}),
   });
 }
@@ -187,6 +206,84 @@ export async function sendDm(
       p_quoted: quotedId ?? null,
       p_reply_to: replyToId ?? null,
     }),
+  );
+}
+
+type RawBroadcastPreview = {
+  recipient_count: number;
+  broadcasts: {
+    id: string;
+    sender_id: string;
+    body: string;
+    media: Partial<MediaRow>[];
+    recipient_count: number;
+    created_at: string;
+  }[];
+};
+
+export function useBroadcastPreview(enabled = true) {
+  const { userId, isAdmin } = useAuth();
+  return useQuery({
+    queryKey: [...BROADCAST_KEY, userId],
+    enabled: enabled && !!userId && isAdmin,
+    queryFn: async (): Promise<BroadcastPreview> => {
+      const db = need();
+      const raw = await call<RawBroadcastPreview>('admin_broadcast_preview', {});
+      const rows = raw?.broadcasts ?? [];
+      const allMedia: (MediaRow & { broadcast_id: string })[] = [];
+      for (const b of rows) {
+        const items = Array.isArray(b.media) ? b.media : [];
+        items.forEach((m) => {
+          allMedia.push({
+            broadcast_id: b.id,
+            kind: m.kind ?? 'image',
+            path: m.path ?? null,
+            mime: m.mime ?? null,
+            width: m.width ?? null,
+            height: m.height ?? null,
+            name: m.name ?? null,
+            size_bytes: m.size_bytes ?? null,
+            duration_ms: m.duration_ms ?? null,
+            poster_path: m.poster_path ?? null,
+            url: m.url ?? null,
+            preview_url: m.preview_url ?? null,
+          });
+        });
+      }
+      const toMedia = allMedia.length ? await signMedia(db, 'dm-media', allMedia) : null;
+      return {
+        recipient_count: raw?.recipient_count ?? 0,
+        broadcasts: rows.map((b) => ({
+          id: b.id,
+          sender_id: b.sender_id,
+          body: b.body,
+          recipient_count: b.recipient_count,
+          created_at: b.created_at,
+          media: toMedia
+            ? allMedia.filter((m) => m.broadcast_id === b.id).map(toMedia)
+            : [],
+        })),
+      };
+    },
+  });
+}
+
+export async function sendBroadcastDm(
+  userId: string,
+  body: string,
+  files: Attachment[],
+  upload?: UploadControl,
+) {
+  return sendWithAttachments(
+    'dm-media',
+    `${BROADCAST_MEDIA_FOLDER}/${userId}`,
+    files,
+    upload,
+    (media) =>
+      call<{ id: string; recipient_count: number; created_at: string }>('admin_broadcast_dm', {
+        p_body: body,
+        p_media: media,
+      }),
   );
 }
 

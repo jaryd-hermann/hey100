@@ -6,6 +6,7 @@ import { publicUrl } from '@/lib/supabase';
 
 import { Identicon } from './Identicon';
 import { tc } from '@/theme/color';
+import { useTheme } from '@/theme/ThemeProvider';
 
 type Person = { id: string; name: string | null; avatar_path: string | null };
 
@@ -21,6 +22,7 @@ export function AvatarStack({
   ring?: string;
   ringWidth?: number;
 }) {
+  useTheme();
   return (
     <View style={{ flexDirection: 'row' }}>
       {people.map((person, i) => (

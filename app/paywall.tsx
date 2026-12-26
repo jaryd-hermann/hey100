@@ -21,6 +21,7 @@ import {
   storeAccountLabel,
   storeName,
   syncPlan,
+  waitForPurchasesIdentity,
   type PaidPlan,
   type PlanIntro,
 } from '@/lib/purchases';
@@ -127,6 +128,23 @@ function PaywallScreen() {
     void getPlanPrices().then(setPrices);
     void getPlanIntros().then(setIntros);
   }, []);
+
+  // Re-check RevenueCat directly when landing on the hard paywall so a delayed or
+  // missed renewal webhook never strands a paying member after signing back in.
+  useEffect(() => {
+    if (upgrade) return;
+    let cancelled = false;
+    void (async () => {
+      await waitForPurchasesIdentity();
+      const synced = await syncPlan();
+      if (cancelled || !synced || synced === 'none') return;
+      await refresh();
+      if (!cancelled) router.replace('/(tabs)/chats');
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [upgrade, refresh, router]);
 
   const viewed = useRef(false);
   useEffect(() => {

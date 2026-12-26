@@ -10,10 +10,12 @@ import { htg } from '@/theme/tokens';
 
 import { dayMonth, type PoolBand, type PoolDay } from './api';
 import { tc } from '@/theme/color';
+import { useTheme } from '@/theme/ThemeProvider';
 
 const PEEK_BAR = '#4A504B';
 
 export function PoolCard({ children, style }: { children: React.ReactNode; style?: ViewStyle }) {
+  useTheme();
   return (
     <View
       style={[
@@ -33,8 +35,17 @@ export function PoolCard({ children, style }: { children: React.ReactNode; style
   );
 }
 
-/** White card with the ink outline and drop shadow. */
-export function InkCard({ children, style }: { children: React.ReactNode; style?: ViewStyle }) {
+/** White card, with optional flat style (no 3D ink outline or drop shadow). */
+export function InkCard({
+  children,
+  style,
+  flat,
+}: {
+  children: React.ReactNode;
+  style?: ViewStyle;
+  flat?: boolean;
+}) {
+  useTheme();
   return (
     <View
       style={[
@@ -42,14 +53,21 @@ export function InkCard({ children, style }: { children: React.ReactNode; style?
           padding: 14,
           borderRadius: 18,
           backgroundColor: tc('#FFFFFF', 'bg'),
-          borderWidth: 2,
-          borderColor: tc('#111111', 'line'),
-          shadowColor: '#000000',
-          shadowOpacity: 1,
-          shadowRadius: 0,
-          shadowOffset: { width: 0, height: 4 },
           gap: 9,
         },
+        flat
+          ? {
+              borderWidth: 1,
+              borderColor: tc(CARD_LINE, 'line'),
+            }
+          : {
+              borderWidth: 2,
+              borderColor: tc('#111111', 'line'),
+              shadowColor: '#000000',
+              shadowOpacity: 1,
+              shadowRadius: 0,
+              shadowOffset: { width: 0, height: 4 },
+            },
         style,
       ]}
     >
@@ -60,6 +78,7 @@ export function InkCard({ children, style }: { children: React.ReactNode; style?
 
 /** Stacked daily bars: peeks grey, eavesdrops pink, today highlighted. */
 export function PoolChart({ days, height = 90 }: { days: PoolDay[]; height?: number }) {
+  useTheme();
   const max = Math.max(1, ...days.map((d) => d.peeks + d.eavesdrops * 2));
   return (
     <View style={{ gap: 8 }}>
@@ -108,6 +127,7 @@ export function PoolChart({ days, height = 90 }: { days: PoolDay[]; height?: num
 }
 
 function Legend({ color, label }: { color: string; label: string }) {
+  useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
       <View style={{ width: 8, height: 8, borderRadius: 2, backgroundColor: color }} />
@@ -120,6 +140,7 @@ function Legend({ color, label }: { color: string; label: string }) {
 
 /** Top three bands peekers came from this month. */
 export function BandTiles({ bands }: { bands: PoolBand[] }) {
+  useTheme();
   if (!bands.length) return null;
   return (
     <View style={{ flexDirection: 'row', gap: 6 }}>
@@ -163,6 +184,7 @@ export function Pill({
   chevron?: boolean;
   height?: number;
 }) {
+  useTheme();
   return (
     <Pressable
       onPress={onPress}
@@ -198,6 +220,7 @@ const STEPS = [
 
 /** [E2b] First tap on Peek Pool: how it works. */
 export function PoolExplainer({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  useTheme();
   const insets = useSafeAreaInsets();
   return (
     <Modal
@@ -296,6 +319,7 @@ export function PoolExplainer({ visible, onClose }: { visible: boolean; onClose:
 
 /** Purple pool chip for the group header. */
 export function PoolChip({ cents, onPress }: { cents: string; onPress: () => void }) {
+  useTheme();
   return (
     <Pressable
       onPress={onPress}
@@ -312,8 +336,8 @@ export function PoolChip({ cents, onPress }: { cents: string; onPress: () => voi
         opacity: pressed ? 0.85 : 1,
       })}
     >
-      <Glyph source={glyphs.coin} size={16} color={tc('#FFFFFF', 'fg')} />
-      <Txt font="mono" size={12.5} weight={700} color={tc('#FFFFFF', 'fg')}>
+      <Glyph source={glyphs.coin} size={16} color="#FFFFFF" />
+      <Txt font="mono" size={12.5} weight={700} color="#FFFFFF">
         {cents}
       </Txt>
     </Pressable>

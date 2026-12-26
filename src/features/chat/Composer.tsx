@@ -20,7 +20,8 @@ import {
 } from './attachments';
 import { useDictation } from './useDictation';
 import { VideoNoteRecorder } from './VideoNoteRecorder';
-import { tc } from '@/theme/color';
+import { onYours, tc } from '@/theme/color';
+import { useTheme } from '@/theme/ThemeProvider';
 
 export type ComposerMode = 'answer' | 'chat' | 'thread' | 'dm';
 
@@ -43,6 +44,8 @@ export type ComposerProps = {
   panel?: { onClose: () => void } | null;
   /** Small link under the input row, e.g. "Vote on questions" [R7]. */
   footer?: { label: string; onPress: () => void } | null;
+  /** Optional override for the input placeholder. */
+  placeholder?: string;
 };
 
 const PLACEHOLDER: Record<ComposerMode, string> = {
@@ -66,7 +69,9 @@ export function Composer({
   videoNotes,
   panel,
   footer,
+  placeholder,
 }: ComposerProps) {
+  useTheme();
   const insets = useSafeAreaInsets();
   const [text, setText] = useState('');
   const [files, setFiles] = useState<Attachment[]>([]);
@@ -133,7 +138,9 @@ export function Composer({
       }
     } catch (e) {
       const message = e instanceof Error ? e.message : '';
-      if (controller.signal.aborted) {
+      if (message === 'send_cancelled') {
+        // Caller cancelled before sending (e.g. confirmation dialog); keep draft silently.
+      } else if (controller.signal.aborted) {
         setError(attachmentError('upload_cancelled'));
       } else {
         const offline = !message || /network|fetch|timed? ?out|offline|abort/i.test(message);
@@ -343,7 +350,7 @@ export function Composer({
               justifyContent: 'center',
             }}
           >
-            <Ionicons name="bulb" size={18} color={tc(htg.yoursInk, 'fg')} />
+            <Ionicons name="bulb" size={18} color={onYours(htg.yoursInk)} />
           </Pressable>
         ) : null}
         <Pressable
@@ -386,7 +393,7 @@ export function Composer({
               setText(v);
               if (error) setError(null);
             }}
-            placeholder={PLACEHOLDER[mode]}
+            placeholder={placeholder ?? PLACEHOLDER[mode]}
             placeholderTextColor={tc('#8E968F', 'fg')}
             multiline
             autoFocus={!!panel}
@@ -508,6 +515,7 @@ export function Composer({
 }
 
 function AttachmentThumb({ item }: { item: Attachment }) {
+  useTheme();
   if (item.kind === 'file') {
     return (
       <View

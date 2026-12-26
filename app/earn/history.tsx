@@ -12,11 +12,13 @@ import { BandTiles, Pill, PoolCard, PoolChart } from '@/features/peekPool/parts'
 import { useFlag } from '@/lib/flags';
 import { htg } from '@/theme/tokens';
 import { tc } from '@/theme/color';
+import { useTheme } from '@/theme/ThemeProvider';
 
 type Range = '14' | '30' | 'mine';
 
 /** [E4] Peek history: by band and time, never who. */
 export default function PeekHistoryScreen() {
+  useTheme();
   const { group } = useLocalSearchParams<{ group: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -104,6 +106,7 @@ export default function PeekHistoryScreen() {
 }
 
 function HistoryRow({ item }: { item: PoolHistoryItem }) {
+  useTheme();
   const newEavesdropper = item.kind === 'eavesdrop';
   const band = item.band_label ?? 'A';
   const title = newEavesdropper

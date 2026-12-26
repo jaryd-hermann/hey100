@@ -93,8 +93,32 @@ h1 {
   border: 1.5px solid transparent;
 }
 .btn.accent { background: var(--accent); color: var(--accent-ink); border-color: var(--ink); }
+.btn.white { background: #ffffff; color: #111111; border-color: transparent; font-weight: 700; }
+.btn.pill { height: 56px; border-radius: 999px; }
 .btn.surface { background: var(--surface); color: var(--ink); border-color: var(--line); }
 .btn.ghost { color: var(--muted); height: 40px; }
+.invite-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.invite-head h1 { margin: 0; }
+.invite-avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 999px;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: var(--raised);
+}
+.invite-avatar.fallback {
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 22px;
+  color: var(--ink);
+}
 .code {
   font-family: "JetBrains Mono", ui-monospace, monospace;
   font-size: 18px;

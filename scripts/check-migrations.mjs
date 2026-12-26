@@ -3113,3 +3113,107 @@ check(
   (await one(`select app.placement_ok('${fx}', '${benGroup}') as ok`)).ok === false &&
     (await one(`select app.placement_ok('${fx}', '${fxGroup}') as ok`)).ok === true,
 );
+
+// Broadcast DM (admin hermannjaryd@gmail.com only).
+check(
+  'non-admin cannot preview broadcast DM',
+  (await errorOf(as(dmLo, `select public.admin_broadcast_preview()`))) === 'not_admin',
+);
+await db.exec(`update profiles set is_admin = true where id = '${dmLo}'`);
+check(
+  'other admin email cannot preview or send broadcast DM',
+  (await errorOf(as(dmLo, `select public.admin_broadcast_preview()`))) === 'not_admin' &&
+    (await errorOf(as(dmLo, `select public.admin_broadcast_dm('nope', '[]'::jsonb)`))) === 'not_admin',
+);
+await db.exec(`update profiles set is_admin = false where id = '${dmLo}'`);
+
+const bcBefore = (await as(jaryd, `select public.admin_broadcast_preview() as r`))[0].r;
+const bcMediaPath = `00000000-0000-0000-0000-000000000001/${jaryd}/announcement.jpg`;
+const bcSent = (
+  await as(
+    jaryd,
+    `select public.admin_broadcast_dm('Big update for everyone!', '[{"kind":"image","path":"${bcMediaPath}","mime":"image/jpeg","width":800,"height":600}]'::jsonb) as r`,
+  )
+)[0].r;
+check(
+  'broadcast DM delivers to every real non-banned user and excludes fixtures',
+  bcSent.recipient_count === bcBefore.recipient_count &&
+    bcSent.recipient_count > 0 &&
+    Number(
+      (
+        await one(
+          `select count(*) as n from dm_messages where sender_id = '${jaryd}' and body = 'Big update for everyone!'`,
+        )
+      ).n,
+    ) === bcSent.recipient_count &&
+    Number(
+      (
+        await one(
+          `select count(*) as n from dm_messages m join dm_threads t on t.id = m.thread_id where m.body = 'Big update for everyone!' and (t.user_a = '${fx}' or t.user_b = '${fx}')`,
+        )
+      ).n,
+    ) === 0,
+);
+const dmLoThread = (await one(`select app.dm_thread_between('${jaryd}', '${dmLo}') as id`)).id;
+check(
+  'broadcast DM creates/unhides a regular DM thread and enqueues a dm push',
+  !!dmLoThread &&
+    (await one(`select hidden from dm_participants where thread_id = '${dmLoThread}' and user_id = '${dmLo}'`)).hidden ===
+      false &&
+    Number(
+      (
+        await one(
+          `select count(*) as n from app.push_outbox where user_id = '${dmLo}' and event = 'dm' and body like '%Big update for everyone!%'`,
+        )
+      ).n,
+    ) >= 1,
+);
+const bcCopyId = (
+  await one(
+    `select id from dm_messages where thread_id = '${dmLoThread}' and sender_id = '${jaryd}' and body = 'Big update for everyone!' limit 1`,
+  )
+).id;
+const delPaths = (await as(jaryd, `select public.delete_dm('${bcCopyId}') as p`))[0].p;
+check(
+  'deleting one recipient copy of a broadcast DM keeps shared broadcast media intact',
+  Array.isArray(delPaths) && delPaths.length === 0,
+);
+const bcAfter = (await as(jaryd, `select public.admin_broadcast_preview() as r`))[0].r;
+check(
+  'broadcast history records sent broadcasts for hermannjaryd@gmail.com',
+  bcAfter.broadcasts.length === 1 &&
+    bcAfter.broadcasts[0].body === 'Big update for everyone!' &&
+    bcAfter.broadcasts[0].recipient_count === bcSent.recipient_count,
+);
+
+// Public profile invite provenance (inviter + invited builders feed).
+const piCode = (await one(`select code from invite_codes where user_id = '${dmHi}'`)).code;
+await db.exec(`
+  insert into invite_redemptions (code, inviter_id, invitee_id)
+  values ('${piCode}', '${dmHi}', '${dmLo}')
+  on conflict (invitee_id) do update set code = excluded.code, inviter_id = excluded.inviter_id;
+`);
+const piInvitee = (await as(tom, `select public.profile_invites('${dmLo}') as r`))[0].r;
+const piInviter = (await as(tom, `select public.profile_invites('${dmHi}') as r`))[0].r;
+check(
+  'profile_invites returns inviter for the invitee and invited builders feed for the inviter (no MRR)',
+  piInvitee?.invited_by?.id === dmHi &&
+    piInviter?.invited_count >= 1 &&
+    piInviter.invited.some((x) => x.id === dmLo && x.band_label === '$1–5k' && x.mrr_cents === undefined),
+);
+await db.exec(`
+  insert into invite_redemptions (code, inviter_id, invitee_id)
+  values ('${piCode}', '${dmHi}', '${fx}')
+  on conflict (invitee_id) do nothing;
+`);
+const piNoFx = (await as(tom, `select public.profile_invites('${dmHi}') as r`))[0].r;
+check(
+  'profile_invites hides fixture invitees from real founders (D56)',
+  !piNoFx.invited.some((x) => x.id === fx),
+);
+
+if (failures) {
+  console.error(`\n${failures} check(s) failed`);
+  process.exit(1);
+}
+console.log('\nAll checks (including Broadcast DM & profile invites) passed.');

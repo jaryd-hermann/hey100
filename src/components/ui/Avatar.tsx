@@ -6,6 +6,7 @@ import { publicUrl } from '@/lib/supabase';
 
 import { Identicon } from './Identicon';
 import { tc } from '@/theme/color';
+import { useTheme } from '@/theme/ThemeProvider';
 
 /** Round photo, or a pixel identicon seeded by the user id (falls back to the name). */
 export function Avatar({
@@ -23,6 +24,7 @@ export function Avatar({
   ring?: string;
   ringWidth?: number;
 }) {
+  useTheme();
   return (
     <View
       style={{

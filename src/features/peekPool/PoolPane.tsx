@@ -22,11 +22,13 @@ import {
 } from './api';
 import { BandTiles, InkCard, Pill, PoolCard, PoolChart, PoolExplainer } from './parts';
 import { tc } from '@/theme/color';
+import { useTheme } from '@/theme/ThemeProvider';
 
 const PLAN_NAME: Record<string, string> = { member: 'Member', pro: 'Pro', ultimate: 'Ultimate' };
 
 /** [E2][E2a] Earn → Peek Pool: the group's pool this month and your eligibility or share. */
 export function PoolPane({ initialGroup }: { initialGroup?: string | null }) {
+  useTheme();
   const router = useRouter();
   const [group, setGroup] = useState<string | null>(initialGroup ?? null);
   const [picking, setPicking] = useState(false);
@@ -193,6 +195,7 @@ export function PoolPane({ initialGroup }: { initialGroup?: string | null }) {
 }
 
 function PoolSummary({ p }: { p: PeekPool }) {
+  useTheme();
   const groupPct = p.gross_cents > 0 ? Math.round((p.group_cents / p.gross_cents) * 100) : p.pct;
   return (
     <PoolCard>
@@ -263,6 +266,7 @@ function PoolSummary({ p }: { p: PeekPool }) {
 }
 
 function ShareCard({ p, onPress }: { p: PeekPool; onPress: () => void }) {
+  useTheme();
   const me = useMe().data;
   const plan = PLAN_NAME[p.me.plan ?? ''] ?? 'Pro';
   return (
@@ -294,6 +298,7 @@ function ShareCard({ p, onPress }: { p: PeekPool; onPress: () => void }) {
 }
 
 function Check({ done }: { done: boolean }) {
+  useTheme();
   return (
     <View
       style={{
@@ -323,6 +328,7 @@ function Step({
   sub: string;
   children?: React.ReactNode;
 }) {
+  useTheme();
   return (
     <View style={{ flexDirection: 'row', gap: 11, alignItems: 'flex-start' }}>
       <Check done={done} />
@@ -341,12 +347,13 @@ function Step({
 
 /** [E2a] Pro or Ultimate · 10 answers here · one full-price renewal. */
 function Eligibility({ p, onUpgrade }: { p: PeekPool; onUpgrade: () => void }) {
+  useTheme();
   const m = p.me;
   const answered = Math.min(m.answers, m.answers_needed);
   const done = [m.pro_or_ultimate, m.answers >= m.answers_needed, m.renewed].filter(Boolean).length;
   const plan = PLAN_NAME[m.plan ?? ''];
   return (
-    <InkCard>
+    <InkCard flat>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <Txt font="mono" size={10.5} weight={600} tracking={1} color={tc('#5B625C', 'fg')}>
           YOUR ELIGIBILITY

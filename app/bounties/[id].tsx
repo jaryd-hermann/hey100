@@ -36,6 +36,7 @@ import { inviteLink } from '@/lib/links';
 import { openLink } from '@/lib/openLink';
 import { htg } from '@/theme/tokens';
 import { tc } from '@/theme/color';
+import { useTheme } from '@/theme/ThemeProvider';
 
 /** More slots than this draw as a proportional bar instead of one segment each. */
 const MAX_SEGMENTS = 20;
@@ -50,6 +51,7 @@ export default function BountyRoute() {
 
 /** [B2] One bounty: how it counts, who's on it, your link, and accept. */
 function BountyDetail() {
+  useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -86,6 +88,7 @@ function BountyDetail() {
 }
 
 function DarkBack() {
+  useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   return (
@@ -113,6 +116,7 @@ function Detail({
   myBand: string | null;
   meBand: string | null;
 }) {
+  useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const toast = useToast();
@@ -287,6 +291,7 @@ function Detail({
 }
 
 function Step({ n, title, body }: { n: number; title: string; body: string }) {
+  useTheme();
   return (
     <View style={{ flexDirection: 'row', gap: 11, alignItems: 'flex-start' }}>
       <View
@@ -317,6 +322,7 @@ function Step({ n, title, body }: { n: number; title: string; body: string }) {
 
 /** Your invite link, as in Jaryd's DM ([B2b]). */
 function LinkCard({ code }: { code: string }) {
+  useTheme();
   const toast = useToast();
   return (
     <View
@@ -381,6 +387,7 @@ function LinkCard({ code }: { code: string }) {
 }
 
 function Blocked({ text }: { text: string }) {
+  useTheme();
   return (
     <View
       style={{

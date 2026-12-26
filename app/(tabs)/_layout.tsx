@@ -18,6 +18,7 @@ import { useAuth } from '@/features/auth/AuthProvider';
 import { useFlag } from '@/lib/flags';
 import { layout } from '@/theme/tokens';
 import { tc } from '@/theme/color';
+import { useTheme } from '@/theme/ThemeProvider';
 
 const TABS: { name: string; label: string; Icon: React.FC<TabIconProps> }[] = [
   { name: 'chats', label: 'Chats', Icon: ChatsIcon },
@@ -63,6 +64,7 @@ const SPRING = { useNativeDriver: true, damping: 18, stiffness: 190, mass: 0.9 }
 
 /** Floating glass pill (as on Hey100) with a yellow tile that slides between tabs; swipe or tap. */
 function TabBar({ state, navigation, hidden }: BottomTabBarProps & { hidden: string[] }) {
+  useTheme();
   const routes = state.routes.filter(
     (r) => !hidden.includes(r.name) && TABS.some((t) => t.name === r.name),
   );

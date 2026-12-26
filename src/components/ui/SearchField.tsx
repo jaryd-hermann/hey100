@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import React from 'react';
+import React, { useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 
 import { useTheme } from '@/theme/ThemeProvider';
@@ -14,6 +14,7 @@ export type SearchFieldProps = {
 /** Filters a long list in place, so a question with fifty answers stays usable. */
 export function SearchField({ value, onChangeText, placeholder = 'Search' }: SearchFieldProps) {
   const { c } = useTheme();
+  const [focused, setFocused] = useState(false);
 
   return (
     <View
@@ -25,8 +26,8 @@ export function SearchField({ value, onChangeText, placeholder = 'Search' }: Sea
         paddingHorizontal: 14,
         backgroundColor: c.surface,
         borderRadius: radii.input,
-        borderWidth: 1.5,
-        borderColor: c.line,
+        borderWidth: focused ? 2 : 1.5,
+        borderColor: focused ? '#00FF00' : c.line,
       }}
     >
       <Ionicons name="search" size={17} color={c.muted} />
@@ -36,6 +37,8 @@ export function SearchField({ value, onChangeText, placeholder = 'Search' }: Sea
         onChangeText={onChangeText}
         placeholder={placeholder}
         placeholderTextColor={c.muted}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
         autoCorrect={false}
         autoCapitalize="none"
         returnKeyType="search"

@@ -1,11 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
+import * as Clipboard from 'expo-clipboard';
 import { Image } from 'expo-image';
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, TextInput, View } from 'react-native';
 
 import { Glyph, glyphs } from '@/components/brand/Glyph';
 import { Avatar } from '@/components/ui/Avatar';
 import { Field } from '@/components/ui/Field';
+import { LaserOutline } from '@/components/ui/LaserOutline';
 import { Sheet } from '@/components/ui/Sheet';
 import { Txt } from '@/components/ui/Txt';
 import { checkInviteCode, type Inviter } from '@/features/invites/pendingInvite';
@@ -48,6 +50,19 @@ const firstName = (name: string | null | undefined) =>
 const memberSince = (iso: string | null) =>
   iso ? new Date(iso).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : null;
 
+/** Pulls an htg.chat invite code out of a raw code, invite URL, or shared invite text. */
+function extractInviteCode(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const text = raw.trim();
+  if (!text) return null;
+  const fromUrl = text.match(/htg\.chat\/i\/([A-Z0-9-]{4,20})/i);
+  if (fromUrl) return fromUrl[1].toUpperCase();
+  const personal = text.match(/\b(HTG-[A-Z2-9]{4}-[A-Z2-9]{2,4})\b/i);
+  if (personal) return personal[1].toUpperCase();
+  if (/^DEMOHTG$/i.test(text)) return 'DEMOHTG';
+  return null;
+}
+
 export function SignInSheet({
   visible,
   onClose,
@@ -67,6 +82,8 @@ export function SignInSheet({
 }) {
   const [step, setStep] = useState<Step>('code');
   const [code, setCode] = useState(initialCode ?? '');
+  const codeRef = useRef(code);
+  codeRef.current = code;
   const [codeError, setCodeError] = useState<string | null>(null);
   const [inviter, setInviter] = useState<{
     inviter: Inviter;
@@ -94,11 +111,15 @@ export function SignInSheet({
     }
   };
 
-  const submitCode = async () => {
-    if (!code.trim()) return setCodeError('Enter your invite code.');
+  const autoChecked = useRef(false);
+
+  const submitCode = async (override?: string, { silent = false }: { silent?: boolean } = {}) => {
+    const candidate = (override ?? code).trim().toUpperCase();
+    if (!candidate) return setCodeError('Enter your invite code.');
+    setCode(candidate);
     setCodeError(null);
     setStep('checking');
-    const status = await checkInviteCode(code).catch(() => ({ valid: false as const }));
+    const status = await checkInviteCode(candidate).catch(() => ({ valid: false as const }));
     if (status.valid) {
       setInviter({
         inviter: status.inviter,
@@ -107,10 +128,46 @@ export function SignInSheet({
       });
       setStep('auth');
     } else {
-      setCodeError('That code isn\u2019t valid. Check it and try again.');
+      if (!silent) setCodeError('That code isn\u2019t valid. Check it and try again.');
       setStep('code');
     }
   };
+
+  // Auto-apply a universal-link code or a code copied from htg.chat/i/<code> on the web.
+  useEffect(() => {
+    if (!visible) {
+      autoChecked.current = false;
+      return;
+    }
+    if (autoChecked.current || step !== 'code') return;
+    autoChecked.current = true;
+
+    const fromLink = extractInviteCode(initialCode);
+    if (fromLink) {
+      void submitCode(fromLink);
+      return;
+    }
+    if (codeRef.current.trim()) return;
+
+    let cancelled = false;
+    // Wait until the modal finishes presenting so an iOS paste prompt never conflicts
+    // with the sheet presentation or steals focus from the input.
+    const timer = setTimeout(() => {
+      if (cancelled || codeRef.current.trim()) return;
+      void Clipboard.hasStringAsync()
+        .then((has) => (has && !cancelled ? Clipboard.getStringAsync() : ''))
+        .then((text) => {
+          if (cancelled || codeRef.current.trim()) return;
+          const detected = extractInviteCode(text);
+          if (detected) void submitCode(detected, { silent: true });
+        })
+        .catch(() => {});
+    }, 350);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [visible, initialCode]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const alreadyMember = () => {
     setInviter(null);
@@ -169,7 +226,7 @@ export function SignInSheet({
               <TextInput
                 value={code}
                 onChangeText={(v) => {
-                  setCode(v.toUpperCase());
+                  setCode(v);
                   setCodeError(null);
                 }}
                 placeholder="CODE"
@@ -198,13 +255,15 @@ export function SignInSheet({
                   {codeError}
                 </Txt>
               ) : null}
-              <PillButton
-                dark
-                label="Access htg.chat"
-                icon={<Glyph source={glyphs.unlock} size={19} color="#FFFFFF" />}
-                disabled={!code.trim()}
-                onPress={() => void submitCode()}
-              />
+              <LaserOutline color="#00FF00" radius={27} active={Boolean(code.trim())}>
+                <PillButton
+                  dark
+                  label="Access htg.chat"
+                  icon={<Glyph source={glyphs.unlock} size={19} color="#FFFFFF" />}
+                  disabled={!code.trim()}
+                  onPress={() => void submitCode()}
+                />
+              </LaserOutline>
               <PillButton label={'Login, I\u2019m already a member'} onPress={alreadyMember} />
               {onNoCode ? (
                 <Txt

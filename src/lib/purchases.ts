@@ -50,6 +50,7 @@ type PurchasesModule = {
 };
 
 let booted = false;
+let pendingIdentity: Promise<void> = Promise.resolve();
 
 /** Apple key on iOS, Google key on Android. Never cross-wire — wrong store key breaks billing. */
 function revenueCatKey(): string | undefined {
@@ -107,20 +108,33 @@ export function initPurchases(): void {
 }
 
 /** The RevenueCat app user id must be the Supabase user id; the webhook relies on it. */
-export async function loginPurchases(userId: string): Promise<void> {
-  try {
-    await sdk()?.logIn(userId);
-  } catch (error) {
-    console.warn('[purchases] login failed:', error);
-  }
+export function loginPurchases(userId: string): Promise<void> {
+  const next = pendingIdentity.then(async () => {
+    try {
+      await sdk()?.logIn(userId);
+    } catch (error) {
+      console.warn('[purchases] login failed:', error);
+    }
+  });
+  pendingIdentity = next;
+  return next;
 }
 
-export async function logoutPurchases(): Promise<void> {
-  try {
-    await sdk()?.logOut();
-  } catch {
-    // A stale binary or an already-anonymous user should not block sign-out.
-  }
+export function logoutPurchases(): Promise<void> {
+  const next = pendingIdentity.then(async () => {
+    try {
+      await sdk()?.logOut();
+    } catch {
+      // A stale binary or an already-anonymous user should not block sign-out.
+    }
+  });
+  pendingIdentity = next;
+  return next;
+}
+
+/** Waits for any in-flight RevenueCat logIn/logOut to settle before reading or syncing entitlements. */
+export function waitForPurchasesIdentity(): Promise<void> {
+  return pendingIdentity;
 }
 
 /** Read by name so the project's current offering can stay on the old Hey100 set. */

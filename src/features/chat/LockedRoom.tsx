@@ -6,6 +6,7 @@ import { Glyph, glyphs } from '@/components/brand/Glyph';
 import { Txt } from '@/components/ui/Txt';
 import { htg } from '@/theme/tokens';
 import { tc } from '@/theme/color';
+import { useTheme } from '@/theme/ThemeProvider';
 
 const STAND_IN = [0.62, 0.78, 0.5, 0.86, 0.58, 0.72, 0.66, 0.8, 0.54, 0.7];
 
@@ -23,10 +24,11 @@ export function LockedRoom({
   height: number;
   chipTop?: number;
 }) {
+  useTheme();
   return (
     <View
       style={{
-        height: Math.max(height - 16, 320),
+        height: Math.max(height, 320),
         overflow: 'hidden',
         paddingHorizontal: 14,
         paddingTop: 16,
@@ -90,10 +92,6 @@ export function LockedRoom({
             height: 42,
             borderRadius: 21,
             backgroundColor: tc('#FFFFFF', 'bg'),
-            shadowColor: '#000',
-            shadowOpacity: 0.5,
-            shadowRadius: 0,
-            shadowOffset: { width: 0, height: 3 },
           }}
         >
           <Glyph source={glyphs.lockSolid} size={14} color={tc('#111111', 'fg')} />

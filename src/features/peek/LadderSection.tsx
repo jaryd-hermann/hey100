@@ -8,12 +8,14 @@ import { htg } from '@/theme/tokens';
 
 import type { Ladder, LadderRow } from './useLadder';
 import { tc } from '@/theme/color';
+import { useTheme } from '@/theme/ThemeProvider';
 
 const MUTED = '#8E968F';
 const OTHERS_PREVIEW = 2;
 
 /** [R3] "htg.ladder" card (your category) plus "Other categories" with See all. */
 export function LadderSection({ ladder }: { ladder: Ladder }) {
+  useTheme();
   const [showAll, setShowAll] = useState(false);
   if (!ladder.own.length && !ladder.others.length) return null;
   const others = showAll ? ladder.others : ladder.others.slice(0, OTHERS_PREVIEW);
@@ -76,6 +78,7 @@ function Header({
   right: string | null;
   onPress?: () => void;
 }) {
+  useTheme();
   return (
     <View
       style={{
@@ -100,6 +103,7 @@ function Header({
 
 /** Hairline between rows, starting after the lock circle. */
 function Divider() {
+  useTheme();
   return (
     <View
       style={{
@@ -113,6 +117,7 @@ function Divider() {
 }
 
 function LadderItem({ row }: { row: LadderRow }) {
+  useTheme();
   const router = useRouter();
   return (
     <Pressable
@@ -166,7 +171,7 @@ function LadderItem({ row }: { row: LadderRow }) {
                 backgroundColor: tc(htg.eavesdrop, 'bg'),
               }}
             >
-              <Txt font="mono" size={8.5} weight={700} color={tc('#FFFFFF', 'fg')}>
+              <Txt font="mono" size={8.5} weight={700} color="#FFFFFF">
                 EAVESDROPPING
               </Txt>
             </View>
@@ -196,6 +201,7 @@ const STATE_LABEL: Record<LadderRow['state'], string> = {
 
 /** Every populated group above offers the peek; the group screen explains what that takes on your plan. */
 function StateBadge({ row }: { row: LadderRow }) {
+  useTheme();
   if (row.state === 'empty') return null;
   if (row.state === 'eavesdropping')
     return (

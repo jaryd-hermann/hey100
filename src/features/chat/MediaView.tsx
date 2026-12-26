@@ -21,6 +21,7 @@ import { Glyph, glyphs } from '@/components/brand/Glyph';
 import { Txt } from '@/components/ui/Txt';
 import { PoolDmCard } from '@/features/peekPool/PoolDmCard';
 import { openLink } from '@/lib/openLink';
+import { useTheme } from '@/theme/ThemeProvider';
 import { htg } from '@/theme/tokens';
 
 import { formatBytes, formatDuration, type Media } from './attachments';
@@ -655,9 +656,11 @@ function ViewerMenuRow({
 
 /** Opens in the in-app browser (PDFs, Office and iWork files preview there); share saves or forwards it. */
 function FileCard({ item, mine }: { item: Media; mine: boolean }) {
+  const { isDark } = useTheme();
   const [sharing, setSharing] = useState(false);
-  const ink = mine ? '#111111' : '#FFFFFF';
-  const sub = mine ? '#555555' : '#8E968F';
+  const lightMine = mine && !isDark;
+  const ink = lightMine ? '#FFFFFF' : mine ? '#111111' : isDark ? '#FFFFFF' : '#0E100F';
+  const sub = lightMine ? 'rgba(255,255,255,0.78)' : mine ? '#555555' : '#8E968F';
   const ext = (item.name?.split('.').pop() ?? '').toUpperCase().slice(0, 5);
 
   const share = async () => {
@@ -693,7 +696,13 @@ function FileCard({ item, mine }: { item: Media; mine: boolean }) {
         gap: 10,
         padding: 10,
         borderRadius: 12,
-        backgroundColor: mine ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.06)',
+        backgroundColor: lightMine
+          ? 'rgba(255,255,255,0.14)'
+          : mine
+            ? 'rgba(0,0,0,0.06)'
+            : isDark
+              ? 'rgba(255,255,255,0.06)'
+              : 'rgba(0,0,0,0.06)',
       }}
     >
       <Glyph source={glyphs.file} size={28} color={ink} />

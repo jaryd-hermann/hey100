@@ -1,7 +1,7 @@
 import { BlurView } from 'expo-blur';
 import { useRouter } from 'expo-router';
-import React from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { ActivityIndicator, Animated, Easing, View } from 'react-native';
 
 import { Glyph, glyphs } from '@/components/brand/Glyph';
 import { AvatarStack } from '@/components/ui/AvatarStack';
@@ -9,6 +9,7 @@ import { Identicon } from '@/components/ui/Identicon';
 import { Txt } from '@/components/ui/Txt';
 import { useRefreshMe } from '@/features/account/useMe';
 import type { PendingGroup } from '@/features/chat/usePendingGroup';
+import { AnimatedTitle } from '@/features/onboarding/AnimatedTitle';
 import { StepButton, StepScreen } from '@/features/onboarding/StepScreen';
 import { placementError, usePlacement, type Placement } from '@/features/onboarding/usePlacement';
 import { formatXp } from '@/features/revenue/api';
@@ -70,16 +71,28 @@ export default function Placed() {
       back={false}
       title={
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', rowGap: 8 }}>
-          <TitleText>You're in </TitleText>
+          <TitleText text="You're in " startIndex={0} />
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <BandSticker label={p.band_label} />
-            <TitleText>{words.length ? `${attached} ` : `${attached}.`}</TitleText>
+            <BandSticker label={p.band_label} startIndex={10} />
+            <TitleText
+              text={words.length ? `${attached} ` : `${attached}.`}
+              startIndex={10 + p.band_label.length}
+            />
           </View>
-          {words.map((word, i) => (
-            <TitleText key={`${word}-${i}`}>
-              {`${word}${i === words.length - 1 ? '.' : ' '}`}
-            </TitleText>
-          ))}
+          {words.map((word, i) => {
+            const prefixLen =
+              10 +
+              p.band_label.length +
+              (words.length ? attached.length + 1 : attached.length + 1) +
+              words.slice(0, i).reduce((sum, w) => sum + w.length + 1, 0);
+            return (
+              <TitleText
+                key={`${word}-${i}`}
+                text={`${word}${i === words.length - 1 ? '.' : ' '}`}
+                startIndex={prefixLen}
+              />
+            );
+          })}
         </View>
       }
       footer={
@@ -270,16 +283,25 @@ function PendingPlaced({
       back={false}
       title={
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', rowGap: 8 }}>
-          <TitleText>You unlocked the </TitleText>
+          <TitleText text="You unlocked the " startIndex={0} />
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <BandSticker label={pending.band_label} />
-            <TitleText> </TitleText>
+            <BandSticker label={pending.band_label} startIndex={17} />
+            <TitleText text=" " startIndex={17 + pending.band_label.length} />
           </View>
-          {words.map((word, i) => (
-            <TitleText key={`${word}-${i}`}>
-              {`${word}${i === words.length - 1 ? '' : ' '}`}
-            </TitleText>
-          ))}
+          {words.map((word, i) => {
+            const prefixLen =
+              17 +
+              pending.band_label.length +
+              1 +
+              words.slice(0, i).reduce((sum, w) => sum + w.length + 1, 0);
+            return (
+              <TitleText
+                key={`${word}-${i}`}
+                text={`${word}${i === words.length - 1 ? '' : ' '}`}
+                startIndex={prefixLen}
+              />
+            );
+          })}
         </View>
       }
       footer={<StepButton step="placed" label="Continue" onPress={onNext} />}
@@ -365,10 +387,29 @@ function PendingPlaced({
   );
 }
 
-function BandSticker({ label }: { label: string }) {
+function BandSticker({ label, startIndex = 0 }: { label: string; startIndex?: number }) {
+  const anim = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    anim.setValue(0);
+    const run = Animated.timing(anim, {
+      toValue: 1,
+      duration: 280,
+      delay: startIndex * 22,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    });
+    run.start();
+    return () => run.stop();
+  }, [anim, label, startIndex]);
+
+  const translateY = anim.interpolate({ inputRange: [0, 1], outputRange: [10, 0] });
+  const scale = anim.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] });
+
   return (
-    <View
+    <Animated.View
       style={{
+        opacity: anim,
+        transform: [{ translateY }, { scale }],
         backgroundColor: '#FFFFFF',
         borderWidth: 3,
         borderColor: INK,
@@ -380,8 +421,8 @@ function BandSticker({ label }: { label: string }) {
         shadowOffset: { width: 0, height: 5 },
       }}
     >
-      <TitleText>{label}</TitleText>
-    </View>
+      <TitleText text={label} startIndex={startIndex} />
+    </Animated.View>
   );
 }
 
@@ -412,11 +453,9 @@ function QuestionCard({ text }: { text: string | null }) {
   );
 }
 
-function TitleText({ children }: { children: React.ReactNode }) {
+function TitleText({ text, startIndex = 0 }: { text: string; startIndex?: number }) {
   return (
-    <Txt font="mono" size={32} weight={500} color={INK} tracking={-1.5} lh={1.1}>
-      {children}
-    </Txt>
+    <AnimatedTitle text={text} color={INK} size={32} tracking={-1.5} lh={1.1} startIndex={startIndex} />
   );
 }
 

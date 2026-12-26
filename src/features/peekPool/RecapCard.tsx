@@ -8,9 +8,11 @@ import { htg } from '@/theme/tokens';
 
 import { weekRange, type GroupRecapSummary } from './api';
 import { tc } from '@/theme/color';
+import { useTheme } from '@/theme/ThemeProvider';
 
 /** [WR1] Weekly recap card at the top of the group chat. */
 export function RecapCard({ recap, onPress }: { recap: GroupRecapSummary; onPress: () => void }) {
+  useTheme();
   const s = recap.stats;
   const big = s.new_members > 0 || s.peeks >= 20;
   return (
@@ -61,6 +63,7 @@ export function RecapCard({ recap, onPress }: { recap: GroupRecapSummary; onPres
 }
 
 function Tile({ value, label }: { value: string; label: string }) {
+  useTheme();
   return (
     <View
       style={{

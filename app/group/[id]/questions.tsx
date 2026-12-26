@@ -8,9 +8,11 @@ import { Txt } from '@/components/ui/Txt';
 import { useAllQuestions, useGroupState } from '@/features/chat/api';
 import { QuestionRow } from '@/features/chat/QuestionRow';
 import { tc } from '@/theme/color';
+import { useTheme } from '@/theme/ThemeProvider';
 
 /** Every question this group has had: a directory of the chat instead of scrolling back. */
 export default function QuestionsScreen() {
+  useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const groupId = String(id);
   const router = useRouter();

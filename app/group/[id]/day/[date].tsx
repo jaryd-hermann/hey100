@@ -26,10 +26,12 @@ import { useMessageActions } from '@/features/chat/useMessageActions';
 import { LADDER_KEY } from '@/features/peek/useLadder';
 import { formatXp } from '@/features/revenue/api';
 import { htg } from '@/theme/tokens';
-import { tc } from '@/theme/color';
+import { onYours, tc } from '@/theme/color';
+import { useTheme } from '@/theme/ThemeProvider';
 
 /** [Q1] One day's question with every answer. Tap an answer to open its thread. */
 export default function DayScreen() {
+  useTheme();
   const { id, date } = useLocalSearchParams<{ id: string; date: string }>();
   const groupId = String(id);
   const router = useRouter();
@@ -139,21 +141,21 @@ export default function DayScreen() {
                   gap: 7,
                 }}
               >
-                <Txt font="mono" size={10.5} weight={700} color={tc('#3A3A14', 'fg')} tracking={1}>
+                <Txt font="mono" size={10.5} weight={700} color={onYours('#3A3A14', 'rgba(255,255,255,0.78)')} tracking={1}>
                   {dayLabel(day.date, s?.today?.date)}
                 </Txt>
                 <Txt
                   font="mono"
                   size={18}
                   weight={500}
-                  color={tc('#111111', 'fg')}
+                  color={onYours()}
                   lh={1.28}
                   tracking={-0.4}
                 >
                   {day.text}
                 </Txt>
                 {day.asked_by ? (
-                  <Txt size={12} color={tc('#3A3A14', 'fg')}>
+                  <Txt size={12} color={onYours('#3A3A14', 'rgba(255,255,255,0.78)')}>
                     Asked by {day.asked_by}
                   </Txt>
                 ) : null}
@@ -271,6 +273,7 @@ function Stat({
   eye?: boolean;
   accent?: boolean;
 }) {
+  useTheme();
   return (
     <View
       style={{

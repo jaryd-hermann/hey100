@@ -9,9 +9,11 @@ import { htg } from '@/theme/tokens';
 
 import { formatMoney, maxPayout, useBountiesBoard } from './api';
 import { tc } from '@/theme/color';
+import { useTheme } from '@/theme/ThemeProvider';
 
 /** [B0] Chats entry: only with the flag on, the server switch on and a live bounty. */
 export function BountiesBanner() {
+  useTheme();
   const on = useFlag('bounties');
   const router = useRouter();
   const board = useBountiesBoard({ enabled: on });

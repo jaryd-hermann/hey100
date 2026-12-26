@@ -194,7 +194,7 @@ async function sessionFromRedirect(url: string): Promise<SignInOutcome> {
 export async function signOut(): Promise<void> {
   await AsyncStorage.removeItem(ONBOARDED_KEY).catch(() => {});
   logoutOneSignal();
-  void logoutPurchases();
+  await logoutPurchases();
   const db = getSupabase();
   if (db) await db.auth.signOut();
 }

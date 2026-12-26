@@ -22,7 +22,7 @@ import { BandChip, BountyButton, CARD, CARD_LINE, MUTED } from '@/features/bount
 import { shareInvite } from '@/features/invites/api';
 import { htg, layout } from '@/theme/tokens';
 import { colorTheme, tc } from '@/theme/color';
-import { statusBarFor } from '@/theme/ThemeProvider';
+import { statusBarFor, useTheme } from '@/theme/ThemeProvider';
 
 /**
  * [B1] Live bounties, highest reward first; tap one for the detail and accept.
@@ -35,6 +35,7 @@ export function Board({
   inTab?: boolean;
   embedded?: boolean;
 }) {
+  useTheme();
   const router = useRouter();
   const safe = useSafeAreaInsets();
   // In the tab, the footer has to clear the floating tab bar instead of the home indicator.
@@ -186,6 +187,7 @@ function HeaderPill({
   icon?: boolean;
   onPress: () => void;
 }) {
+  useTheme();
   return (
     <Pressable
       onPress={onPress}
@@ -219,6 +221,7 @@ function BountyCard({
   mine: boolean;
   onPress: () => void;
 }) {
+  useTheme();
   return (
     <Pressable
       onPress={onPress}
@@ -282,6 +285,7 @@ function BountyCard({
 }
 
 function Notice({ text }: { text: string }) {
+  useTheme();
   return (
     <View
       style={{

@@ -18,6 +18,7 @@ import { Txt } from '@/components/ui/Txt';
 import { setEavesdrop, type GroupState } from '@/features/chat/api';
 import { htg } from '@/theme/tokens';
 import { tc } from '@/theme/color';
+import { useTheme } from '@/theme/ThemeProvider';
 
 const PERKS = [
   'Follow their chat with full history',
@@ -38,6 +39,7 @@ export function EavesdropSheet({
   onClose: () => void;
   onChanged: () => Promise<unknown>;
 }) {
+  useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const toast = useToast();

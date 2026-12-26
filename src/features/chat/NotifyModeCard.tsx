@@ -14,6 +14,7 @@ import {
   type NotifyMode,
 } from './api';
 import { tc } from '@/theme/color';
+import { useTheme } from '@/theme/ThemeProvider';
 
 const OPTIONS: {
   mode: NotifyMode;
@@ -37,6 +38,7 @@ const OPTIONS: {
 
 /** [G8] How this group notifies you (D46). Polls and today's question always push. */
 export function NotifyModeCard({ groupId }: { groupId: string }) {
+  useTheme();
   const queryClient = useQueryClient();
   const toast = useToast();
   const key = groupNotifyKey(groupId);

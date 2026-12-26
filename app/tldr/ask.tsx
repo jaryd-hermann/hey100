@@ -30,13 +30,15 @@ import {
 } from '@/features/tldr/api';
 import { listStamp } from '@/lib/time';
 import { htg } from '@/theme/tokens';
-import { tc } from '@/theme/color';
+import { onYours, tc } from '@/theme/color';
+import { useTheme } from '@/theme/ThemeProvider';
 
 const MUTED = '#8E968F';
 type Turn = { question: string; result?: AskResult; error?: string; partial?: string };
 
 /** [R10] Ask TLDR. Answers come only from answers you can read, with the founders cited. */
 export default function AskTldr() {
+  useTheme();
   const router = useRouter();
   const { q: initial } = useLocalSearchParams<{ q?: string }>();
   const insets = useSafeAreaInsets();
@@ -216,7 +218,7 @@ export default function AskTldr() {
                 backgroundColor: tc(htg.yours, 'bg'),
               }}
             >
-              <Txt size={14} lh={1.4} color={tc('#111', 'fg')}>
+              <Txt size={14} lh={1.4} color={onYours()}>
                 {t.question}
               </Txt>
             </View>
@@ -411,6 +413,7 @@ export default function AskTldr() {
 }
 
 function Suggestion({ label, onPress }: { label: string; onPress: () => void }) {
+  useTheme();
   return (
     <Pressable
       onPress={onPress}
@@ -431,6 +434,7 @@ function Suggestion({ label, onPress }: { label: string; onPress: () => void }) 
 }
 
 function CitationCard({ c, onPress }: { c: Citation; onPress: () => void }) {
+  useTheme();
   const mrr = authorMrr(c.author);
   return (
     <Pressable

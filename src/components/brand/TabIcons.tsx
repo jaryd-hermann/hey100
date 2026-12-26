@@ -3,6 +3,7 @@ import React from 'react';
 
 import { htg } from '@/theme/tokens';
 import { tc } from '@/theme/color';
+import { useTheme } from '@/theme/ThemeProvider';
 
 export type TabIconProps = {
   size?: number;
@@ -11,6 +12,7 @@ export type TabIconProps = {
 
 /** Black on the yellow active pill; dimmed white when idle. */
 function TabGlyph({ source, size = 20, active }: TabIconProps & { source: ImageSource }) {
+  useTheme();
   return (
     <Image
       source={source}

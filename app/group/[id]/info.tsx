@@ -33,11 +33,13 @@ import { formatXp } from '@/features/revenue/api';
 import { ReportSheet } from '@/features/safety/ReportSheet';
 import { htg } from '@/theme/tokens';
 import { tc } from '@/theme/color';
+import { useTheme } from '@/theme/ThemeProvider';
 
 const PREVIEW = 6;
 
 /** [G8] Group info. */
 export default function GroupInfo() {
+  useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const groupId = String(id);
   const router = useRouter();
@@ -354,6 +356,7 @@ function Action({
   danger?: boolean;
   onPress: () => void;
 }) {
+  useTheme();
   return (
     <Pressable
       onPress={onPress}
@@ -377,6 +380,7 @@ function Action({
 }
 
 function Stat({ label, value }: { label: string; value: string }) {
+  useTheme();
   return (
     <View
       style={{

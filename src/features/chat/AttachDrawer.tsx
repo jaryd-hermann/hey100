@@ -27,7 +27,8 @@ import {
 } from './attachments';
 import { GifPicker } from './GifPicker';
 import { camera, documentPicker, mediaLibrary } from './nativeMedia';
-import { tc } from '@/theme/color';
+import { onYours, tc } from '@/theme/color';
+import { useTheme } from '@/theme/ThemeProvider';
 
 /** Resolves picked items once the drawer has closed (native pickers can't open over a modal). */
 export type PickLoader = () => Promise<Attachment[]>;
@@ -99,6 +100,7 @@ export function AttachDrawer({
   onPoll,
   onVideoNote,
 }: Props) {
+  useTheme();
   const { width } = useWindowDimensions();
   const [view, setView] = useState<View_>('main');
   const [access, setAccess] = useState<Access>('unknown');
@@ -471,7 +473,7 @@ export function AttachDrawer({
                           }}
                         >
                           {on ? (
-                            <Txt size={11} weight={700} color={tc('#111111', 'fg')}>
+                            <Txt size={11} weight={700} color={onYours()}>
                               {index + 1}
                             </Txt>
                           ) : null}
@@ -494,7 +496,7 @@ export function AttachDrawer({
                     justifyContent: 'center',
                   }}
                 >
-                  <Txt size={16} weight={700} color={tc('#111111', 'fg')}>
+                  <Txt size={16} weight={700} color={onYours()}>
                     {addLabel}
                   </Txt>
                 </Pressable>
@@ -554,6 +556,7 @@ function MenuRow({
   onPress: () => void;
   divider?: boolean;
 }) {
+  useTheme();
   return (
     <Pressable
       onPress={onPress}

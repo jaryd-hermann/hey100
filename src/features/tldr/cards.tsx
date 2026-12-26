@@ -18,7 +18,8 @@ import {
   type TldrQuestion,
   type TldrTheme,
 } from './api';
-import { tc } from '@/theme/color';
+import { onYours, tc } from '@/theme/color';
+import { useTheme } from '@/theme/ThemeProvider';
 
 const MUTED = '#8E968F';
 const CARD = '#171A18';
@@ -47,6 +48,7 @@ function Kicker({ children, color = tc(MUTED, 'bg') }: { children: string; color
 }
 
 function PeekPill({ open }: { open?: boolean }) {
+  useTheme();
   return (
     <View
       style={{
@@ -68,6 +70,7 @@ function PeekPill({ open }: { open?: boolean }) {
 }
 
 function TopPeekedTag() {
+  useTheme();
   return (
     <View
       style={{
@@ -89,6 +92,7 @@ function TopPeekedTag() {
 }
 
 function AuthorLine({ author, size = 24 }: { author: TldrAuthor | null; size?: number }) {
+  useTheme();
   const router = useRouter();
   if (!author) return null;
   const mrr = authorMrr(author);
@@ -131,6 +135,7 @@ function useOpen() {
 }
 
 export function QuestionCard({ q }: { q: TldrQuestion }) {
+  useTheme();
   const open = useOpen();
   const locked = q.above > 0 && !q.readable;
   return (
@@ -196,6 +201,7 @@ export function QuestionCard({ q }: { q: TldrQuestion }) {
 }
 
 function AnswerPill() {
+  useTheme();
   return (
     <View
       style={{
@@ -206,7 +212,7 @@ function AnswerPill() {
         justifyContent: 'center',
       }}
     >
-      <Txt size={11.5} weight={700} color={tc('#111', 'fg')}>
+      <Txt size={11.5} weight={700} color={onYours()}>
         Answer to read
       </Txt>
     </View>
@@ -214,6 +220,7 @@ function AnswerPill() {
 }
 
 export function AnswerCard({ a }: { a: TldrAnswer }) {
+  useTheme();
   const open = useOpen();
   const pink = a.eavesdropped;
   return (
@@ -270,10 +277,11 @@ export function AnswerCard({ a }: { a: TldrAnswer }) {
 }
 
 export function InsightCard({ i }: { i: TldrInsight }) {
+  useTheme();
   const pink = i.eavesdropped && !i.yours;
   const group = i.kind === 'group_insight';
   const bg = pink ? tc(htg.eavesdrop, 'bg') : group ? tc(htg.yours, 'bg') : tc(CARD, 'bg');
-  const ink = pink ? tc('#FFFFFF', 'fg') : group ? tc('#111', 'fg') : tc('#E8ECE7', 'fg');
+  const ink = pink ? '#FFFFFF' : group ? onYours() : tc('#E8ECE7', 'fg');
   const kicker = group
     ? `${i.yours ? 'Your group' : (i.label ?? 'Group')}${i.theme_label ? ` · ${i.theme_label}` : ''}`
     : `Across groups · ${i.theme_label ?? 'Theme'}`;
@@ -288,7 +296,15 @@ export function InsightCard({ i }: { i: TldrInsight }) {
         gap: 6,
       }}
     >
-      <Kicker color={group ? (pink ? tc('#FFFFFF', 'fg') : tc('#3A3A14', 'fg')) : tc(MUTED, 'fg')}>
+      <Kicker
+        color={
+          group
+            ? pink
+              ? '#FFFFFF'
+              : onYours('#3A3A14', 'rgba(255,255,255,0.78)')
+            : tc(MUTED, 'fg')
+        }
+      >
         {kicker}
       </Kicker>
       <Txt font="mono" size={15} weight={500} lh={1.25} color={ink}>
@@ -304,11 +320,12 @@ export function InsightCard({ i }: { i: TldrInsight }) {
 }
 
 export function SavedCard({ b, onUnsave }: { b: Bookmark; onUnsave?: () => void }) {
+  useTheme();
   const open = useOpen();
   const tag = b.mine
-    ? { bg: tc(htg.yours, 'bg'), fg: tc('#111', 'fg') }
+    ? { bg: tc(htg.yours, 'bg'), fg: onYours() }
     : b.eavesdropped
-      ? { bg: tc(htg.eavesdrop, 'bg'), fg: tc('#FFF', 'fg') }
+      ? { bg: tc(htg.eavesdrop, 'bg'), fg: '#FFFFFF' }
       : { bg: tc('#000', 'bg'), fg: tc('#FFF', 'fg') };
   return (
     <Pressable
@@ -361,6 +378,7 @@ export function SavedCard({ b, onUnsave }: { b: Bookmark; onUnsave?: () => void 
 }
 
 export function ThemeCard({ t, onPress }: { t: TldrTheme; onPress: () => void }) {
+  useTheme();
   const ink = THEME_INK[t.color.toUpperCase()] ?? tc('#FFFFFF', 'fg');
   return (
     <Pressable
@@ -405,6 +423,7 @@ export function ThemeCard({ t, onPress }: { t: TldrTheme; onPress: () => void })
 }
 
 export function ThemeRow({ t, onPress }: { t: TldrTheme; onPress: () => void }) {
+  useTheme();
   return (
     <Pressable
       onPress={onPress}

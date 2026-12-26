@@ -6,7 +6,8 @@ import { Txt } from '@/components/ui/Txt';
 import { htg } from '@/theme/tokens';
 
 import type { GroupDay } from './api';
-import { tc } from '@/theme/color';
+import { onYours, tc } from '@/theme/color';
+import { useTheme } from '@/theme/ThemeProvider';
 
 /** "2026-11-24" → "TUE 24 NOV", read as a calendar date (no timezone shift). */
 export function dayLabel(date: string, today?: string): string {
@@ -37,6 +38,7 @@ export function DayDivider({
   /** Readable days open their question page. */
   onOpen?: (day: GroupDay) => void;
 }) {
+  useTheme();
   const isToday = day.date === today;
   const open = day.readable && onOpen ? () => onOpen(day) : undefined;
   return (
@@ -105,8 +107,8 @@ export function DayDivider({
                   borderRadius: 16,
                 }}
               >
-                <Ionicons name="lock-closed" size={12} color={tc(htg.yoursInk, 'fg')} />
-                <Txt size={13} weight={700} color={tc(htg.yoursInk, 'fg')}>
+                <Ionicons name="lock-closed" size={12} color={onYours(htg.yoursInk)} />
+                <Txt size={13} weight={700} color={onYours(htg.yoursInk)}>
                   Answer to unlock
                 </Txt>
               </Pressable>
@@ -134,6 +136,7 @@ export function TodayCard({
   today?: string;
   onPress: () => void;
 }) {
+  useTheme();
   return (
     <View style={{ paddingHorizontal: 14, paddingTop: 14, paddingBottom: 8 }}>
       <Pressable
@@ -151,14 +154,14 @@ export function TodayCard({
           opacity: pressed ? 0.85 : 1,
         })}
       >
-        <Txt font="mono" size={10.5} weight={600} color={tc('#3A3A14', 'fg')} tracking={1}>
+        <Txt font="mono" size={10.5} weight={600} color={onYours('#3A3A14', 'rgba(255,255,255,0.78)')} tracking={1}>
           {dayLabel(day.date, today)}
         </Txt>
         <Txt
           font="mono"
           size={16}
           weight={500}
-          color={tc('#111111', 'fg')}
+          color={onYours()}
           lh={1.25}
           tracking={-0.4}
         >
@@ -167,10 +170,10 @@ export function TodayCard({
         <View
           style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
         >
-          <Txt size={12} weight={600} color={tc('#111111', 'fg')}>
+          <Txt size={12} weight={600} color={onYours()}>
             {day.answers} answered{day.answered ? ' · you answered \u2713' : ''}
           </Txt>
-          <Txt size={12} weight={700} color={tc('#111111', 'fg')}>
+          <Txt size={12} weight={700} color={onYours()}>
             Answers ›
           </Txt>
         </View>
@@ -180,6 +183,7 @@ export function TodayCard({
 }
 
 export function NewDivider() {
+  useTheme();
   return (
     <View
       style={{

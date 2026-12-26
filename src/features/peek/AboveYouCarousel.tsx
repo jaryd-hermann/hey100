@@ -9,6 +9,7 @@ import { htg } from '@/theme/tokens';
 
 import type { Ladder, LadderRow } from './useLadder';
 import { tc } from '@/theme/color';
+import { useTheme } from '@/theme/ThemeProvider';
 
 const MAX_CARDS = 6;
 
@@ -25,6 +26,7 @@ const locked = (row: LadderRow) => row.state !== 'peeked_today' && row.state !==
 
 /** [R5] "Answered today above you": swipeable peek cards in the group chat once you've answered. */
 export function AboveYouCarousel({ rows }: { rows: LadderRow[] }) {
+  useTheme();
   const router = useRouter();
   return (
     <View

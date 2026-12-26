@@ -16,6 +16,7 @@ import { config } from '@/lib/config';
 
 import type { Attachment } from './attachments';
 import { tc } from '@/theme/color';
+import { useTheme } from '@/theme/ThemeProvider';
 
 type GiphyImage = { url: string; width: string; height: string };
 type GiphyGif = {
@@ -52,6 +53,7 @@ export function toGifAttachment(g: GiphyGif): Attachment {
 
 /** GIPHY search + trending. Tapping a GIF picks it. */
 export function GifPicker({ onPick }: { onPick: (gif: Attachment) => void }) {
+  useTheme();
   const { width, height } = useWindowDimensions();
   const [query, setQuery] = useState('');
   const [gifs, setGifs] = useState<GiphyGif[]>([]);

@@ -7,6 +7,7 @@ import { Txt } from '@/components/ui/Txt';
 import { useToast } from '@/components/ui/Toast';
 import { captureEvent } from '@/lib/analytics';
 import { blockedPhrase } from '@/lib/contentFilter';
+import { useTheme } from '@/theme/ThemeProvider';
 import { htg } from '@/theme/tokens';
 
 import {
@@ -31,6 +32,7 @@ type Props = {
 
 /** A poll inside a chat bubble (D45). Results update live via the group channel. */
 export function PollCard({ poll, question, mine, onLongPress }: Props) {
+  const { isDark } = useTheme();
   const toast = useToast();
   const [local, setLocal] = useState(poll);
   const [adding, setAdding] = useState(false);
@@ -52,10 +54,15 @@ export function PollCard({ poll, question, mine, onLongPress }: Props) {
     return () => clearTimeout(t);
   });
 
-  const ink = mine ? tc('#111111', 'fg') : tc('#FFFFFF', 'fg');
-  const sub = mine ? tc('#555555', 'bg') : tc('#8E968F', 'bg');
-  const track = mine ? tc('rgba(0,0,0,0.08)', 'bg') : tc('rgba(255,255,255,0.08)', 'bg');
-  const fill = mine ? tc('#111111', 'fg') : tc(htg.verified, 'fg');
+  const lightMine = mine && !isDark;
+  const ink = lightMine ? '#FFFFFF' : mine ? '#111111' : tc('#FFFFFF', 'fg');
+  const sub = lightMine ? 'rgba(255,255,255,0.78)' : mine ? '#555555' : tc('#8E968F', 'fg');
+  const track = lightMine
+    ? 'rgba(255,255,255,0.2)'
+    : mine
+      ? 'rgba(0,0,0,0.08)'
+      : tc('rgba(255,255,255,0.08)', 'bg');
+  const fill = lightMine ? '#FFFFFF' : mine ? '#111111' : tc(htg.verified, 'fg');
   const ended = pollEndsText(local) === 'Final results';
   const canVote = local.can_vote && !ended;
   const leader = Math.max(0, ...local.options.map((o) => o.votes));
@@ -170,7 +177,7 @@ export function PollCard({ poll, question, mine, onLongPress }: Props) {
                           : 'ellipse-outline'
                     }
                     size={22}
-                    color={chosen ? (mine ? tc('#111111', 'fg') : tc(htg.verified, 'fg')) : sub}
+                    color={chosen ? fill : sub}
                   />
                 ) : null}
                 <Txt
@@ -186,7 +193,7 @@ export function PollCard({ poll, question, mine, onLongPress }: Props) {
                   <AvatarStack
                     people={o.voters.slice(0, 3)}
                     size={18}
-                    ring={mine ? tc('#FFFFFF', 'bg') : tc('#232825', 'bg')}
+                    ring={lightMine ? '#2E5CFF' : mine ? '#FFFFFF' : tc('#232825', 'bg')}
                     ringWidth={1.5}
                   />
                 ) : null}
@@ -272,7 +279,7 @@ export function PollCard({ poll, question, mine, onLongPress }: Props) {
             accessibilityRole="button"
             style={{ alignSelf: 'flex-start' }}
           >
-            <Txt size={14} weight={600} color={mine ? tc('#111111', 'fg') : tc(htg.yours, 'fg')}>
+            <Txt size={14} weight={600} color={lightMine ? '#FFFFFF' : mine ? '#111111' : tc(htg.yours, 'fg')}>
               + Add option
             </Txt>
           </Pressable>

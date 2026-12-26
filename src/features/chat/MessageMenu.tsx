@@ -11,6 +11,7 @@ import type { ChatMessage } from './api';
 import { MessageRow } from './MessageRow';
 import { ReactionBar } from './ReactionBar';
 import { tc } from '@/theme/color';
+import { useTheme } from '@/theme/ThemeProvider';
 
 const EDIT_MINUTES = 15;
 const DANGER = '#FF6B61';
@@ -55,6 +56,7 @@ export function MessageMenu({
   onReact: (message: ChatMessage, emoji: string) => void;
   onAction: (message: ChatMessage, action: MenuAction) => void;
 }) {
+  useTheme();
   const insets = useSafeAreaInsets();
   // Keeps the Modal mounted while it fades out so iOS reports onDismiss.
   const [last, setLast] = useState(open);

@@ -6,6 +6,7 @@ import { Pressable, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Wordmark } from '@/components/brand/Logo';
+import { LaserOutline } from '@/components/ui/LaserOutline';
 import { Txt } from '@/components/ui/Txt';
 import { ME_KEY, type Me } from '@/features/account/useMe';
 import { SignInSheet } from '@/features/auth/SignInSheet';
@@ -211,22 +212,24 @@ function WelcomeScreen() {
       <View
         style={{ position: 'absolute', left: 24, right: 24, bottom: insets.bottom + 20, gap: 10 }}
       >
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => setSigningIn(true)}
-          style={({ pressed }) => ({
-            height: 56,
-            borderRadius: 28,
-            backgroundColor: '#FFFFFF',
-            alignItems: 'center',
-            justifyContent: 'center',
-            opacity: pressed ? 0.85 : 1,
-          })}
-        >
-          <Txt size={16} weight={700} color={htg.sticker}>
-            Continue
-          </Txt>
-        </Pressable>
+        <LaserOutline color="#00FF00" radius={28}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setSigningIn(true)}
+            style={({ pressed }) => ({
+              height: 56,
+              borderRadius: 28,
+              backgroundColor: '#FFFFFF',
+              alignItems: 'center',
+              justifyContent: 'center',
+              opacity: pressed ? 0.85 : 1,
+            })}
+          >
+            <Txt size={16} weight={700} color={htg.sticker}>
+              Continue
+            </Txt>
+          </Pressable>
+        </LaserOutline>
         <Txt
           size={14.5}
           weight={600}

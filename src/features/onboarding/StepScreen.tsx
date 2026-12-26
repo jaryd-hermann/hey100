@@ -3,8 +3,8 @@ import * as Haptics from 'expo-haptics';
 import type { ImageSource } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import React, { useEffect } from 'react';
-import { KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Glyph } from '@/components/brand/Glyph';
@@ -13,6 +13,7 @@ import { captureEvent } from '@/lib/analytics';
 import { ThemeOverride } from '@/theme/ThemeProvider';
 import { radii, shift } from '@/theme/tokens';
 
+import { AnimatedTitle } from './AnimatedTitle';
 import { inkOn, STEP_COLOR, STEP_ROUTE, STEPS, type StepId } from './steps';
 
 /** Inputs on a bright step sit on white so they read; on dark ones they keep the app chrome. */
@@ -45,6 +46,7 @@ export function StepScreen({
   footer,
   back = true,
   onBack,
+  avoidKeyboardFooter = true,
 }: {
   step: StepId;
   title: React.ReactNode;
@@ -54,11 +56,23 @@ export function StepScreen({
   back?: boolean;
   /** Used when there is no screen to go back to, e.g. the first step. */
   onBack?: () => void;
+  /** When false, the footer stays pinned at the bottom behind the keyboard while typing. */
+  avoidKeyboardFooter?: boolean;
 }) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const index = STEPS.indexOf(step);
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
   useEffect(() => captureEvent('onboarding_step_viewed', { step, index }), [step, index]);
+  useEffect(() => {
+    if (avoidKeyboardFooter || Platform.OS !== 'android') return;
+    const show = Keyboard.addListener('keyboardDidShow', () => setKeyboardOpen(true));
+    const hide = Keyboard.addListener('keyboardDidHide', () => setKeyboardOpen(false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, [avoidKeyboardFooter]);
   // After a relaunch the stack starts mid-onboarding; walking back keeps How it
   // works (and its Delete account link) reachable from every step.
   const fallback =
@@ -67,79 +81,95 @@ export function StepScreen({
   const bg = STEP_COLOR[step];
   const { ink, light, c } = paletteFor(bg);
 
+  const headerAndBody = (
+    <>
+      <View style={{ paddingTop: insets.top + 6, paddingHorizontal: 20, gap: 12 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, height: 36 }}>
+          {canBack ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Back"
+              hitSlop={12}
+              onPress={() => (router.canGoBack() ? router.back() : fallback?.())}
+              style={{ width: 28, height: 36, justifyContent: 'center' }}
+            >
+              <Ionicons name="chevron-back" size={26} color={ink} />
+            </Pressable>
+          ) : null}
+          <View style={{ flex: 1, flexDirection: 'row', gap: 4 }}>
+            {STEPS.map((id, i) => (
+              <View
+                key={id}
+                style={{
+                  flex: 1,
+                  height: 4,
+                  borderRadius: 2,
+                  backgroundColor: ink,
+                  opacity: i <= index ? 1 : 0.2,
+                }}
+              />
+            ))}
+          </View>
+        </View>
+      </View>
+
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        contentContainerStyle={{
+          paddingHorizontal: 20,
+          paddingTop: 8,
+          paddingBottom: 24,
+          gap: 20,
+        }}
+      >
+        <View style={{ gap: 10 }}>
+          {typeof title === 'string' ? (
+            <AnimatedTitle text={title} color={ink} />
+          ) : (
+            title
+          )}
+          {subtitle ? (
+            <Txt size={15.5} lh={1.45} color={ink} style={{ opacity: 0.75 }}>
+              {subtitle}
+            </Txt>
+          ) : null}
+        </View>
+        {children}
+      </ScrollView>
+    </>
+  );
+
+  const footerNode =
+    footer && !(Platform.OS === 'android' && !avoidKeyboardFooter && keyboardOpen) ? (
+      <View
+        style={{
+          paddingHorizontal: 20,
+          paddingTop: 10,
+          paddingBottom: insets.bottom + 12,
+          gap: 10,
+        }}
+      >
+        {footer}
+      </View>
+    ) : null;
+
   return (
     <ThemeOverride c={c} isDark={!light}>
       <StatusBar style={light ? 'dark' : 'light'} />
-      <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: bg }}>
-        <View style={{ paddingTop: insets.top + 6, paddingHorizontal: 20, gap: 12 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, height: 36 }}>
-            {canBack ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Back"
-                hitSlop={12}
-                onPress={() => (router.canGoBack() ? router.back() : fallback?.())}
-                style={{ width: 28, height: 36, justifyContent: 'center' }}
-              >
-                <Ionicons name="chevron-back" size={26} color={ink} />
-              </Pressable>
-            ) : null}
-            <View style={{ flex: 1, flexDirection: 'row', gap: 4 }}>
-              {STEPS.map((id, i) => (
-                <View
-                  key={id}
-                  style={{
-                    flex: 1,
-                    height: 4,
-                    borderRadius: 2,
-                    backgroundColor: ink,
-                    opacity: i <= index ? 1 : 0.2,
-                  }}
-                />
-              ))}
-            </View>
-          </View>
+      {avoidKeyboardFooter ? (
+        <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: bg }}>
+          {headerAndBody}
+          {footerNode}
+        </KeyboardAvoidingView>
+      ) : (
+        <View style={{ flex: 1, backgroundColor: bg }}>
+          <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+            {headerAndBody}
+          </KeyboardAvoidingView>
+          {footerNode}
         </View>
-
-        <ScrollView
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{
-            paddingHorizontal: 20,
-            paddingTop: 8,
-            paddingBottom: 24,
-            gap: 20,
-          }}
-        >
-          <View style={{ gap: 10 }}>
-            {typeof title === 'string' ? (
-              <Txt font="mono" size={30} weight={500} color={ink} tracking={-1.4} lh={1.12}>
-                {title}
-              </Txt>
-            ) : (
-              title
-            )}
-            {subtitle ? (
-              <Txt size={15.5} lh={1.45} color={ink} style={{ opacity: 0.75 }}>
-                {subtitle}
-              </Txt>
-            ) : null}
-          </View>
-          {children}
-        </ScrollView>
-
-        {footer ? (
-          <View
-            style={{
-              paddingHorizontal: 20,
-              paddingTop: 10,
-              paddingBottom: insets.bottom + 12,
-              gap: 10,
-            }}
-          >
-            {footer}
-          </View>
-        ) : null}
-      </KeyboardAvoidingView>
+      )}
     </ThemeOverride>
   );
 }

@@ -403,6 +403,7 @@ function Bubble({
   onLongPress: () => void;
   onReact: (emoji: string) => void;
 }) {
+  const { isDark } = useTheme();
   const reactions = Object.entries(m.reactions);
   // A lone video note sits on the background, like Telegram, not inside a bubble.
   const bare =
@@ -422,7 +423,9 @@ function Bubble({
           backgroundColor: bare
             ? 'transparent'
             : mine
-              ? tc(htg.mineBubble, 'bg')
+              ? isDark
+                ? htg.mineBubble
+                : '#2E5CFF'
               : tc(htg.otherBubble, 'bg'),
           borderRadius: 18,
           paddingHorizontal: bare ? 0 : 14,
@@ -440,9 +443,15 @@ function Bubble({
               <View
                 style={{
                   borderLeftWidth: 3,
-                  borderLeftColor: mine ? tc('rgba(0,0,0,0.35)', 'line') : tc('#E8ECE7', 'line'),
+                  borderLeftColor: mine
+                    ? isDark
+                      ? 'rgba(0,0,0,0.35)'
+                      : 'rgba(255,255,255,0.65)'
+                    : tc('#E8ECE7', 'line'),
                   backgroundColor: mine
-                    ? tc('rgba(0,0,0,0.06)', 'bg')
+                    ? isDark
+                      ? 'rgba(0,0,0,0.06)'
+                      : 'rgba(255,255,255,0.14)'
                     : tc('rgba(255,255,255,0.06)', 'bg'),
                   borderRadius: 8,
                   paddingVertical: 6,
@@ -450,12 +459,16 @@ function Bubble({
                   gap: 2,
                 }}
               >
-                <Txt size={12} weight={700} color={mine ? tc('#333', 'fg') : tc('#E8ECE7', 'fg')}>
+                <Txt
+                  size={12}
+                  weight={700}
+                  color={mine ? (isDark ? '#333' : '#FFFFFF') : tc('#E8ECE7', 'fg')}
+                >
                   {replyName}
                 </Txt>
                 <Txt
                   size={13}
-                  color={mine ? tc('#555', 'fg') : tc('#C9CEC8', 'fg')}
+                  color={mine ? (isDark ? '#555' : 'rgba(255,255,255,0.85)') : tc('#C9CEC8', 'fg')}
                   numberOfLines={2}
                 >
                   {m.reply_snapshot.body ||
@@ -478,13 +491,13 @@ function Bubble({
                   font="mono"
                   size={10}
                   weight={700}
-                  color={mine ? tc('#555', 'fg') : tc('#C9CEC8', 'fg')}
+                  color={mine ? (isDark ? '#555' : '#FFFFFF') : tc('#C9CEC8', 'fg')}
                 >
                   {m.quote_snapshot.author_name ?? 'Member'} · {m.quote_snapshot.group_label}
                 </Txt>
                 <Txt
                   size={13}
-                  color={mine ? tc('#555', 'fg') : tc('#C9CEC8', 'fg')}
+                  color={mine ? (isDark ? '#555' : 'rgba(255,255,255,0.88)') : tc('#C9CEC8', 'fg')}
                   numberOfLines={3}
                 >
                   {m.quote_snapshot.body}
@@ -504,7 +517,7 @@ function Bubble({
               <Txt
                 size={15.5}
                 lh={1.4}
-                color={mine ? tc(htg.mineInk, 'fg') : tc('#FFFFFF', 'fg')}
+                color={mine ? (isDark ? htg.mineInk : '#FFFFFF') : tc('#FFFFFF', 'fg')}
                 selectable
               >
                 {m.body}

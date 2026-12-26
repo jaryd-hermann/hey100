@@ -32,7 +32,7 @@ import { formatMrr } from '@/features/revenue/api';
 import { publicUrl } from '@/lib/supabase';
 import { useTheme } from '@/theme/ThemeProvider';
 import { htg } from '@/theme/tokens';
-import { tc } from '@/theme/color';
+import { onYours, tc } from '@/theme/color';
 
 const PROVIDER = { stripe: 'STRIPE', revenuecat: 'REVENUECAT', github: 'GITHUB' } as const;
 
@@ -225,7 +225,7 @@ export default function MyProfile() {
                 font="mono"
                 size={12}
                 weight={700}
-                color={verified ? tc(htg.yoursInk, 'fg') : c.ink}
+                color={verified ? onYours(htg.yoursInk) : c.ink}
               >
                 {revenueLine}
               </Txt>

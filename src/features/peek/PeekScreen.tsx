@@ -34,6 +34,7 @@ import { EavesdropSheet } from './EavesdropSheet';
 import { EAVESDROPS_KEY, updateEavesdrop, useEavesdrops } from './useEavesdrops';
 import { LADDER_KEY } from './useLadder';
 import { tc } from '@/theme/color';
+import { useTheme } from '@/theme/ThemeProvider';
 
 type Item =
   | { kind: 'day'; key: string; day: GroupDay }
@@ -43,6 +44,7 @@ const PLAN = { none: 'No plan', member: 'Member', pro: 'Pro', ultimate: 'Ultimat
 
 /** [P1] A group above you before peeking, [P2] read-only once you have. */
 export function PeekScreen({ state: s }: { state: GroupState }) {
+  useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
@@ -183,13 +185,13 @@ export function PeekScreen({ state: s }: { state: GroupState }) {
               <Glyph
                 source={glyphs.eye}
                 size={14}
-                color={eavesdropping ? tc('#FFFFFF', 'fg') : tc('#111111', 'fg')}
+                color={eavesdropping ? '#FFFFFF' : tc('#111111', 'fg')}
               />
               <Txt
                 font="mono"
                 size={11}
                 weight={700}
-                color={eavesdropping ? tc('#FFFFFF', 'fg') : tc('#111111', 'fg')}
+                color={eavesdropping ? '#FFFFFF' : tc('#111111', 'fg')}
               >
                 {eavesdropping ? 'EAVESDROPPING' : 'PEEKING'}
               </Txt>
@@ -368,7 +370,7 @@ export function PeekScreen({ state: s }: { state: GroupState }) {
             <Txt
               size={15}
               weight={700}
-              color={eavesdropping ? tc(htg.eavesdrop, 'fg') : tc('#FFFFFF', 'fg')}
+              color={eavesdropping ? tc(htg.eavesdrop, 'fg') : '#FFFFFF'}
             >
               {eavesdropping ? 'Eavesdropping \u2713' : 'Eavesdrop on them'}
             </Txt>
@@ -394,6 +396,7 @@ function sinceLabel(iso: string): string {
 
 /** [R11] Pink toggle pill: alerts and "Add to my Summary". */
 function PinkSwitch({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
+  useTheme();
   return (
     <Pressable
       onPress={onPress}
@@ -433,6 +436,7 @@ function PinkSwitch({ label, on, onPress }: { label: string; on: boolean; onPres
 
 /** The big white button and what's stopping you, per plan §5. */
 function PeekCta({ peek, busy, onPeek }: { peek: PeekInfo; busy: boolean; onPeek: () => void }) {
+  useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const paywall = (plan: 'pro' | 'ultimate') =>

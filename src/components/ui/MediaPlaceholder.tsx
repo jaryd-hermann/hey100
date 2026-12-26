@@ -76,6 +76,7 @@ export function MediaPlaceholder({
 }
 
 function PlayBadge() {
+  useTheme();
   return (
     <View
       style={{
